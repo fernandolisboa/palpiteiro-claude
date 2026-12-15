@@ -25,3 +25,18 @@ reason = "glob 13 via plugin de build do Sentry/eslint: padrões vêm da config 
 id = "GHSA-g3hv-75wg-m249"
 ignoreUntil = 2027-02-01
 reason = "minimatch 3/10 via eslint e plugin de build do Sentry: só build/lint; fix exige major 11 (SA-15)."
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+ignoreUntil = 2027-02-01
+reason = "glob 13 via plugin de build do Sentry: ignore/root vêm da config de build, não de usuário; fix exige major 14 (mesmo caso do SA-15). Aceito pelo dono em 2026-12-15."
+
+[[IgnoredVulns]]
+id = "GHSA-qxr8-q827-836c"
+ignoreUntil = 2027-02-01
+reason = "glob 13 via plugin de build do Sentry: padrões de ignore vêm da config de build, não de usuário; fix exige major 14 (mesmo caso do SA-15). Aceito pelo dono em 2026-12-15."
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+ignoreUntil = 2027-02-01
+reason = "minimatch 10 via plugin de build do Sentry: só build, sem minimatch.escape() sobre input de usuário; fix exige major 11 (mesmo caso do SA-15). Aceito pelo dono em 2026-12-15."
