@@ -5,6 +5,7 @@ import {
   orderJevQueue,
 } from "@/lib/model-base/compute-match-models";
 import { JUDGMENTS_VERSION } from "@/lib/ai/judgments/questions";
+import { JUDGMENT_MODEL_ID } from "@/lib/ai/models";
 import type { StoredNewsBatch } from "@/lib/match-news/types";
 import { awaitNewsBatch, type NewsPhase } from "@/lib/model-base/news-phase";
 import type { MatchModelSnapshot } from "@/lib/model-base/types";
@@ -17,12 +18,13 @@ function latest(
   jevStatus: MatchModelSnapshot["jevStatus"],
   checkedAt: Date,
   judgmentsVersion: string = JUDGMENTS_VERSION,
+  jevModel: string = JUDGMENT_MODEL_ID,
 ): MatchModelSnapshot {
   return {
     matchId,
     jevStatus,
     checkedAt,
-    judgments: { versions: { judgments: judgmentsVersion } },
+    judgments: { versions: { judgments: judgmentsVersion, jevModel } },
   } as MatchModelSnapshot;
 }
 
@@ -69,6 +71,21 @@ describe("orderJevQueue (puro)", () => {
     ]);
     expect(orderJevQueue(items, byMatch, NOW).map((i) => i.matchId)).toEqual([
       "old-version",
+      "fresh",
+    ]);
+  });
+
+  it("base julgada por outra versão do JEV também volta pro começo da fila", () => {
+    const items = [
+      { matchId: "fresh", kickoffAt: at(2) },
+      { matchId: "old-jev", kickoffAt: at(30) },
+    ];
+    const byMatch = new Map<string, MatchModelSnapshot>([
+      ["fresh", latest("fresh", "applied", at(-1))],
+      ["old-jev", latest("old-jev", "applied", at(-1), JUDGMENTS_VERSION, "jev-1.13.0")],
+    ]);
+    expect(orderJevQueue(items, byMatch, NOW).map((i) => i.matchId)).toEqual([
+      "old-jev",
       "fresh",
     ]);
   });

@@ -343,6 +343,26 @@ describe("runModelVersionCheck", () => {
     expect((await getModelVersionsCheck()).summary?.emailError).toBe("resend fora");
   });
 
+  it("sem destinatário configurado, o aviso que faltou aparece no resumo", async () => {
+    listMock.mockResolvedValue([api("claude-sonnet-5-6"), ...PINNED]);
+    probeMock.mockResolvedValue({ kind: "pass", aiCallId: null });
+    emailMock.mockResolvedValue({ skipped: "no_recipient" });
+    expect(await runModelVersionCheck(T0)).toMatchObject({
+      status: "ok",
+      summary: {
+        adopted: ["claude-sonnet-5-6"],
+        emailError: "SPEND_ALERT_EMAIL não configurado",
+      },
+    });
+  });
+
+  it("dia sem novidade não acusa falta de e-mail", async () => {
+    listMock.mockResolvedValue(PINNED);
+    emailMock.mockResolvedValue({ skipped: "nothing_to_send" });
+    const r = await runModelVersionCheck(T0);
+    expect(r.status === "skipped" ? null : r.summary.emailError).toBeUndefined();
+  });
+
   it("S2: versão adotada há mais de 24h que regrediu vira `failed` (regressão) e a família volta pra conferida", async () => {
     listMock.mockResolvedValue([api("claude-sonnet-5-6"), ...PINNED]);
     probeMock.mockResolvedValue({ kind: "pass", aiCallId: null });

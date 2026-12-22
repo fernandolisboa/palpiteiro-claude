@@ -146,10 +146,10 @@ function answers(): JudgmentAnswers {
 
 const jevResult = () => ({
   answers: answers(),
-  model: "jev-1.13.0",
+  model: "jev-1.16.0",
   inputTokens: 1500,
   latencyMs: 110,
-  requestPayload: { model: "jev-1.13.0" },
+  requestPayload: { model: "jev-1.16.0" },
   responsePayload: { answers: {} },
 });
 
@@ -477,8 +477,8 @@ describe("JEV da base", () => {
             judgments: "jev_judgments_v3",
             weights: "judgment_weights_v1",
             narrator: "narrator_v1",
-            jevModel: "jev-1.13.0",
-            jevModelServed: "jev-1.13.0",
+            jevModel: "jev-1.16.0",
+            jevModelServed: "jev-1.16.0",
           },
           failure: null,
           stateHash,

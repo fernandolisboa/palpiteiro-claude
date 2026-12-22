@@ -23,6 +23,11 @@ export async function GET(request: Request): Promise<Response> {
     const ok =
       result.status === "skipped" ||
       (result.status !== "listing_failed" && !result.summary.error);
+    // O resultado também no log: sem isto, adotada e reprovada só se distinguem no
+    // painel (/admin/ia) e no e-mail.
+    console.info(
+      JSON.stringify({ scope: "check_model_versions", event: "run_complete", ...result }),
+    );
     return NextResponse.json({ ok, result }, { status: ok ? 200 : 500 });
   } catch (err) {
     console.error(

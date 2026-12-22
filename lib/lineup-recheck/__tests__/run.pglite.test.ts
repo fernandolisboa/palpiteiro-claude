@@ -109,7 +109,7 @@ const AWAY = "Fluminense FC";
 // Nome marcante: não pode aparecer em nada que seja gravado (LGPD).
 const PLAYER = "Zézinho Marcante da Silva";
 const MODEL_VERSION =
-  "claude-sonnet-5-5;engine=code_jev;lambda=dixon_coles;judg=jev_judgments_v3;w=judgment_weights_v1";
+  "claude-sonnet-5-5;engine=code_jev;lambda=dixon_coles;judg=jev_judgments_v3;jev=jev-1.16.0;w=judgment_weights_v1";
 
 const MIN = 60_000;
 let NOW: Date;
@@ -190,7 +190,7 @@ function parentJudgments(): PredictionJudgments {
       judgments: "jev_judgments_v3",
       weights: "judgment_weights_v1",
       narrator: "narrator_v1.4",
-      jevModel: "jev-1.13.0",
+      jevModel: "jev-1.16.0",
     },
     failure: null,
     stateHash: "parent-hash",
@@ -282,10 +282,10 @@ beforeEach(async () => {
   judge.mockReset();
   judge.mockResolvedValue({
     answers: answers(),
-    model: "jev-1.13.0",
+    model: "jev-1.16.0",
     inputTokens: 1500,
     latencyMs: 110,
-    requestPayload: { model: "jev-1.13.0" },
+    requestPayload: { model: "jev-1.16.0" },
     responsePayload: { answers: {} },
   });
 

@@ -156,7 +156,7 @@ Cada noul carrega `criteria` com os casos de borda escritos, como pede a jaggedn
 - **Cliente HTTP:** `lib/ai/providers/typesafe/`, via `@typesafe-ai/sdk` ou fetch direto.
   - É **o único** lugar que fala com `api.typesafe.ai`.
   - Chave em `TYPESAFE_API_KEY`.
-  - Modelo **pinado** em `jev-1.13.0`, nunca `jev-latest`: o alias move e muda as respostas (doc "Models"). O upgrade é um bump deliberado, seguido de re-backtest.
+  - Modelo **pinado** em `jev-1.13.0`, nunca `jev-latest`: o alias move e muda as respostas (doc "Models"). O upgrade é um bump deliberado, seguido de re-backtest (pin e critério trocados na emenda de 2026-12-22).
 - **Seam próprio, estreito:** `JudgmentProvider = { hasKey(): boolean; judge(state, questions): Promise<JudgmentResult> }`.
   - **Não** é o `AIProvider` do ADR 0027, porque esse pressupõe LLM com tool calling e texto.
   - Segue o precedente do seam estreito de desfalques (ADR 0026).
@@ -255,7 +255,7 @@ Não são portões de merge. São os números mostrados pro Fernando antes e dep
 - **Teto de qualidade.**
   - O motor fica limitado ao estatístico + ajustes de ±15%.
   - O LLM hoje pode "ver" coisas fora do modelo. O backtest (leitura 2) mostra quanto isso vale.
-- **Pesos são um modelo.** Precisam de re-backtest a cada bump do JEV ou do λ_base.
+- **Pesos são um modelo.** Precisam de re-backtest a cada bump do λ_base; no bump do JEV vale a emenda de 2026-12-22.
 - **Cobertura de mercados.** O motor novo só cobre mercados partition derivados de placar. Os caminhos atuais de scorer/assist, cartões (ADR 0033) e palpite não mudam.
 
 ## Relação com a Fase C (ADR 0039)
@@ -335,3 +335,18 @@ Num 1X2 em produção (Palmeiras x Flamengo) o código decidiu o mandante pelo p
 - **Auditoria.** Uma row de `ai_calls` por chamada, a 1ª gravada antes da 2ª (o custo pago não se perde se a função morrer no meio). A 2ª leva `retry: ` no `error_message` quando falha e `retryOf` (id da 1ª) no `output_payload`; a prediction aponta pra row final. O card da análise mostra o custo da row final; `/admin/ia/custos` soma as duas.
 - **Custo.** Pior caso +1 narração por análise, só quando a 1ª é reprovada (≈ US$ 0,006–0,017, menos o prefixo cacheado).
 - **Leitura das falhas.** `/admin/ia/falhas` lista as chamadas não-ok com o motivo, filtra por jogo e mostra a taxa por versão de prompt, sem payloads; o erro de prompts de texto livre do usuário vem anulado do banco (ADR 0046). A etapa do progresso diz se a IA não respondeu, veio fora do formato ou não bateu com os números.
+
+## Emenda (2026-12-22): pin no Jev 1.16
+
+O pin passa de `jev-1.13.0` pra `jev-1.16.0` (lançado em 2026-12-16). O contrato da API e o preço padrão (US$ 0,042 por 1M de tokens de input) são os mesmos, e o 1.16 é o primeiro com suporte garantido: no ar até pelo menos 2028-12-16. Fonte: [changelog](https://docs.typesafe.ai/changelog.md) e [modelos](https://docs.typesafe.ai/models.md) da TypeSafe.
+
+**O que substitui o re-backtest.** A Decisão 5 pedia re-backtest a cada bump, mas o backtest implementado (football-data) não tem desfalque, escalação nem calendário, que é o que o JEV lê. O bump passa a exigir a comparação de `scripts/compare-judgment-models.ts`: 24 situações de time com o vocabulário real do `state`, gabarito tirado dos criteria, cada time em casa e fora. São cenários montados à mão: medem se o modelo segue as regras escritas, não se o palpite acerta mais.
+
+| | Jev 1.13 | Jev 1.16 |
+| --- | --- | --- |
+| Acerto (limiar 0,5) | 189/190 | 190/190 |
+| Brier | 0,0101 | 0,0010 |
+| Diferença ao repetir o pedido (média / máxima) | 0,004 / 0,04 | 0,004 / 0,06 |
+| Latência média | 118 ms | 122 ms |
+
+**Efeito em λ.** As respostas do 1.16 ficam mais perto de 0 e de 1, então um "sim" pesa um pouco mais: o multiplicador muda 0,69 pp em média e 5,89 pp no pior caso (time com 5 ou mais mudanças na escalação). Os pesos (`judgment_weights_v1`), o limiar e o teto de ±15% não mudam. Julgamentos gravados no 1.13 não são reusados, porque o reuso filtra por modelo. A calibração por versão separa os dois pela tag `jev=` em `modelVersion` (linhas sem a tag são do 1.13).

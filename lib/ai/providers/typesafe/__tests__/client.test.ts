@@ -20,7 +20,7 @@ function jsonResponse(status: number, body: unknown): Response {
 }
 
 const OK_BODY = {
-  model: "jev-1.13.0",
+  model: "jev-1.16.0",
   answers: { q1: { type: "noul", noul: 0.8 } },
   usage: { input_tokens: 300, output_tokens: 20 },
 };
@@ -60,7 +60,7 @@ describe("callSystemOne", () => {
       "Bearer k"
     );
     expect(JSON.parse(init.body as string)).toEqual({
-      model: "jev-1.13.0",
+      model: "jev-1.16.0",
       state: { a: 1 },
       questions: QUESTIONS,
     });
@@ -158,7 +158,7 @@ describe("callSystemOne", () => {
       await vi.advanceTimersByTimeAsync(TYPESAFE_TIMEOUT_MS);
       const err = await pending;
       expect(err.kind).toBe("timeout");
-      expect(err.requestPayload).toMatchObject({ model: "jev-1.13.0" });
+      expect(err.requestPayload).toMatchObject({ model: "jev-1.16.0" });
     } finally {
       vi.useRealTimers();
     }
@@ -212,7 +212,7 @@ describe("callSystemOne", () => {
     // 2xx fora do schema também é pago: tokens lidos do JSON cru.
     expect(err.inputTokens).toBe(300);
     expect(err.requestPayload).toMatchObject({
-      model: "jev-1.13.0",
+      model: "jev-1.16.0",
       state: "x",
       questions: QUESTIONS,
     });

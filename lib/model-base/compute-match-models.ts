@@ -1,4 +1,5 @@
 import { JUDGMENTS_VERSION } from "@/lib/ai/judgments/questions";
+import { JUDGMENT_MODEL_ID } from "@/lib/ai/models";
 import { resolveModelBaseJudgments, type JudgmentRun } from "@/lib/ai/predict";
 import { hasTypeSafeKey } from "@/lib/ai/providers/typesafe/client";
 import { MATCH_NEWS_EXTRACT_VERSION } from "@/lib/ai/match-news/extract-cartridge";
@@ -118,7 +119,7 @@ const batchUsableAt = (b: NewsBatchStamp) => b.usableAt ?? b.createdAt;
 /**
  * Ordem da fila JEV (puro). Bucket 0: jogo sem base, base sem JEV (`not_attempted`),
  * JEV que falhou (`failed`, tenta de novo antes de uma base `applied` fresca), base
- * com respostas de outra versão das perguntas, com `checked_at` mais velho que
+ * com respostas de outra versão das perguntas ou do JEV, com `checked_at` mais velho que
  * JEV_STALE_MS, ou com um lote de notícias usável que a base ainda não viu (#672: outro
  * lote que o de `judgments.news`, que ficou usável (`usableAt`, relógio do run; cai no
  * `createdAt` em row sem ele) depois do último `checked_at`. O run que aplica o lote
@@ -137,9 +138,15 @@ export function orderJevQueue<T extends { matchId: string; kickoffAt: Date }>(
   const bucket = (item: T): number => {
     const latest = latestByMatch.get(item.matchId);
     if (!latest || latest.jevStatus !== "applied") return 0;
-    // Respostas de outro conjunto de perguntas (bump de JUDGMENTS_VERSION) não servem
-    // mais pra ninguém: refaz primeiro.
-    if (latest.judgments?.versions.judgments !== JUDGMENTS_VERSION) return 0;
+    // Respostas de outro conjunto de perguntas (bump de JUDGMENTS_VERSION) ou de outro
+    // JEV (bump de JUDGMENT_MODEL_ID) não servem mais pra ninguém: refaz primeiro.
+    const versions = latest.judgments?.versions;
+    if (
+      versions?.judgments !== JUDGMENTS_VERSION ||
+      versions.jevModel !== JUDGMENT_MODEL_ID
+    ) {
+      return 0;
+    }
     const batch = newsBatchByMatch.get(item.matchId);
     if (
       batch &&

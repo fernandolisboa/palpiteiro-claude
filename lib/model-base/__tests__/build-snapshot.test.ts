@@ -58,8 +58,8 @@ function answers(overrides: Partial<Record<string, number>> = {}) {
 function run(over: Partial<JudgmentRun> = {}): JudgmentRun {
   return {
     answers: answers({ attack_weakened_away: 0.9 }),
-    jevModel: "jev-1.13.0",
-    jevModelServed: "jev-1.13.0",
+    jevModel: "jev-1.16.0",
+    jevModelServed: "jev-1.16.0",
     failure: null,
     stateHash: "hash-a",
     aiCallId: "call-1",
@@ -159,7 +159,7 @@ describe("buildMatchModelSnapshot", () => {
       applied: true,
       stateHash: "hash-a",
       aiCallId: "call-1",
-      versions: { jevModel: "jev-1.13.0" },
+      versions: { jevModel: "jev-1.16.0" },
       reusedFromModelSnapshotId: null,
     });
   });
@@ -239,13 +239,13 @@ describe("matchModelFingerprint", () => {
   it("muda com o status do JEV e com o stateHash", () => {
     const applied = matchModelFingerprint({
       ...base,
-      jev: { status: "applied", stateHash: "a", jevModel: "jev-1.13.0" },
+      jev: { status: "applied", stateHash: "a", jevModel: "jev-1.16.0" },
     });
     expect(applied).not.toBe(matchModelFingerprint(base));
     expect(
       matchModelFingerprint({
         ...base,
-        jev: { status: "applied", stateHash: "b", jevModel: "jev-1.13.0" },
+        jev: { status: "applied", stateHash: "b", jevModel: "jev-1.16.0" },
       }),
     ).not.toBe(applied);
     expect(

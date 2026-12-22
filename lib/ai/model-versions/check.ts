@@ -227,7 +227,13 @@ async function sendAlert(
   summary: ModelVersionsCheckSummary,
 ): Promise<void> {
   try {
-    await sendModelVersionsAlert(events);
+    const sent = await sendModelVersionsAlert(events);
+    if ("skipped" in sent && sent.skipped !== "nothing_to_send") {
+      summary.emailError =
+        sent.skipped === "no_recipient"
+          ? "SPEND_ALERT_EMAIL não configurado"
+          : "RESEND_FROM_EMAIL não configurado";
+    }
   } catch (err) {
     summary.emailError = message(err).slice(0, 500);
     console.error(

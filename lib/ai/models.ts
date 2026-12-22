@@ -207,8 +207,10 @@ export const UTILITY_SEARCH_EFFORT = "medium" as const;
 // de propósito — o registry é de LLMs selecionáveis com tool calling (família,
 // ritmo, audiência), e o JEV não é escolhível nem gera texto. Pinado na versão
 // (nunca `jev-latest`: o alias move e muda as respostas); upgrade = bump deliberado
-// + re-backtest. Preço oficial por 1M de tokens de input; output é grátis.
-export const JUDGMENT_MODEL_ID = "jev-1.13.0";
+// depois de comparar as versões com scripts/compare-judgment-models.ts (ADR 0041,
+// emenda de 2026-12-22). Preço padrão por 1M de tokens de input (igual no 1.13 e no
+// 1.16; a promoção de 50% do 1.16 acaba em 2026-12-31); output é grátis.
+export const JUDGMENT_MODEL_ID = "jev-1.16.0";
 // Gravado em ai_calls.provider nas chamadas JEV. Fora de AIProviderKey de propósito:
 // o JEV não é um AIProvider (seam próprio, ADR 0041 §5).
 export const JUDGMENT_PROVIDER_KEY = "typesafe";

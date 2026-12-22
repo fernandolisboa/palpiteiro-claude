@@ -66,8 +66,8 @@ function judgments(over: Partial<MatchModelJudgments> = {}): MatchModelJudgments
     versions: {
       judgments: "jev_judgments_v1",
       weights: "judgment_weights_v1",
-      jevModel: "jev-1.13.0",
-      jevModelServed: "jev-1.13.0",
+      jevModel: "jev-1.16.0",
+      jevModelServed: "jev-1.16.0",
     },
     failure: null,
     stateHash: "hash-a",
@@ -210,7 +210,7 @@ describe("insert / latest / batch", () => {
         matchId: ids.m1,
         judgmentsVersion: "jev_judgments_v1",
         weightsVersion: "judgment_weights_v1",
-        jevModel: "jev-1.13.0",
+        jevModel: "jev-1.16.0",
         stateHash: "hash-a",
         since: hoursAgo(12),
       }),
@@ -260,7 +260,7 @@ describe("findReusableSnapshotJudgments", () => {
       matchId: ids.m1,
       judgmentsVersion: "jev_judgments_v1",
       weightsVersion: "judgment_weights_v1",
-      jevModel: "jev-1.13.0",
+      jevModel: "jev-1.16.0",
       stateHash,
       since,
     });
