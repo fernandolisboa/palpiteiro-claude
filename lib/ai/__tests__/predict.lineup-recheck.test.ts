@@ -166,7 +166,7 @@ function parent(over: Partial<Prediction> = {}): Prediction {
     stakeUnits: "1.00",
     judgments: parentJudgments(),
     modelVersion:
-      "claude-sonnet-5-5;engine=code_jev;lambda=dixon_coles;judg=jev_judgments_v3;w=judgment_weights_v1",
+      "claude-sonnet-5-5;engine=code_jev;lambda=dixon_coles;judg=jev_judgments_v3;jev=jev-1.16.0;w=judgment_weights_v1",
     promptVersion: "narrator_v1.4",
     isLive: false,
     liveState: null,
@@ -294,7 +294,7 @@ describe("recheckPredictionWithLineup", () => {
       bookmaker: "Casa Nova",
       promptVersion: NARRATOR_VERSION,
       modelVersion:
-        "claude-sonnet-5-5;engine=code_jev;lambda=dixon_coles;judg=jev_judgments_v3;w=judgment_weights_v1;recheck=lineup_v1",
+        "claude-sonnet-5-5;engine=code_jev;lambda=dixon_coles;judg=jev_judgments_v3;jev=jev-1.16.0;w=judgment_weights_v1;recheck=lineup_v1",
       marketParams: null,
     });
     expect(row.judgments).toMatchObject({

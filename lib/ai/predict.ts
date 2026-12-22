@@ -3143,7 +3143,7 @@ function codeJevModelTags(
   userTag: string | null = null,
   newsTag: string | null = null,
 ): string {
-  return `;engine=code_jev;lambda=${scoreline.source};judg=${JUDGMENTS_VERSION};w=${JUDGMENT_WEIGHTS_VERSION}${newsTag ? `;news=${newsTag}` : ""}${userTag ? `;user=${userTag}` : ""}`;
+  return `;engine=code_jev;lambda=${scoreline.source};judg=${JUDGMENTS_VERSION};jev=${JUDGMENT_MODEL_ID};w=${JUDGMENT_WEIGHTS_VERSION}${newsTag ? `;news=${newsTag}` : ""}${userTag ? `;user=${userTag}` : ""}`;
 }
 
 // Origem de cada fator que não veio só do JEV (#565, #672): o usuário por cima da

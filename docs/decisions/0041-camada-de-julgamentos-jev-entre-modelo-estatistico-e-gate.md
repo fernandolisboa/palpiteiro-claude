@@ -255,7 +255,7 @@ Não são portões de merge. São os números mostrados pro Fernando antes e dep
 - **Teto de qualidade.**
   - O motor fica limitado ao estatístico + ajustes de ±15%.
   - O LLM hoje pode "ver" coisas fora do modelo. O backtest (leitura 2) mostra quanto isso vale.
-- **Pesos são um modelo.** Precisam de re-backtest a cada bump do JEV ou do λ_base.
+- **Pesos são um modelo.** Precisam de re-backtest a cada bump do λ_base; no bump do JEV vale a emenda de 2026-12-22.
 - **Cobertura de mercados.** O motor novo só cobre mercados partition derivados de placar. Os caminhos atuais de scorer/assist, cartões (ADR 0033) e palpite não mudam.
 
 ## Relação com a Fase C (ADR 0039)
@@ -340,7 +340,7 @@ Num 1X2 em produção (Palmeiras x Flamengo) o código decidiu o mandante pelo p
 
 O pin passa de `jev-1.13.0` pra `jev-1.16.0` (lançado em 2026-12-16). O contrato da API e o preço padrão (US$ 0,042 por 1M de tokens de input) são os mesmos, e o 1.16 é o primeiro com suporte garantido: no ar até pelo menos 2028-12-16. Fonte: [changelog](https://docs.typesafe.ai/changelog.md) e [modelos](https://docs.typesafe.ai/models.md) da TypeSafe.
 
-**O que substitui o re-backtest.** A Decisão 5 pedia re-backtest a cada bump, mas o histórico do backtest não tem desfalque, escalação nem calendário, que é o que o JEV lê. O bump passa a exigir a comparação de `scripts/compare-judgment-models.ts`: 24 situações de time com o vocabulário real do `state`, gabarito tirado dos criteria, cada time em casa e fora. São cenários montados à mão: medem se o modelo segue as regras escritas, não se o palpite acerta mais.
+**O que substitui o re-backtest.** A Decisão 5 pedia re-backtest a cada bump, mas o backtest implementado (football-data) não tem desfalque, escalação nem calendário, que é o que o JEV lê. O bump passa a exigir a comparação de `scripts/compare-judgment-models.ts`: 24 situações de time com o vocabulário real do `state`, gabarito tirado dos criteria, cada time em casa e fora. São cenários montados à mão: medem se o modelo segue as regras escritas, não se o palpite acerta mais.
 
 | | Jev 1.13 | Jev 1.16 |
 | --- | --- | --- |
@@ -349,4 +349,4 @@ O pin passa de `jev-1.13.0` pra `jev-1.16.0` (lançado em 2026-12-16). O contrat
 | Diferença ao repetir o pedido (média / máxima) | 0,004 / 0,04 | 0,004 / 0,06 |
 | Latência média | 118 ms | 122 ms |
 
-**Efeito em λ.** As respostas do 1.16 ficam mais perto de 0 e de 1, então um "sim" pesa um pouco mais: o multiplicador muda 0,69 pp em média e 5,89 pp no pior caso (time com 5 ou mais mudanças na escalação). Os pesos (`judgment_weights_v1`), o limiar e o teto de ±15% não mudam. Julgamentos gravados no 1.13 não são reusados, porque o reuso filtra por modelo.
+**Efeito em λ.** As respostas do 1.16 ficam mais perto de 0 e de 1, então um "sim" pesa um pouco mais: o multiplicador muda 0,69 pp em média e 5,89 pp no pior caso (time com 5 ou mais mudanças na escalação). Os pesos (`judgment_weights_v1`), o limiar e o teto de ±15% não mudam. Julgamentos gravados no 1.13 não são reusados, porque o reuso filtra por modelo. A calibração por versão separa os dois pela tag `jev=` em `modelVersion` (linhas sem a tag são do 1.13).

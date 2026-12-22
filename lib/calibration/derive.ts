@@ -27,7 +27,7 @@ import {
 
 export type CalibrationGroup = {
   // Versão que produziu o NÚMERO: promptVersion no llm; as tags do motor
-  // (lambda/judg/w) no code_jev — lá o promptVersion é o do narrador, que só narra.
+  // (lambda/judg/jev/w) no code_jev — lá o promptVersion é o do narrador, que só narra.
   version: string;
   n: number; // predições (no N-ário cada uma rende N pares: model.n = N·n)
   model: CalibrationSummary;

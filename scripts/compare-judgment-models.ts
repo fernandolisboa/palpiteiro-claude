@@ -8,7 +8,7 @@
  * fora) e cada jogo roda REPEATS vezes por modelo. Mede acerto (noul > 0,5, o limiar de
  * apply.ts), a repetição do mesmo pedido e quanto o multiplicador de λ muda.
  *
- * Uso: TYPESAFE_API_KEY=… npx tsx scripts/compare-judgment-models.ts [atual] [candidato]
+ * Uso: TYPESAFE_API_KEY=… npx tsx scripts/compare-judgment-models.ts <candidato> [atual]
  * Custo: cerca de 1 centavo de dólar com os dois modelos (~256 mil tokens).
  */
 import { applyJudgments } from "@/lib/ai/judgments/apply";
@@ -273,7 +273,12 @@ const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const max = (xs: number[]) => xs.reduce((a, b) => Math.max(a, b), 0);
 
 async function main() {
-  const [current = JUDGMENT_MODEL_ID, candidate = "jev-1.16.0"] = process.argv.slice(2);
+  const [candidate, current = JUDGMENT_MODEL_ID] = process.argv.slice(2);
+  if (!candidate || candidate === current) {
+    throw new Error(
+      `uso: compare-judgment-models.ts <candidato> [atual]; o candidato tem que ser diferente do atual (${current})`,
+    );
+  }
   const models = [current, candidate];
   const games = fixtures();
   const runs = new Map<string, Run[][]>(models.map((m) => [m, games.map(() => [])]));

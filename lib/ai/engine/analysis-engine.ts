@@ -18,7 +18,7 @@ export function isAnalysisEngine(v: unknown): v is AnalysisEngine {
 }
 
 // Leitura do motor a partir de `predictions.model_version` (ADR 0041 §5, #513). O
-// code_jev grava "<modelId>;engine=code_jev;lambda=…;judg=…;w=…"; o caminho llm grava
+// code_jev grava "<modelId>;engine=code_jev;lambda=…;judg=…;jev=…;w=…"; o caminho llm grava
 // só o id do modelo. Puro — a calibração segmenta por aqui.
 function versionTags(modelVersion: string): string[] {
   return modelVersion

@@ -617,7 +617,7 @@ const ADOPTED_SONNET: AIModel = {
   adopted: { priceEstimated: true, pinnedId: "claude-sonnet-5-5" },
 };
 const CODE_JEV_TAGS =
-  ";engine=code_jev;lambda=heuristic;judg=jev_judgments_v3;w=judgment_weights_v1";
+  ";engine=code_jev;lambda=heuristic;judg=jev_judgments_v3;jev=jev-1.16.0;w=judgment_weights_v1";
 
 function serveAs(model: AIModel) {
   const original = anthropicProvider.runAnalysis;
@@ -697,7 +697,7 @@ describe("flag analysis_engine = 'code_jev'", () => {
     expect(prediction.keyFactors).toEqual(NARRATION.key_factors);
     expect(prediction.promptVersion).toBe(NARRATOR_VERSION);
     expect(prediction.modelVersion).toBe(
-      "claude-sonnet-5-5;engine=code_jev;lambda=heuristic;judg=jev_judgments_v3;w=judgment_weights_v1"
+      "claude-sonnet-5-5;engine=code_jev;lambda=heuristic;judg=jev_judgments_v3;jev=jev-1.16.0;w=judgment_weights_v1"
     );
     // Odd mínima: edge ≥ piso na implícita de-vigada do gate (as outras odds paradas),
     // nunca abaixo da odd justa 100/P e nunca acima da odd da análise. Aqui o edge é
@@ -2613,7 +2613,7 @@ describe("contexto do usuário (#565)", () => {
     expect(stored).not.toContain("Pedro");
     expect(stored).not.toContain("está sem");
     expect(prediction.modelVersion).toBe(
-      "claude-sonnet-5-5;engine=code_jev;lambda=heuristic;judg=jev_judgments_v3;w=judgment_weights_v1;user=user_evidence_v1"
+      "claude-sonnet-5-5;engine=code_jev;lambda=heuristic;judg=jev_judgments_v3;jev=jev-1.16.0;w=judgment_weights_v1;user=user_evidence_v1"
     );
     expect(prediction.promptVersion).toBe(NARRATOR_VERSION);
 
@@ -3162,7 +3162,7 @@ describe("notícias guardadas do ge (#672, C2)", () => {
     expect(storedJson).not.toContain("Pedro");
     expect(storedJson).not.toContain("está fora");
     expect(prediction.modelVersion).toBe(
-      "claude-sonnet-5-5;engine=code_jev;lambda=heuristic;judg=jev_judgments_v3;w=judgment_weights_v1;news=news_evidence_v1"
+      "claude-sonnet-5-5;engine=code_jev;lambda=heuristic;judg=jev_judgments_v3;jev=jev-1.16.0;w=judgment_weights_v1;news=news_evidence_v1"
     );
     expect(prediction.promptVersion).toBe("narrator_v1.6");
     const message = narratorMessage();
