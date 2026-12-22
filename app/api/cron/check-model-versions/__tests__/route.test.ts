@@ -58,6 +58,20 @@ describe("GET /api/cron/check-model-versions (ADR 0062)", () => {
     expect((await GET(req("Bearer s3cret"))).status).toBe(200);
   });
 
+  it("loga o resultado, com as versões adotadas", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    runMock.mockResolvedValue({
+      status: "ok",
+      summary: summary({ adopted: ["claude-opus-5-6"] }),
+    });
+    await GET(req("Bearer s3cret"));
+    expect(JSON.parse(info.mock.calls[0][0] as string)).toMatchObject({
+      event: "run_complete",
+      summary: { adopted: ["claude-opus-5-6"] },
+    });
+    info.mockRestore();
+  });
+
   it("e-mail que falhou não vira 500", async () => {
     runMock.mockResolvedValue({ status: "ok", summary: summary({ emailError: "resend fora" }) });
     expect((await GET(req("Bearer s3cret"))).status).toBe(200);

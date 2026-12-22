@@ -70,8 +70,8 @@ function snapshot(
     jev: withJev
       ? {
           answers: opts.jevFailed ? null : ANSWERS,
-          jevModel: "jev-1.13.0",
-          jevModelServed: "jev-1.13.0",
+          jevModel: "jev-1.16.0",
+          jevModelServed: "jev-1.16.0",
           failure: null,
           stateHash: "hash-a",
           aiCallId: "call-1",

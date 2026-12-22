@@ -190,7 +190,7 @@ function parentJudgments(): PredictionJudgments {
       judgments: "jev_judgments_v3",
       weights: "judgment_weights_v1",
       narrator: "narrator_v1.4",
-      jevModel: "jev-1.13.0",
+      jevModel: "jev-1.16.0",
     },
     failure: null,
     stateHash: "parent-hash",
@@ -282,10 +282,10 @@ beforeEach(async () => {
   judge.mockReset();
   judge.mockResolvedValue({
     answers: answers(),
-    model: "jev-1.13.0",
+    model: "jev-1.16.0",
     inputTokens: 1500,
     latencyMs: 110,
-    requestPayload: { model: "jev-1.13.0" },
+    requestPayload: { model: "jev-1.16.0" },
     responsePayload: { answers: {} },
   });
 

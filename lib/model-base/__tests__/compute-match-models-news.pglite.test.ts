@@ -156,10 +156,10 @@ function jevAnswers(): JudgmentAnswers {
 
 const jevResult = () => ({
   answers: jevAnswers(),
-  model: "jev-1.13.0",
+  model: "jev-1.16.0",
   inputTokens: 1500,
   latencyMs: 110,
-  requestPayload: { model: "jev-1.13.0" },
+  requestPayload: { model: "jev-1.16.0" },
   responsePayload: { answers: {} },
 });
 

@@ -250,7 +250,7 @@ describe("claudeFamilyOf — família de qualquer id claude-*", () => {
 
   it("id que não é Claude (ou família desconhecida) → null", () => {
     expect(claudeFamilyOf("gpt-5-mini")).toBeNull();
-    expect(claudeFamilyOf("jev-1.13.0")).toBeNull();
+    expect(claudeFamilyOf("jev-1.16.0")).toBeNull();
     expect(claudeFamilyOf("")).toBeNull();
     expect(claudeFamilyOf("claude-")).toBeNull();
     expect(claudeFamilyOf("claude-instant-1")).toBeNull();

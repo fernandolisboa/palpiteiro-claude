@@ -15,7 +15,7 @@ const STATE_INPUT: JudgmentStateInput = {
 
 function okBody(noul = 0.9) {
   return {
-    model: "jev-1.13.0",
+    model: "jev-1.16.0",
     answers: Object.fromEntries(
       JUDGMENT_QUESTION_IDS.map((id) => [id, { type: "noul", noul }])
     ),
@@ -89,10 +89,10 @@ describe("judgeMatch", () => {
       hasKey: () => true,
       judge: async () => ({
         answers: { attack_weakened_home: { value: 1, confidence: null } },
-        model: "jev-1.13.0",
+        model: "jev-1.16.0",
         inputTokens: 1_000,
         latencyMs: 5,
-        requestPayload: { model: "jev-1.13.0" },
+        requestPayload: { model: "jev-1.16.0" },
         responsePayload: {},
       }),
     };
@@ -104,7 +104,7 @@ describe("judgeMatch", () => {
         kind: "bad_response",
         inputTokens: 1_000,
         costUsd: (1_000 * 0.042) / 1_000_000,
-        requestPayload: { model: "jev-1.13.0" },
+        requestPayload: { model: "jev-1.16.0" },
       })
     );
   });
@@ -128,7 +128,7 @@ describe("judgeMatch", () => {
     expect(failure.httpStatus).toBe(200);
     expect(failure.inputTokens).toBe(2_000);
     expect(failure.costUsd).toBeCloseTo((2_000 * 0.042) / 1_000_000, 12);
-    expect(failure.requestPayload).toMatchObject({ model: "jev-1.13.0" });
+    expect(failure.requestPayload).toMatchObject({ model: "jev-1.16.0" });
   });
 
   it("sucesso → 8 julgamentos, custo só de input, payloads pro log", async () => {
@@ -143,10 +143,10 @@ describe("judgeMatch", () => {
     expect(r?.answers.high_stakes_away.value).toBe(0.9);
     // Noul não traz confidence na API → null (nada fabricado).
     expect(r?.answers.high_stakes_away.confidence).toBeNull();
-    expect(r?.model).toBe("jev-1.13.0");
+    expect(r?.model).toBe("jev-1.16.0");
     expect(r?.inputTokens).toBe(2_000);
     expect(r?.costUsd).toBeCloseTo((2_000 * 0.042) / 1_000_000, 12);
-    expect(r?.requestPayload).toMatchObject({ model: "jev-1.13.0" });
+    expect(r?.requestPayload).toMatchObject({ model: "jev-1.16.0" });
     expect(r?.state.home_team.name).toBe("Home FC");
   });
 });

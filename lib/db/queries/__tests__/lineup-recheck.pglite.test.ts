@@ -82,7 +82,7 @@ function judgments(
       judgments: "jev_judgments_v3",
       weights: "judgment_weights_v1",
       narrator: "narrator_v1.4",
-      jevModel: "jev-1.13.0",
+      jevModel: "jev-1.16.0",
     },
     failure: null,
     stateHash: "h",

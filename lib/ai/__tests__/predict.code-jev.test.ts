@@ -446,10 +446,10 @@ const JEV_ANSWERS = answers({ attack_weakened_away: 0.9 });
 function jevResult(a: JudgmentAnswers) {
   return {
     answers: a,
-    model: "jev-1.13.0",
+    model: "jev-1.16.0",
     inputTokens: 1500,
     latencyMs: 110,
-    requestPayload: { model: "jev-1.13.0" },
+    requestPayload: { model: "jev-1.16.0" },
     responsePayload: { answers: {} },
   };
 }
@@ -675,7 +675,7 @@ describe("flag analysis_engine = 'code_jev'", () => {
     const [jevCall] = rowsWhere((r) => r.provider === "typesafe");
     expect(jevCall).toMatchObject({
       promptVersion: "jev_judgments_v3",
-      model: "jev-1.13.0",
+      model: "jev-1.16.0",
       inputTokens: 1500,
       outputTokens: 0,
       status: "ok",
@@ -720,8 +720,8 @@ describe("flag analysis_engine = 'code_jev'", () => {
       judgments: "jev_judgments_v3",
       weights: "judgment_weights_v1",
       narrator: NARRATOR_VERSION,
-      jevModel: "jev-1.13.0",
-      jevModelServed: "jev-1.13.0",
+      jevModel: "jev-1.16.0",
+      jevModelServed: "jev-1.16.0",
     });
     expect(judgments.failure).toBeNull();
     // A prediction aponta pra row da chamada JEV; state hasheado; sem reuso.
@@ -732,7 +732,7 @@ describe("flag analysis_engine = 'code_jev'", () => {
     expect(judgments.narration).toBe("llm_call");
     // Reuso só com o modelo JEV pinado.
     expect(findReusableJudgments).toHaveBeenCalledWith(
-      expect.objectContaining({ jevModel: "jev-1.13.0" })
+      expect.objectContaining({ jevModel: "jev-1.16.0" })
     );
 
     // PSO + carrier com as probs do código.
@@ -1371,13 +1371,13 @@ describe("JEV uma vez por jogo (reuso entre mercados)", () => {
     expect(second.judgments.answers).toEqual(JEV_ANSWERS);
     expect(second.judgments.applied).toBe(true);
     expect(second.judgments.stateHash).toBe(first.judgments.stateHash);
-    expect(second.judgments.versions.jevModel).toBe("jev-1.13.0");
+    expect(second.judgments.versions.jevModel).toBe("jev-1.16.0");
   });
 
   it("id datado ecoado pela API não desliga o reuso: grava e filtra pelo modelo PEDIDO", async () => {
     judge.mockResolvedValue({
       ...jevResult(JEV_ANSWERS),
-      model: "jev-1.13.0-20260901",
+      model: "jev-1.16.0-20260901",
     });
     await run("match_result");
     switchToOverUnder();
@@ -1385,11 +1385,11 @@ describe("JEV uma vez por jogo (reuso entre mercados)", () => {
 
     expect(judge).toHaveBeenCalledTimes(1);
     const [first, second] = predictionRows();
-    expect(first.judgments.versions.jevModel).toBe("jev-1.13.0");
-    expect(first.judgments.versions.jevModelServed).toBe("jev-1.13.0-20260901");
+    expect(first.judgments.versions.jevModel).toBe("jev-1.16.0");
+    expect(first.judgments.versions.jevModelServed).toBe("jev-1.16.0-20260901");
     expect(second.judgments.reusedFromPredictionId).toBe(first.id);
     expect(second.judgments.versions.jevModelServed).toBe(
-      "jev-1.13.0-20260901"
+      "jev-1.16.0-20260901"
     );
   });
 
@@ -1473,8 +1473,8 @@ describe("reuso com origem na base do modelo (#555)", () => {
         versions: {
           judgments: "jev_judgments_v3",
           weights: "judgment_weights_v1",
-          jevModel: "jev-1.13.0",
-          jevModelServed: "jev-1.13.0",
+          jevModel: "jev-1.16.0",
+          jevModelServed: "jev-1.16.0",
         },
         ...overrides,
       },
@@ -3263,8 +3263,8 @@ describe("notícias guardadas do ge (#672, C2)", () => {
           versions: {
             judgments: "jev_judgments_v3",
             weights: "judgment_weights_v1",
-            jevModel: "jev-1.13.0",
-            jevModelServed: "jev-1.13.0",
+            jevModel: "jev-1.16.0",
+            jevModelServed: "jev-1.16.0",
           },
           // A base guardou a notícia dela (judgments.news): nunca entra em answers.
           news: { evidence: { attack_weakened_home: 0.85 } },

@@ -133,7 +133,7 @@ function parentJudgments(over: Partial<PredictionJudgments> = {}): PredictionJud
       judgments: "jev_judgments_v3",
       weights: "judgment_weights_v1",
       narrator: "narrator_v1.4",
-      jevModel: "jev-1.13.0",
+      jevModel: "jev-1.16.0",
     },
     failure: null,
     stateHash: "parent-hash",
@@ -201,8 +201,8 @@ function judgmentInput(): MatchJudgmentInput {
 function run(over: Partial<JudgmentRun> = {}): JudgmentRun {
   return {
     answers: answers({ rotation_risk_home: 0.9 }),
-    jevModel: "jev-1.13.0",
-    jevModelServed: "jev-1.13.0",
+    jevModel: "jev-1.16.0",
+    jevModelServed: "jev-1.16.0",
     failure: null,
     stateHash: "lineup-hash",
     aiCallId: "jev-call-recheck",

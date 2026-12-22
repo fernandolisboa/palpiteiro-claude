@@ -126,7 +126,7 @@ describe("persistJudgmentAiCall — chamada de sistema (#555)", () => {
     const id = await persistJudgmentAiCall({
       userId: null,
       matchId: "m-1",
-      model: "jev-1.13.0",
+      model: "jev-1.16.0",
       promptVersion: "jev_judgments_v1",
       inputPayload: {},
       outputPayload: {},
