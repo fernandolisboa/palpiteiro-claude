@@ -28,9 +28,9 @@ const BAR =
 const BAR_CLEARANCE =
   "h-[calc(3.0625rem+max(0.75rem,var(--mobile-bottom-safe)))] lg:hidden";
 
-// Mais até duas linhas de aviso.
+// Mais até três linhas de aviso (a falha mais longa em 320px).
 const BAR_CLEARANCE_WITH_MESSAGE =
-  "h-[calc(6.0625rem+max(0.75rem,var(--mobile-bottom-safe)))] lg:hidden";
+  "h-[calc(7.1875rem+max(0.75rem,var(--mobile-bottom-safe)))] lg:hidden";
 
 const DESKTOP_QUERY = "(min-width: 1024px)";
 

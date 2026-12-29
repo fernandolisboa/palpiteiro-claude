@@ -214,6 +214,11 @@ export function BetSlipProvider({
     onSuccess: dropRegistered,
   });
   const registerState = lastRegister === dismissedFailure ? null : lastRegister;
+  // A falha que acabou de chegar vale mais que um aviso antigo ("no máximo 8 seleções"):
+  // a barra do celular mostra um só.
+  useEffect(() => {
+    if (lastRegister && !lastRegister.ok) setNotice(null);
+  }, [lastRegister]);
   const {
     state: parseState,
     dispatch: parseAction,
@@ -246,9 +251,11 @@ export function BetSlipProvider({
   const effectiveMode: SlipMode = mode === "combinada" && canCombine ? "combinada" : "simples";
 
   function commitLegs(next: SlipLeg[]) {
+    // Lista esvaziada, ou a primeira seleção depois disso: a falha era da lista antiga.
+    const otherList = next.length === 0 || latestLegs.current.length === 0;
     latestLegs.current = next;
     setLegs(next);
-    if (next.length === 0 && lastRegister && !lastRegister.ok) setDismissedFailure(lastRegister);
+    if (otherList && lastRegister && !lastRegister.ok) setDismissedFailure(lastRegister);
   }
 
   // Devolve quantas entraram, quantas já estavam e se a lista encheu (o "Seu palpite"

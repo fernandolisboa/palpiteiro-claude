@@ -219,8 +219,8 @@ describe("BetSlipProvider", () => {
     expect(barNotice()).toContain("A conexão caiu antes da resposta.");
   });
 
-  it("celular: o aviso de lista cheia aparece na barra e sai ao abrir vaga (#691)", async () => {
-    await mountPage();
+  // Toca em mais seleções do que cabe; devolve os placares, pra abrir vaga.
+  async function overfill() {
     const all = Array.from(
       container.querySelectorAll<HTMLButtonElement>("button[aria-pressed]"),
     );
@@ -230,11 +230,41 @@ describe("BetSlipProvider", () => {
       ...scores,
     ];
     for (const b of picks) await click(b);
-    const notice = `No máximo ${MAX_SLIP_SELECTIONS} seleções por vez.`;
+    return scores;
+  }
+  const notice = `No máximo ${MAX_SLIP_SELECTIONS} seleções por vez.`;
+
+  it("celular: o aviso de lista cheia aparece na barra e sai ao abrir vaga (#691)", async () => {
+    await mountPage();
+    const scores = await overfill();
     expect(barNotice()).toBe(notice);
     await click(scores[0]);
     expect(barNotice()).toBeNull();
     expect(bar()).not.toContain(notice);
+  });
+
+  it("celular: a falha do registro toma o lugar do aviso de lista cheia (#691)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(registerBetSlip).mockRejectedValue(new TypeError("Failed to fetch"));
+    await mountPage();
+    await overfill();
+    expect(barNotice()).toBe(notice);
+    await submitSlip();
+    expect(barNotice()).toContain("A conexão caiu");
+  });
+
+  it("falha que chega com a lista já vazia sai na próxima seleção (#691)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let fail = (_: Error) => {};
+    vi.mocked(registerBetSlip).mockImplementation(() => new Promise((_, no) => (fail = no)));
+    await mountPage();
+    await click(cell(/^Empate/));
+    await submitSlip();
+    await click(cell(/^Empate/));
+    await act(async () => fail(new TypeError("Failed to fetch")));
+    expect(barNotice()).toContain("A conexão caiu");
+    await click(cell(/^Flamengo(?! ou)/));
+    expect(barNotice()).toBeNull();
   });
 
   it("lista esvaziada: a falha do registro antigo não volta na próxima seleção (#691)", async () => {
