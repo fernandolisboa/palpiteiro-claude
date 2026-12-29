@@ -170,3 +170,22 @@ porque ambos batem no mesmo endpoint — segunda chamada é hit.
 - Se algum provider expor cobertura de injuries via plano pago — re-avaliar o
   flag `absences_available` e o impacto no PROMPT_VERSION (atualmente
   `over_under_v1.1`).
+
+## Emenda (2026-12-29, #702): o que ativa a reserva e recusa que não passa sozinha
+
+**Mais falhas cascateiam.** Erro de rede (`HttpClientNetworkError`, tipo próprio pra
+não confundir com um `TypeError` de bug nosso), chave ausente e HTTP 401/403 viram
+`SportsDataTransientError`: dizem que o provedor não atende, não que o pedido está
+errado. O football-data.org responde token inválido com 400, tratado igual. Os demais
+4xx seguem `SportsDataNotFoundError`, sem cascata.
+
+**Plano ou conta recusados param de ser consultados.** Plano que não cobre a temporada,
+conta suspensa, chave inválida e cota do dia não passam em segundos. A 1ª recusa bloqueia
+novas chamadas por 15 min (`api-football/availability.ts`), e a reserva assume sem
+esperar a fila de 8/min. Recusa de conta (`token`, `access`, `requests`, 401/403) vale
+pra todas as chamadas, inclusive a perna de odds e o placar ao vivo; recusa de plano
+(`plan`) vale pro mesmo endpoint, parâmetros e temporada. Passado o prazo uma chamada
+volta a sair, então plano renovado entra sozinho. `rateLimit` (por minuto) não bloqueia.
+
+O bloqueio é por processo, não no KV: cada instância nova gasta uma chamada pra
+descobrir, o que custa menos que uma leitura do KV em toda chamada.

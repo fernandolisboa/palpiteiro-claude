@@ -169,3 +169,14 @@ batch). A #126 fecha o follow-up deferido acima:
   `curl -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/cron/sync-fixtures`.
 
 Sem novos secrets — reusa `KV_REST_API_URL`/`KV_REST_API_TOKEN`/`CRON_SECRET`.
+
+## Emenda (2026-12-29, #702): gravação por liga
+
+O sync juntava todas as ligas e gravava no fim: com 9 ou mais ligas a fila do throttle
+passa dos 60 s, a função era cortada e nada ficava salvo. Agora cada liga é gravada
+assim que chega (uma gravação por vez), e o cron tem `maxDuration=300`.
+
+O resultado sai por liga. Falha de parte das ligas mantém o lock e o cron responde 200
+com `ok: false` (as copas falham em toda rodada enquanto o plano da API-Football estiver
+vencido, porque não têm reserva). Se nenhuma liga entrar, o sync lança, solta o lock e o
+cron responde 500; antes respondia `ok: true`.

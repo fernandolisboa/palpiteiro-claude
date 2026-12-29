@@ -183,9 +183,10 @@ SPORTS_DATA_FALLBACK=football-data-org
 `getSportsDataProvider()` em [`lib/providers/sports-data/index.ts`](./lib/providers/sports-data/index.ts)
 retorna um `FallbackProvider` que envolve os dois adapters. Cascade automático
 quando o primário lança `SportsDataTransientError` (5xx pós-retry, 429 pós-retry,
-timeout, network failure, schema drift, ou erro de envelope tipo "account
-suspended"). Erros 4xx ≠ 429 (`SportsDataNotFoundError`) NÃO ativam fallback —
-são erros de input. Quando ambos adapters lançam transient, o último erro
+timeout, erro de rede, chave ausente ou recusada com 401/403, schema drift, ou erro de
+envelope tipo "account suspended" ou plano vencido). Os demais 4xx
+(`SportsDataNotFoundError`) NÃO ativam fallback — são erros de input. Recusa por plano
+ou conta da API-Football suspende novas chamadas por 15 min (ADR 0005, emenda). Quando ambos adapters lançam transient, o último erro
 é propagado.
 
 Quando primary === fallback, retorna o adapter desembrulhado (sem overhead do
