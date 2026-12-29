@@ -36,6 +36,7 @@ import {
   type SeuPalpiteModelView,
   type UserPalpiteAnalysisView,
 } from "@/lib/view/user-palpite";
+import { ofTeam } from "@/lib/text/team-article";
 
 // Bloco "Seu palpite" da página do jogo (#564, ADR 0055). Duas camadas:
 // 1. leitura GRÁTIS pelos botões: o cliente refaz a matriz com o λ/ρ que o servidor
@@ -177,8 +178,8 @@ export function SeuPalpite({
                         disabled={gone}
                         ariaLabel={
                           gone
-                            ? `${n} gols do ${teams[side]}: já passou`
-                            : `${n} gols do ${teams[side]}`
+                            ? `${n} gols ${ofTeam(teams[side])}: já passou`
+                            : `${n} gols ${ofTeam(teams[side])}`
                         }
                       >
                         {n}
@@ -223,7 +224,7 @@ export function SeuPalpite({
         <div className="grid grid-cols-3 gap-2">
           {(["home", "draw", "away"] as const).map((r) => (
             <ToggleButton key={r} pressed={result === r} onClick={() => pickResult(r)}>
-              {r === "draw" ? "Empate" : `Vitória do ${teams[r]}`}
+              {r === "draw" ? "Empate" : `Vitória ${ofTeam(teams[r])}`}
             </ToggleButton>
           ))}
         </div>
@@ -362,7 +363,7 @@ function GoalsSelect({
 }) {
   return (
     <select
-      aria-label={`gols do ${label}`}
+      aria-label={`gols ${ofTeam(label)}`}
       value={value}
       onChange={(e) => onChange(Number(e.target.value))}
       className="h-8 rounded-md border border-border bg-transparent px-2 font-mono text-body-sm tabular-nums focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"

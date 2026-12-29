@@ -346,6 +346,8 @@ function stringifyPayload(payload: unknown): string {
 
 export type PredictionDetailView = {
   id: string;
+  // "Sem aposta": o banco grava `void` com lucro 0, mas não há aposta pra anular.
+  isPass: boolean;
   match: {
     home: string;
     away: string;
@@ -384,6 +386,7 @@ export type PredictionDetailView = {
   outcome: {
     result: Exclude<ResultState, "pending">;
     profit: string;
+    profitTone: SignTone;
     // Métrica de settlement market-aware: label do mercado + valor do fato do
     // jogo. Substituiu o Row legado "gols (90')" + o escalar `totalGoals` no
     // contract da view (#170). A coluna de DB total_goals foi REMOVIDA no contract
@@ -455,6 +458,7 @@ export function toPredictionDetailView(
   };
   return {
     id: prediction.id,
+    isPass: recommendationKind(prediction.recommendation) === "pass",
     match: {
       // Nomes curtos de exibição (#578), título do detalhe.
       home: detailTeams.home,
@@ -504,6 +508,7 @@ export function toPredictionDetailView(
       ? {
           result: settledResultState(outcome),
           profit: unitsLabel(Number(outcome.profitUnits)),
+          profitTone: profitTone(Number(outcome.profitUnits)),
           // Métrica de settlement registry-driven pela apresentação do mercado
           // RESOLVIDO da row (marketKey do join): over/under → total de gols
           // (byte-idêntico ao legado), 1X2 → placar, btts → Sim/Não. Fonte: o

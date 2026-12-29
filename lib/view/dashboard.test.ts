@@ -359,6 +359,18 @@ function makeDetail(overrides: Partial<DashboardDetail> = {}): DashboardDetail {
 }
 
 describe("toPredictionDetailView", () => {
+  it("'Sem aposta' é marcada, e lucro zero é neutro", () => {
+    const base = makeDetail();
+    const pass = makeDetail({ prediction: { ...base.prediction, recommendation: "pass" } });
+    expect(toPredictionDetailView(pass, { includeRawPayloads: false }).isPass).toBe(true);
+    const voided = makeDetail({
+      outcome: { ...base.outcome!, result: "void", profitUnits: "0" },
+    });
+    const v = toPredictionDetailView(voided, { includeRawPayloads: false });
+    expect(v.isPass).toBe(false);
+    expect(v.outcome?.profitTone).toBe("zero");
+  });
+
   it("row templada do best bet code_jev (#512): sem a ai_call compartilhada (custo/tokens/payloads)", () => {
     const base = makeDetail();
     const templated = makeDetail({

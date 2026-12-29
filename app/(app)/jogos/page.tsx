@@ -448,6 +448,11 @@ function rangeNavProps(range: ResolvedRange) {
   return { preset: range.preset, from, to };
 }
 
+// Num intervalo escolhido a lista também tem jogo que já passou.
+function listTitle(range: ResolvedRange): string {
+  return range.preset === "custom" ? "Jogos" : "Próximos jogos";
+}
+
 // "{n} jogos": a liga e o período ficam nos chips, não no meta (#577). No teto da
 // query há mais jogos além dos carregados: "100+ jogos".
 function matchCountLabel(n: number, capped: boolean): string {
@@ -586,7 +591,7 @@ function MobileHome({
     <div className="overflow-x-clip bg-background text-foreground">
       <div className="px-5 pt-6">
         <PageHeader
-          title="Próximos jogos"
+          title={listTitle(range)}
           meta={countLabel}
           className="pb-4"
         />
@@ -675,7 +680,7 @@ function DesktopHome({
     <>
       <PageContainer width="content">
         <PageHeader
-          title="Próximos jogos"
+          title={listTitle(range)}
           meta={countLabel}
           className="lg:pb-5"
         />

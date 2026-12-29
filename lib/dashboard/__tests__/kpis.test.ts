@@ -91,6 +91,25 @@ describe("computeDashboardKpis", () => {
     expect(k.yield.n).toBe(2);
   });
 
+  // Achado 22: o banco grava pass como `void`, mas não houve aposta.
+  it("'Sem aposta' não conta como anulada, liquidada nem em aberto", () => {
+    const k = computeDashboardKpis([
+      settled("void", "0", { recommendation: "pass" }),
+      row({ recommendation: "pass" }),
+      settled("void", "0"),
+      settled("won", "1"),
+      row(),
+    ]);
+    expect(k).toMatchObject({
+      totalPredictions: 5,
+      passes: 2,
+      bets: 3,
+      settled: 2,
+      pending: 1,
+      void: 1,
+    });
+  });
+
   it("excludes a real bet that was annulled (void) from the yield denominator", () => {
     const base: DashboardRow[] = [
       settled("won", "0.92", { oddAtRecommendation: "1.92" }),
@@ -299,6 +318,22 @@ describe("applyTableFilters", () => {
       market: "all",
     });
     expect(out.map((r) => r.predictionId)).toEqual(["won"]);
+  });
+
+  it("filtro de resultado não traz os 'Sem aposta' (gravados como void)", () => {
+    const out = applyTableFilters(
+      [
+        settled("void", "0", { predictionId: "anulada" }),
+        settled("void", "0", { predictionId: "pass", recommendation: "pass" }),
+      ],
+      { status: "void", league: "all", market: "all" },
+    );
+    expect(out.map((r) => r.predictionId)).toEqual(["anulada"]);
+    const open = applyTableFilters(
+      [row({ predictionId: "aberta" }), row({ predictionId: "p", recommendation: "pass" })],
+      { status: "pending", league: "all", market: "all" },
+    );
+    expect(open.map((r) => r.predictionId)).toEqual(["aberta"]);
   });
 
   it("filters by league key", () => {

@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { plural } from "@/lib/text/plural";
 import { cn } from "@/lib/utils";
 import type { MarketSegmentView } from "@/lib/view/dashboard";
 
@@ -152,7 +153,7 @@ function MarketSegmentCard({ segment }: { segment: MarketSegmentView }) {
           {segment.marketLabel}
         </span>
         <span className="font-mono text-meta tabular-nums text-muted-foreground">
-          {segment.kpis.counts.bets} apostas
+          {plural(segment.kpis.counts.bets, "aposta")}
         </span>
       </div>
       <ClvLine segment={segment} />

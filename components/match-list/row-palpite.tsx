@@ -200,7 +200,7 @@ export function AnalyzedMenu({
           <>
             <DropdownMenuLabel className="flex flex-col gap-0.5">
               <span className="text-meta text-muted-foreground tracking-tight">
-                {stale ? "Palpite anterior" : "Seu palpite"}
+                {stale ? "Palpite anterior da IA" : "Palpite da IA"}
               </span>
               <span className="text-body-sm text-foreground font-medium tracking-tight">
                 {palpite.verdict}

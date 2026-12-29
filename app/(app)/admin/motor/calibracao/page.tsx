@@ -40,6 +40,7 @@ import {
 import { PALPITE_CONFIDENCE_BANDS } from "@/lib/ai/palpites/confidence";
 import { getMarketCalibrationRows } from "@/lib/db/queries/calibration";
 import { getPalpiteConfidenceRows } from "@/lib/db/queries/palpite-confidence";
+import { plural } from "@/lib/text/plural";
 import { RevisitRefresh } from "@/components/revisit-refresh";
 
 export const dynamic = "force-dynamic";
@@ -172,8 +173,8 @@ export default async function AdminCalibrationPage({ searchParams }: PageProps) 
             {/* Resumo agregado (do recorte) */}
             <section className="pb-8">
               <h2 className="pb-3 font-mono text-meta uppercase tracking-label text-muted-foreground">
-                resumo · {marketLabel} · {segmentLabel} · {overall.n} predições
-                · {betCount} apostas · {overall.n - betCount} passes
+                resumo · {marketLabel} · {segmentLabel} · {plural(overall.n, "predição", "predições")}
+                · {plural(betCount, "aposta")} · {plural(overall.n - betCount, "passe")}
               </h2>
               <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-3">
                 <Kpi label="log-loss modelo" value={fmt3(overall.model.logLoss)} />
@@ -406,9 +407,9 @@ function ConfidenceSection({
         vezes o resultado bateu com o placar de 90 minutos. Só palpites de pré-jogo
         liquidados, o mais novo de cada jogo e usuário.
         {motorWithout > 0 &&
-          ` ${motorWithout} palpite(s) pelo motor ficaram sem confiança (sem a chance do modelo pro jogo).`}
+          ` ${plural(motorWithout, "palpite pelo motor ficou", "palpites pelo motor ficaram")} sem confiança (sem a chance do modelo pro jogo).`}
         {skipped > 0 &&
-          ` ${skipped} palpite(s) liquidado(s) ficaram fora por não ter o placar de 90 minutos gravado (override manual) ou dado ilegível.`}
+          ` ${plural(skipped, "palpite liquidado ficou", "palpites liquidados ficaram")} fora por não ter o placar de 90 minutos gravado (override manual) ou dado ilegível.`}
       </p>
     </section>
   );

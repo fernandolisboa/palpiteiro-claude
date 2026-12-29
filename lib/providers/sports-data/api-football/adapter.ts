@@ -830,8 +830,7 @@ function toNormalizedFixtureEvents(
     const detail = ev.detail ?? "";
     // "Missed Penalty" NÃO é gol — dropa (api-football usa type=Goal pra ele).
     if (detail === "Missed Penalty") continue;
-    const playerName = ev.player?.name ?? null;
-    if (!playerName) continue; // sem identidade → não settla
+    const playerName = ev.player?.name || null;
     const isOwnGoal = detail === "Own Goal";
     const isPenalty = detail === "Penalty";
     // Cobrança de disputa vem com elapsed 91+ (visto ao vivo, #600), mas a marca
@@ -839,10 +838,16 @@ function toNormalizedFixtureEvents(
     const isRegulation =
       isRegulationMinute(ev.time.elapsed) &&
       !/penalty shootout/i.test(ev.comments ?? "");
-    const teamSide: "home" | "away" =
-      ev.team?.id != null && homeTeamId != null && ev.team.id === homeTeamId
-        ? "home"
-        : "away";
+    // Time ausente ou desconhecido fica null: chutar um lado erraria "quem marca primeiro".
+    const teamId = ev.team?.id ?? null;
+    const teamSide =
+      teamId === null
+        ? null
+        : teamId === homeTeamId
+          ? "home"
+          : teamId === f.teams.away.id
+            ? "away"
+            : null;
     goals.push({
       playerId: ev.player?.id ?? null,
       playerName,
@@ -1213,6 +1218,18 @@ async function resolveApiFootballTeamId(
 const WORLD_CUP_NO_INJURIES =
   "API-Football has no injury coverage for the World Cup competition";
 
+// Jogo não encontrado no fornecedor não é "ninguém machucado": sai como busca que falhou,
+// e quem chama trata os desfalques como indisponíveis.
+function injuriesFixtureNotMatched(ref: FixtureRef): SportsDataTransientError {
+  return new SportsDataTransientError(
+    "Fixture not matched for injuries",
+    PROVIDER_NAME,
+    "getInjuriesByFixture",
+    null,
+    { ref },
+  );
+}
+
 export class ApiFootballAdapter implements SportsDataProvider {
   readonly capabilities: ProviderCapabilities = {
     name: PROVIDER_NAME,
@@ -1426,7 +1443,7 @@ export class ApiFootballAdapter implements SportsDataProvider {
             awayTeam: ref.awayTeam,
           })
         );
-        return { home: [], away: [] };
+        throw injuriesFixtureNotMatched(ref);
       }
       // We need the API-Football fixture ID, but getFixtureByMatch went
       // through normalization which discarded it. Fetch the raw fixture by
@@ -1455,7 +1472,7 @@ export class ApiFootballAdapter implements SportsDataProvider {
             awayTeam: ref.awayTeam,
           })
         );
-        return { home: [], away: [] };
+        throw injuriesFixtureNotMatched(ref);
       }
       const injuries = await getInjuries({ fixtureId: match.fixture.id });
       const home: NormalizedInjury[] = [];

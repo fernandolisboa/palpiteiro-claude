@@ -20,6 +20,8 @@ import type { MatchModelNews } from "@/lib/match-news/types";
 import { claimEffect } from "@/lib/user-palpite/evidence";
 
 import { STEP_NOTES, newsBatchTimeLabel, newsFactorsLabel } from "./steps";
+import { ofTeam } from "@/lib/text/team-article";
+import { plural } from "@/lib/text/plural";
 
 type Teams = { home: string; away: string };
 
@@ -42,7 +44,7 @@ function formLine(team: string, form: readonly NormalizedFixture[]): string | nu
     .filter((l): l is "V" | "E" | "D" => l !== null)
     .slice(0, FORM_SHOWN);
   if (letters.length === 0) return null;
-  return `Forma recente do ${team} (mais novo primeiro): ${letters.join(" ")}`;
+  return `Forma recente ${ofTeam(team)} (mais novo primeiro): ${letters.join(" ")}`;
 }
 
 function positionOf(standings: NormalizedStanding | undefined, team: string): number | null {
@@ -66,8 +68,7 @@ function h2hLine(h2h: readonly NormalizedFixture[], teams: Teams): string | null
   }
   const total = home + draws + away;
   if (total === 0) return null;
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-  return `Últimos ${plural(total, "confronto", "confrontos")}: ${plural(home, "vitória", "vitórias")} do ${teams.home}, ${plural(draws, "empate", "empates")}, ${plural(away, "vitória", "vitórias")} do ${teams.away}`;
+  return `Últimos ${plural(total, "confronto", "confrontos")}: ${plural(home, "vitória", "vitórias")} ${ofTeam(teams.home)}, ${plural(draws, "empate", "empates")}, ${plural(away, "vitória", "vitórias")} ${ofTeam(teams.away)}`;
 }
 
 export function sportsDataDetail(args: {
@@ -96,7 +97,7 @@ export function sportsDataDetail(args: {
     lines.push("Nenhum desfalque informado para os dois times");
   } else {
     lines.push(
-      `Na lista de desfalques: ${args.absences.home} do ${teams.home}, ${args.absences.away} do ${teams.away}`,
+      `Na lista de desfalques: ${args.absences.home} ${ofTeam(teams.home)}, ${args.absences.away} ${ofTeam(teams.away)}`,
     );
   }
   lines.push(
@@ -317,8 +318,8 @@ function outcomePhrase(
   pick: { outcome: "home" | "draw" | "away" },
   teams: Teams,
 ): string {
-  if (pick.outcome === "home") return `vitória do ${teams.home}`;
-  if (pick.outcome === "away") return `vitória do ${teams.away}`;
+  if (pick.outcome === "home") return `vitória ${ofTeam(teams.home)}`;
+  if (pick.outcome === "away") return `vitória ${ofTeam(teams.away)}`;
   return "empate";
 }
 

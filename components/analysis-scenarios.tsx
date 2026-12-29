@@ -159,7 +159,9 @@ export function AnalysisScenarios({
       )}
       {hiddenCount > 0 && (
         <p className="text-meta leading-snug tracking-tight text-muted-foreground">
-          {`+${hiddenCount} outras seleções não exibidas`}
+          {hiddenCount === 1
+            ? "+1 outra seleção não exibida"
+            : `+${hiddenCount} outras seleções não exibidas`}
         </p>
       )}
       {framing && (

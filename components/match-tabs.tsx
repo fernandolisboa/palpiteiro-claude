@@ -59,6 +59,12 @@ export function MatchTabs({ initialTab, registerBets, mercados, seuPalpite, dado
     writeTabToUrl(next);
   }, []);
 
+  // Voltar pro jogo (de um time da classificação, por exemplo) remonta a página guardada
+  // com a aba da primeira visita; a URL do histórico tem a aba em que a pessoa estava.
+  useEffect(() => {
+    setTab(parseMatchTab(new URL(window.location.href).searchParams.get(MATCH_TAB_PARAM)));
+  }, []);
+
   useEffect(() => {
     const onTourTab = (event: Event) => {
       const next = (event as CustomEvent<unknown>).detail;

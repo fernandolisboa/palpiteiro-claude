@@ -14,6 +14,7 @@ import type {
 
 import { KEY_FACTOR_MAX_CHARS } from "./prompt";
 import type { FactorOrigin, FactorOrigins, NarratorTeams } from "./types";
+import { ofTeam, theTeam, theTeamCap } from "@/lib/text/team-article";
 
 // Número em PT-BR (vírgula decimal).
 export function fmtNumber(n: number, digits = 1): string {
@@ -54,9 +55,9 @@ export function selectionAliases(
       }
       break;
     case "match_result":
-      if (key === "home") return [`Vitória do ${teams.home}`, teams.home];
+      if (key === "home") return [`Vitória ${ofTeam(teams.home)}`, teams.home];
       if (key === "draw") return ["Empate", "empate"];
-      if (key === "away") return [`Vitória do ${teams.away}`, teams.away];
+      if (key === "away") return [`Vitória ${ofTeam(teams.away)}`, teams.away];
       break;
     case "btts":
       // Nunca "sim"/"não" soltos: casariam com qualquer frase ("palpite não é
@@ -116,13 +117,13 @@ const FACTOR_PHRASE: Record<
 > = {
   // narrator_v1.4 (#619): na v3 do JEV o fator também sobe por titular poupado.
   attack_weakened: (team) =>
-    `Desfalques ou titulares poupados tiram do ${team} uma peça ofensiva central (ataque do ${team} ajustado para baixo)`,
+    `Desfalques ou titulares poupados tiram ${ofTeam(team)} uma peça ofensiva central (ataque ${ofTeam(team)} ajustado para baixo)`,
   defense_weakened: (team, opponent) =>
-    `Desfalques ou titulares poupados atingem a defesa ou o goleiro titular do ${team} (gols esperados do ${opponent} ajustados para cima)`,
+    `Desfalques ou titulares poupados atingem a defesa ou o goleiro titular ${ofTeam(team)} (gols esperados ${ofTeam(opponent)} ajustados para cima)`,
   rotation_risk: (team) =>
-    `O ${team} tende a escalar um time poupado ou rotacionado (ataque ajustado para baixo)`,
+    `${theTeamCap(team)} tende a escalar um time poupado ou rotacionado (ataque ajustado para baixo)`,
   high_stakes: (team) =>
-    `Jogo de peso na tabela para o ${team} (ataque ajustado levemente para cima)`,
+    `Jogo de peso na tabela para ${theTeam(team)} (ataque ajustado levemente para cima)`,
 };
 
 const FACTORS: readonly JudgmentFactor[] = [

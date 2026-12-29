@@ -1,6 +1,7 @@
 # Roda typecheck + lint + test em todo PR pra main e em todo push na main.
-# NAO roda `pnpm build`: o build chama `drizzle-kit migrate`, que precisa de um
-# DB real (convencao do repo) — typecheck/lint/test nao precisam de DB nem env.
+# O build roda num job a parte, SEM o `drizzle-kit migrate` do `pnpm build`: migration
+# precisa de um DB real, e quem aplica e o deploy da Vercel. O `next build` em si nao
+# abre conexao nenhuma (as paginas com dado sao dinamicas), so exige as variaveis.
 name: CI
 
 on:
@@ -44,3 +45,30 @@ jobs:
 
       - name: Test
         run: pnpm test
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "20"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Valores de mentira: nada aqui conecta em banco nem em servico externo.
+      - name: Build
+        run: pnpm exec next build && pnpm exec tsx scripts/check-csp-prerender.ts
+        env:
+          DATABASE_URL: postgres://ci:ci@localhost:5432/ci
+          AUTH_SECRET: ci-only-not-a-secret
+          AUTH_URL: http://localhost:3000
+          NODE_OPTIONS: --max-old-space-size=7000
+          NEXT_TELEMETRY_DISABLED: "1"

@@ -96,11 +96,12 @@ export type NormalizedFixtureResult = z.infer<
 // pênaltis (`isPenalty`) creditam normalmente. `eventsAvailable` é true SÓ
 // quando o fetch teve sucesso num fixture finalizado — settlement de scorer só
 // liquida com `eventsAvailable === true` (senão deixa pending, nunca fabrica
-// loss). `teamSide` é informativo (não usado no settlement yes-only).
+// loss). Gol sem jogador ou sem time identificado entra com `null` no campo: ele conta
+// como gol (quem marcou primeiro depende da ordem), só não credita ninguém.
 export const NormalizedGoalEventSchema = z.object({
   playerId: z.number().int().nullable(),
-  playerName: z.string().min(1),
-  teamSide: z.enum(["home", "away"]),
+  playerName: z.string().min(1).nullable(),
+  teamSide: z.enum(["home", "away"]).nullable(),
   minute: z.number().int().nullable(),
   isPenalty: z.boolean(),
   isOwnGoal: z.boolean(),
@@ -111,7 +112,7 @@ export type NormalizedGoalEvent = z.infer<typeof NormalizedGoalEventSchema>;
 export const NormalizedAssistEventSchema = z.object({
   playerId: z.number().int().nullable(),
   playerName: z.string().min(1),
-  teamSide: z.enum(["home", "away"]),
+  teamSide: z.enum(["home", "away"]).nullable(),
   minute: z.number().int().nullable(),
   isRegulation: z.boolean(),
 });

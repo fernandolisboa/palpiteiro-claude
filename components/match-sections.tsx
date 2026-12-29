@@ -11,6 +11,8 @@ import type {
   NormalizedH2H,
   NormalizedStanding,
 } from "@/lib/providers/sports-data/types";
+import { plural } from "@/lib/text/plural";
+import { loadSection } from "@/lib/view/section-load";
 import {
   toFormView,
   toH2HView,
@@ -26,39 +28,6 @@ type Props = {
   fixtureRef: FixtureRef;
   leagueKey: LeagueKey;
 };
-
-async function safeFixtures(
-  fn: () => Promise<NormalizedFixture[]>,
-): Promise<NormalizedFixture[]> {
-  try {
-    return await fn();
-  } catch (err) {
-    logSectionError(err);
-    return [];
-  }
-}
-
-async function safeH2H(
-  fn: () => Promise<NormalizedH2H[]>,
-): Promise<NormalizedH2H[]> {
-  try {
-    return await fn();
-  } catch (err) {
-    logSectionError(err);
-    return [];
-  }
-}
-
-async function safeStandings(
-  fn: () => Promise<NormalizedStanding | undefined>,
-): Promise<NormalizedStanding | undefined> {
-  try {
-    return await fn();
-  } catch (err) {
-    logSectionError(err);
-    return undefined;
-  }
-}
 
 function logSectionError(err: unknown) {
   console.error(
@@ -76,21 +45,32 @@ export async function MatchSections({ fixtureRef, leagueKey }: Props) {
   // Promise.all em 4 fetches; cada um isolado em catch pra que falha parcial
   // (ex.: time ausente no map de IDs) degrade a seção, não derrube a boundary.
   const [homeForm, awayForm, h2h, standing] = await Promise.all([
-    safeFixtures(() =>
-      provider.getTeamForm(fixtureRef.homeTeam, fixtureRef.league, FORM_LAST),
+    loadSection<NormalizedFixture[]>(
+      () => provider.getTeamForm(fixtureRef.homeTeam, fixtureRef.league, FORM_LAST),
+      [],
+      logSectionError,
     ),
-    safeFixtures(() =>
-      provider.getTeamForm(fixtureRef.awayTeam, fixtureRef.league, FORM_LAST),
+    loadSection<NormalizedFixture[]>(
+      () => provider.getTeamForm(fixtureRef.awayTeam, fixtureRef.league, FORM_LAST),
+      [],
+      logSectionError,
     ),
-    safeH2H(() =>
-      provider.getH2H(
-        fixtureRef.homeTeam,
-        fixtureRef.awayTeam,
-        fixtureRef.league,
-        H2H_LAST,
-      ),
+    loadSection<NormalizedH2H[]>(
+      () =>
+        provider.getH2H(
+          fixtureRef.homeTeam,
+          fixtureRef.awayTeam,
+          fixtureRef.league,
+          H2H_LAST,
+        ),
+      [],
+      logSectionError,
     ),
-    safeStandings(() => provider.getStandings(fixtureRef.league)),
+    loadSection<NormalizedStanding | undefined>(
+      () => provider.getStandings(fixtureRef.league),
+      undefined,
+      logSectionError,
+    ),
   ]);
 
   // Nome curto só na borda da tela; as views seguem canônicas (#578).
@@ -98,15 +78,15 @@ export async function MatchSections({ fixtureRef, leagueKey }: Props) {
     toFormView({
       homeTeam: fixtureRef.homeTeam,
       awayTeam: fixtureRef.awayTeam,
-      homeForm,
-      awayForm,
+      homeForm: homeForm.data,
+      awayForm: awayForm.data,
       limit: FORM_LAST,
     }),
-    toH2HView(h2h, H2H_LAST),
+    toH2HView(h2h.data, H2H_LAST),
     leagueKey,
   );
   const standingsView = toStandingsView({
-    standing,
+    standing: standing.data,
     homeTeam: fixtureRef.homeTeam,
     awayTeam: fixtureRef.awayTeam,
   });
@@ -120,21 +100,30 @@ export async function MatchSections({ fixtureRef, leagueKey }: Props) {
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {hasForm ? (
           <MatchCollapsible title="Partidas recentes" meta="últimos 5" defaultOpen>
-            <FormSection view={formView} />
+            <FormSection
+              view={formView}
+              failed={{ home: homeForm.reason, away: awayForm.reason }}
+            />
           </MatchCollapsible>
         ) : (
-          <DataEmptyLine title="Partidas recentes" reason="sem jogos recentes" />
+          <DataEmptyLine
+            title="Partidas recentes"
+            reason={homeForm.reason ?? awayForm.reason ?? "sem jogos recentes"}
+          />
         )}
         {h2hView.rows.length > 0 ? (
           <MatchCollapsible
             title="Confrontos diretos (H2H)"
-            meta={`${h2hView.rows.length} jogos`}
+            meta={plural(h2hView.rows.length, "jogo")}
             defaultOpen
           >
             <H2HSection view={h2hView} />
           </MatchCollapsible>
         ) : (
-          <DataEmptyLine title="Confrontos diretos (H2H)" reason="nenhum confronto recente" />
+          <DataEmptyLine
+            title="Confrontos diretos (H2H)"
+            reason={h2h.reason ?? "nenhum confronto recente"}
+          />
         )}
       </div>
       <div className="pt-3">
@@ -143,7 +132,7 @@ export async function MatchSections({ fixtureRef, leagueKey }: Props) {
             <StandingsSection view={standingsView} />
           </MatchCollapsible>
         ) : (
-          <DataEmptyLine title={standingsTitle} reason="classificação indisponível" />
+          <DataEmptyLine title={standingsTitle} reason={standing.reason ?? "classificação indisponível"} />
         )}
       </div>
     </>

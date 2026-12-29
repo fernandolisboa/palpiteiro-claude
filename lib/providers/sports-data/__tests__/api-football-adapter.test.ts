@@ -368,13 +368,28 @@ describe("toNormalizedFixtureEvents", () => {
     expect(r.assists[0]).toMatchObject({ playerId: 8, playerName: "Passer" });
   });
 
-  it("drops non-Goal events (cards, subs) and events without a player name", () => {
+  it("drops non-Goal events (cards, subs)", () => {
     const r = toNormalizedFixtureEvents(finished, [
       ev({ type: "Card", detail: "Yellow Card" }),
       ev({ type: "subst", detail: "Substitution 1" }),
-      ev({ player: { id: null, name: null } }),
     ]);
     expect(r.goals).toHaveLength(0);
+  });
+
+  it("gol sem nome do jogador fica (é o que diz quem marcou primeiro)", () => {
+    const r = toNormalizedFixtureEvents(finished, [
+      ev({ player: { id: null, name: null } }),
+    ]);
+    expect(r.goals).toHaveLength(1);
+    expect(r.goals[0]).toMatchObject({ playerName: null, teamSide: "home" });
+  });
+
+  it("gol sem o time informado: lado nulo, nunca um palpite de visitante", () => {
+    const r = toNormalizedFixtureEvents(finished, [
+      ev({ team: { id: null, name: null } as unknown as ApiFootballFixtureEvent["team"] }),
+      ev({ team: { id: 999_999, name: "Outro" } }),
+    ]);
+    expect(r.goals.map((g) => g.teamSide)).toEqual([null, null]);
   });
 
   it("eventsAvailable=false when the fixture isn't finished", () => {
@@ -1310,16 +1325,17 @@ describe("ApiFootballAdapter.getInjuriesByFixture — logs WARN when fixture not
     awayTeam: "Fluminense FC",
   };
 
-  it("emits injuries_fixture_not_matched and returns empty arrays", async () => {
+  it("emits injuries_fixture_not_matched and rejects as unavailable", async () => {
     const a = new ApiFootballAdapter();
     // getFixtureByMatch returning undefined simulates canonicalization drift
     // (provider name unmapped) — the line-867 silent-return path.
     vi.spyOn(a, "getFixtureByMatch").mockResolvedValue(undefined);
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    const result = await a.getInjuriesByFixture(ref);
-
-    expect(result).toEqual({ home: [], away: [] });
+    // Rejeita: "não achei o jogo" não pode virar "nenhuma baixa".
+    await expect(a.getInjuriesByFixture(ref)).rejects.toBeInstanceOf(
+      SportsDataTransientError,
+    );
     expect(warnSpy).toHaveBeenCalledTimes(1);
     const payload = JSON.parse(warnSpy.mock.calls[0]![0] as string);
     expect(payload).toEqual({
@@ -1366,9 +1382,10 @@ describe("ApiFootballAdapter.getInjuriesByFixture — logs WARN when fixture not
     );
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    const result = await a.getInjuriesByFixture(ref);
-
-    expect(result).toEqual({ home: [], away: [] });
+    // Rejeita: "não achei o jogo" não pode virar "nenhuma baixa".
+    await expect(a.getInjuriesByFixture(ref)).rejects.toBeInstanceOf(
+      SportsDataTransientError,
+    );
     expect(warnSpy).toHaveBeenCalledTimes(1);
     const payload = JSON.parse(warnSpy.mock.calls[0]![0] as string);
     expect(payload).toEqual({

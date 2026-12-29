@@ -56,6 +56,19 @@ describe("anytimeScorerRule (#290 — 4 casos)", () => {
     ).toThrow(SettlementError);
   });
 
+  it("gol sem o nome de quem marcou: quem está na lista ganha, quem não está fica pendente", () => {
+    const data = rd({
+      eventsAvailable: true,
+      hasUnnamedGoal: true,
+      scorers: [{ playerId: 99, canonicalName: "Arrascaeta" }],
+      assisters: [],
+    });
+    expect(anytimeScorerRule("scorer_arrascaeta", null, data)).toBe("won");
+    expect(() => anytimeScorerRule("scorer_pedro", null, data)).toThrow(SettlementError);
+    // A assistência não depende de quem fez o gol.
+    expect(assistRule("assist_gerson", null, data)).toBe("lost");
+  });
+
   it("casa nomes com acento (slug consistente entre odds e events)", () => {
     const data = rd({
       eventsAvailable: true,

@@ -11,6 +11,7 @@ import {
   initialModelOverride,
   resyncModelOverride,
 } from "@/lib/ai/model-override";
+import { useActionStillNewest } from "@/lib/client/use-action-still-newest";
 import { useFormAction } from "@/lib/client/use-form-action";
 import type { AnalysisView } from "@/lib/view/types";
 
@@ -71,7 +72,8 @@ export function SectionFooterDispatch({
     setModelOverride(value);
   };
 
-  const shownView = state?.ok ? state.view : view;
+  const reanalyzed = state?.ok ? state.view : null;
+  const shownView = useActionStillNewest(reanalyzed, view) && reanalyzed ? reanalyzed : view;
   const errorMsg = state && !state.ok ? state.error : null;
   const hasModelChoice = selectableModels.length > 0;
 

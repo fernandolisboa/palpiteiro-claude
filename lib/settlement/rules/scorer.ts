@@ -46,6 +46,12 @@ function makeScorerRule(
     // autoritativa e compara. (playerId fica como reforço futuro quando o fio for
     // confirmado — hoje o slug é a identidade.)
     const matched = list.some((entry) => keyFn(entry.canonicalName) === selection);
+    if (!matched && field === "scorers" && resultData.hasUnnamedGoal) {
+      throw new MissingDataError(
+        "a goal has no scorer name; the pick may have scored it → leave pending",
+        { selection },
+      );
+    }
     return matched ? "won" : "lost";
   };
 }

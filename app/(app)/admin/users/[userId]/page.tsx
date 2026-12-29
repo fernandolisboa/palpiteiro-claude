@@ -20,6 +20,7 @@ import {
 } from "@/lib/dashboard/derive-view";
 import { getUserDashboardRows } from "@/lib/db/queries/dashboard";
 import { getUserManagement } from "@/lib/db/queries/users";
+import { plural } from "@/lib/text/plural";
 import { getRequestTimeZone } from "@/lib/server/request-timezone";
 
 import { UserAdminControls } from "./user-admin-controls";
@@ -126,7 +127,7 @@ export default async function AdminUserTrackingPage({
                   bankroll hipotético (u)
                 </span>
                 <span className="font-mono text-meta tabular-nums text-muted-foreground">
-                  {series.length} liquidada{series.length === 1 ? "" : "s"}
+                  {plural(kpis.counts.settled, "liquidada")}
                 </span>
               </div>
               <BankrollChart data={series} timeZone={timeZone} />

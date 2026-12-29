@@ -26,6 +26,7 @@ import { formatOdd } from "@/lib/format-number";
 import { isDecided } from "@/lib/quant/in-play";
 import type { BridgeLeg } from "@/lib/user-palpite/types";
 import type { BetGridView, GridSelectionView } from "@/lib/view/bet-slip";
+import { ofTeam } from "@/lib/text/team-article";
 
 // Estado de "Suas apostas" (Fase 2, #556) num provider só (#576): a tabela de mercados,
 // o painel (coluna no desktop, folha no celular) e o "Seu palpite" (#564) leem e mexem
@@ -148,7 +149,7 @@ function legFromKindParams(
       label:
         selection === "draw"
           ? "Empate"
-          : `Vitória do ${selection === "home" ? grid.teams.home : grid.teams.away}`,
+          : `Vitória ${ofTeam(selection === "home" ? grid.teams.home : grid.teams.away)}`,
       oddInput: "",
       oddFromReference: false,
       stakeInput: "",

@@ -128,7 +128,7 @@ describe("ModelVersionsPanel (ADR 0062)", () => {
     });
     const html = await render();
     expect(html).toContain("última checagem:");
-    expect(html).toContain("1 adotada(s) · 0 reprovada(s) · 1 com erro transitório");
+    expect(html).toContain("1 adotada · 0 reprovadas · 1 com erro transitório");
     expect(html).toContain("claude-haiku-5-6: erro transitório desde 10 nov · 08:15 UTC");
     expect(html).toContain("conferida fora da listagem da API: claude-opus-5-5");
     expect(html).toContain("e-mail não enviado: resend fora");

@@ -3,6 +3,7 @@ import type { DixonColesFallbackReason, ModelScorelineSource } from "@/lib/quant
 
 import type { TeamNames } from "./reading";
 import type { ClaimStatus, ClaimTopic, OtherKind, StoredContextClaim } from "./types";
+import { forTeam, inTeam, ofTeam, theTeam } from "@/lib/text/team-article";
 
 // Rótulos em PT-BR do "Seu palpite" (#564). PURO e seguro no cliente: a tela, o
 // narrador e o template usam os MESMOS textos.
@@ -48,17 +49,17 @@ export function otherKindLine(kind: OtherKind, team: TypedClaim["team"], teams: 
   const both = team === "both";
   switch (kind) {
     case "coach_change":
-      return both ? "troca de técnico nos dois times" : `troca de técnico no ${name}`;
+      return both ? "troca de técnico nos dois times" : `troca de técnico ${inTeam(name)}`;
     case "derby":
       return "clássico entre os dois times";
     case "weather":
       return "clima ou gramado que pode pesar no jogo";
     case "travel_fatigue":
-      return both ? "desgaste de viagem dos dois times" : `desgaste de viagem do ${name}`;
+      return both ? "desgaste de viagem dos dois times" : `desgaste de viagem ${ofTeam(name)}`;
     case "crowd":
-      return both ? "torcida como fator no jogo" : `torcida como fator pro ${name}`;
+      return both ? "torcida como fator no jogo" : `torcida como fator ${forTeam(name)}`;
     case "motivation":
-      return both ? "motivação dos dois times como fator" : `motivação do ${name} como fator`;
+      return both ? "motivação dos dois times como fator" : `motivação ${ofTeam(name)} como fator`;
   }
 }
 
@@ -100,8 +101,8 @@ export function claimDescription(
 ): string {
   const team =
     c.team === "both" ? "os dois times" : c.team === "home" ? teams.home : teams.away;
-  const of = c.team === "both" ? "dos dois times" : `do ${team}`;
-  const forTeam = c.team === "both" ? "pros dois times" : `pro ${team}`;
+  const of = c.team === "both" ? "dos dois times" : ofTeam(team);
+  const to = c.team === "both" ? "pros dois times" : forTeam(team);
   switch (c.topic) {
     case "absence": {
       const n = c.playersCount ?? 0;
@@ -117,10 +118,10 @@ export function claimDescription(
     case "rotation":
       return `${team} deve poupar titulares`;
     case "stakes":
-      return `jogo ${c.direction === "bad" ? "sem peso" : "decisivo"} ${forTeam}`;
+      return `jogo ${c.direction === "bad" ? "sem peso" : "decisivo"} ${to}`;
     case "other":
       if (c.otherKind) return otherKindLine(c.otherKind, c.team, teams);
-      return c.team === "both" ? "outra informação sobre o jogo" : `outra informação sobre o ${team}`;
+      return c.team === "both" ? "outra informação sobre o jogo" : `outra informação sobre ${theTeam(team)}`;
   }
 }
 
@@ -133,14 +134,14 @@ export function effectLabel(id: JudgmentQuestionId, teams: TeamNames): string {
   const side = sideOf(id);
   const team = side === "home" ? teams.home : teams.away;
   const opponent = side === "home" ? teams.away : teams.home;
-  if (id.startsWith("attack_weakened")) return `ataque do ${team} ajustado para baixo`;
+  if (id.startsWith("attack_weakened")) return `ataque ${ofTeam(team)} ajustado para baixo`;
   if (id.startsWith("defense_weakened")) {
-    return `gols esperados do ${opponent} ajustados para cima`;
+    return `gols esperados ${ofTeam(opponent)} ajustados para cima`;
   }
   if (id.startsWith("rotation_risk")) {
-    return `risco de rodízio no ${team} (ataque ajustado para baixo)`;
+    return `risco de rodízio ${inTeam(team)} (ataque ajustado para baixo)`;
   }
-  return `jogo de peso pro ${team} (ataque ajustado para cima)`;
+  return `jogo de peso ${forTeam(team)} (ataque ajustado para cima)`;
 }
 
 const FALLBACK_LABEL: Record<DixonColesFallbackReason, string> = {

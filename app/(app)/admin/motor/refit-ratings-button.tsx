@@ -7,13 +7,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { useFormAction } from "@/lib/client/use-form-action";
 import { LEAGUE_LABEL, leagueToKey } from "@/lib/format";
+import { plural } from "@/lib/text/plural";
 
 function describe(state: RefitTeamRatingsResult): {
   text: string;
   error: boolean;
 } {
   if (!state.ok) return { text: state.error, error: true };
-  const parts = [`${state.fitted} liga(s) ajustada(s)`];
+  const parts = [plural(state.fitted, "liga ajustada", "ligas ajustadas")];
   if (state.tooFew) parts.push(`${state.tooFew} sem jogos suficientes`);
   if (state.failed.length) {
     const names = state.failed.map((l) => LEAGUE_LABEL[leagueToKey(l)]);

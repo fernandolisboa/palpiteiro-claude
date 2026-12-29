@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/page-header";
 import { ResultBadge } from "@/components/result-badge";
 import { LEAGUE_LABEL } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { PredictionDetailView } from "@/lib/view/dashboard";
+import type { PredictionDetailView, SignTone } from "@/lib/view/dashboard";
 
 function Row({
   label,
@@ -23,6 +23,13 @@ function Row({
     </div>
   );
 }
+
+// Zero (anulada, devolvida, sem aposta) não é ganho: fica neutro.
+const PROFIT_CLASS: Record<SignTone, string> = {
+  positive: "text-edge-fg",
+  negative: "text-destructive",
+  zero: "text-muted-foreground",
+};
 
 function SectionLabel({ children }: { children: string }) {
   return (
@@ -122,21 +129,21 @@ export function PredictionDetail({
             <span className="text-meta uppercase tracking-label text-muted-foreground">
               resultado
             </span>
-            <ResultBadge result={outcome.result} />
+            {view.isPass ? (
+              <span className="text-body text-muted-foreground">Sem aposta</span>
+            ) : (
+              <ResultBadge result={outcome.result} />
+            )}
           </div>
-          {outcome.voidNote && (
+          {outcome.voidNote && !view.isPass && (
             <p className="border-b border-border-subtle py-2 text-body-sm tracking-tight text-muted-foreground">
               {outcome.voidNote}
             </p>
           )}
           <Row
             label="lucro"
-            value={outcome.profit}
-            className={
-              outcome.profit.startsWith("-")
-                ? "text-destructive"
-                : "text-edge-fg"
-            }
+            value={view.isPass ? "—" : outcome.profit}
+            className={PROFIT_CLASS[outcome.profitTone]}
           />
           <Row label="placar do jogo" value={match.score} />
           <Row

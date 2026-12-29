@@ -54,6 +54,7 @@ pnpm build             # build de produção
 ### Estilo de código
 - Formatação via Prettier (config padrão do projeto)
 - Nomes de arquivos: `kebab-case.ts` exceto componentes React (`PascalCase.tsx`)
+- Texto com nome de time usa `lib/text/team-article.ts` ("da Chapecoense"), e contagem, `plural` (`lib/text/plural.ts`)
 - Funções pequenas, side-effects explícitos, sem mutação compartilhada
 - Comentários só quando o "porquê" não é óbvio do código
 

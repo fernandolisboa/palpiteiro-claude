@@ -13,6 +13,7 @@ import {
   type ModelVersionsCheck,
 } from "@/lib/db/queries/model-versions";
 import { formatGeneratedAt, formatRelativeAgoLabel } from "@/lib/format";
+import { plural } from "@/lib/text/plural";
 
 import { ConfirmPriceForm, RejectVersionButton } from "./model-version-actions";
 
@@ -61,7 +62,7 @@ function summaryText(s: ModelVersionsCheckSummary): string[] {
   if (s.status === "disabled") lines.push("flag desligada: nada foi sondado");
   if (s.status === "listing_failed") lines.push("a listagem da API falhou");
   lines.push(
-    `${s.adopted.length} adotada(s) · ${s.failed.length} reprovada(s) · ${s.transient.length} com erro transitório`,
+    `${plural(s.adopted.length, "adotada")} · ${plural(s.failed.length, "reprovada")} · ${s.transient.length} com erro transitório`,
   );
   for (const t of s.transient) {
     lines.push(`${t.id}: erro transitório desde ${utc(new Date(t.since))} (${t.reason})`);
