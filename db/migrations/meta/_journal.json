@@ -484,6 +484,13 @@
       "when": 1795576223421,
       "tag": "0068_match_news",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1798518970412,
+      "tag": "0069_settlement_void",
+      "breakpoints": true
     }
   ]
 }

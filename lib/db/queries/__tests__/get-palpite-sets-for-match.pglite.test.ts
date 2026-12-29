@@ -263,7 +263,7 @@ describe("getPalpiteSetsForMatch — aiCall nullable + linhas + outcome", () => 
     expect(exactLine.type).toBe("exact_score");
     expect(exactLine.settleable).toBe(true);
     expect(exactLine.params).toEqual({ home: 2, away: 1 });
-    expect(exactLine.outcome).toEqual({ result: "won" });
+    expect(exactLine.outcome).toEqual({ result: "won", voidReason: null });
 
     const redLine = lines.find((l) => l.id === red)!;
     expect(redLine.type).toBe("red_card");

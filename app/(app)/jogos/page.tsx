@@ -315,6 +315,7 @@ export default async function JogosPage({ searchParams }: PageProps) {
         status: m.status,
         homeScore: m.homeScore,
         awayScore: m.awayScore,
+        awarded: m.awarded,
         updatedAt: m.updatedAt,
         homeTeamCrestUrl: m.homeTeamCrestUrl,
         awayTeamCrestUrl: m.awayTeamCrestUrl,

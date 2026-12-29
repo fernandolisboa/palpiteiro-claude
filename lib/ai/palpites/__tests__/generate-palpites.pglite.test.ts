@@ -346,7 +346,7 @@ describe("generatePalpites (síntese) — write path real (pglite)", () => {
     });
   });
 
-  it("#394: cardsTemperature persiste linha cards settleable=true (promovida); ENTRA no pending — inércia vem da COBERTURA, não do gate SQL", async () => {
+  it("#394: cardsTemperature persiste linha cards settleable=true (promovida); fora do pending enquanto a liga não tem COBERTURA (ADR 0075)", async () => {
     runAnalysis.mockResolvedValue(
       okResult({ ...validToolInput, cardsTemperature: "muito_pegado" }),
     );
@@ -363,18 +363,16 @@ describe("generatePalpites (síntese) — write path real (pglite)", () => {
     expect(cards!.text).toBe("6+ cartões amarelos");
     expect(cards!.params).toEqual({ line: 6, scope: "total" });
 
-    // O cron passa o gate SQL DUPLO (type ∈ SETTLEABLE_PALPITE_TYPES AND settleable=true)
-    // → a linha cards AGORA aparece no pending set (`now` no futuro do kickoff p/ passar o
-    // cutoff). A inércia NÃO é mais o gate SQL — é o gate de COBERTURA
-    // (CARDS_COVERED_LEAGUES vazio) no ORQUESTRADOR, que barra a extração paga ANTES de
-    // qualquer chamada e deixa a row PENDENTE (coberto em settle-palpites-cards*.pglite).
+    // CARDS_COVERED_LEAGUES vazio: a linha nunca vai liquidar, então nem entra na fila
+    // (ocuparia o rodízio do cron pra sempre). As outras linhas do set entram.
     const pending = await getPendingPalpiteSettlements(
       new Date("2026-06-01T00:00:00Z"),
     );
-    expect(pending.some((p) => p.palpiteId === cards!.id)).toBe(true);
-    // E o userId do dono viaja na pending row (#394: ai_calls do cron loga sob o dono).
-    const cardsPending = pending.find((p) => p.palpiteId === cards!.id);
-    expect(cardsPending?.userId).toBe(ids.userId);
+    const exactScore = byType.get("exact_score")!;
+    expect(pending.some((p) => p.palpiteId === cards!.id)).toBe(false);
+    expect(pending.find((p) => p.palpiteId === exactScore.id)?.userId).toBe(
+      ids.userId,
+    );
   });
 
   it("assimetria: ai_call falha → set sobrevive com aiCallId=null", async () => {

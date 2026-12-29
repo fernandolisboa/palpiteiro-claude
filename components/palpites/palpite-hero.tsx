@@ -23,7 +23,7 @@ import {
 
 import { runPalpiteHero } from "@/app/actions/predictions";
 import { shareSet, unshareSet } from "@/app/actions/share";
-import { CravouTag, SettleableBadge } from "@/components/palpites/palpite-badges";
+import { CravouTag, DimensionBadge, SettleableBadge } from "@/components/palpites/palpite-badges";
 import {
   PalpiteProgress,
   type ProgressStepView,
@@ -424,6 +424,8 @@ function PopulatedHero({
   onShowReasoning: (() => void) | undefined;
 }) {
   const settled = view.badge !== null;
+  // Anulada ou não conferida: o placar da tela (o 3–0 de um W.O.) não decidiu nada.
+  const scored = view.badge === "won" || view.badge === "lost";
   // Estado próprio do palpite: não abre junto com "Ler análise completa". Volta fechado
   // depois de um run (o PendingHero desmonta este corpo).
   const [open, setOpen] = useState(false);
@@ -464,7 +466,8 @@ function PopulatedHero({
           {settled ? (
             <SettledReceipt
               probableScore={view.probableScore}
-              finalScore={finalScore}
+              finalScore={scored ? finalScore : null}
+              voidNote={view.voidNote}
             />
           ) : (
             <ProbableScore score={view.probableScore} />
@@ -1022,9 +1025,11 @@ function ProbableScore({ score }: { score: { home: number; away: number } }) {
 function SettledReceipt({
   probableScore,
   finalScore,
+  voidNote,
 }: {
   probableScore: { home: number; away: number };
   finalScore: { home: number; away: number } | null;
+  voidNote?: string;
 }) {
   return (
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
@@ -1040,6 +1045,11 @@ function SettledReceipt({
             <span className="px-1 text-muted-foreground">–</span>
             {finalScore.away}
           </span>
+        </p>
+      )}
+      {voidNote && (
+        <p className="w-full text-body-sm tracking-tight text-muted-foreground">
+          {voidNote}
         </p>
       )}
     </div>
@@ -1092,15 +1102,7 @@ function DimensionScorecard({
             <span className="text-body-sm tracking-tight text-foreground">
               {d.label}
             </span>
-            {/* Adapter do badge (#354 / minor H): a prop do SettleableBadge é
-                {kind:"pending"|"settled"; result?}, NÃO "won"|"lost"|null. */}
-            <SettleableBadge
-              state={
-                d.badge === null
-                  ? { kind: "pending" }
-                  : { kind: "settled", result: d.badge }
-              }
-            />
+            <DimensionBadge badge={d.badge} />
           </li>
         ))}
       </ul>

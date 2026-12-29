@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 
-import { predictionOutcomes } from "@/db/schema";
+import { predictionOutcomes, type VoidReason } from "@/db/schema";
 import { db } from "@/lib/db";
 import type { OutcomeResult } from "@/lib/settlement/compute";
 import type { ResultData } from "@/lib/settlement/schemas";
@@ -11,9 +11,11 @@ export type InsertOutcomeArgs = {
   predictionId: string;
   // Fato do jogo rico (ADR 0016 D2), gravado no jsonb result_data. Fonte ÚNICA do
   // total de gols desde o contract (#179) — a coluna escalar total_goals saiu.
-  resultData: ResultData;
+  // Null = anulada sem placar que valha (ADR 0075).
+  resultData: ResultData | null;
   result: OutcomeResult;
   profitUnits: number;
+  voidReason: VoidReason | null;
 };
 
 /**
@@ -31,13 +33,14 @@ export async function insertOutcomeIfAbsent(
       resultData: args.resultData,
       result: args.result,
       profitUnits: args.profitUnits.toFixed(2),
+      voidReason: args.voidReason,
     })
     .onConflictDoNothing({ target: predictionOutcomes.predictionId })
     .returning({ id: predictionOutcomes.id });
   return inserted.length > 0;
 }
 
-export type OverrideOutcomeArgs = InsertOutcomeArgs & {
+export type OverrideOutcomeArgs = Omit<InsertOutcomeArgs, "voidReason"> & {
   overrideByUserId: string;
 };
 
@@ -64,6 +67,7 @@ export async function upsertOutcomeOverride(
         resultData: args.resultData,
         result: args.result,
         profitUnits: args.profitUnits.toFixed(2),
+        voidReason: null,
         overrideByUserId: args.overrideByUserId,
         settledAt: new Date(),
       },

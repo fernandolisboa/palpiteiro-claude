@@ -1,15 +1,16 @@
 import { NextResponse } from "next/server";
 
 import { isAuthorizedCron } from "@/lib/auth/cron-auth";
-import { settlePendingPredictions } from "@/lib/settlement/settle";
-import { settlePendingPalpites } from "@/lib/settlement/settle-palpites";
-import { settleUserBetLegs } from "@/lib/settlement/settle-user-bets";
+import { runSettlement } from "@/lib/settlement/run";
 
-// Vercel Cron hits this endpoint (GET) once a day. It's the only API route in
-// the app — settlement needs an HTTP trigger that the platform scheduler can
-// call, which Server Actions can't provide.
+// Vercel Cron bate aqui (GET) algumas vezes por dia, nos horários em que as rodadas
+// terminam (vercel.json, ADR 0075). A liquidação precisa de um gatilho HTTP que o
+// agendador consiga chamar.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// O football-data.org só aceita ~9 consultas por minuto; a rodada para sozinha antes
+// disto (lib/settlement/by-match.ts) e o resto fica pra próxima.
+export const maxDuration = 300;
 
 export async function GET(request: Request): Promise<Response> {
   // Vercel Cron sends `Authorization: Bearer <CRON_SECRET>` automatically. Fail
@@ -21,21 +22,10 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   try {
-    const summary = await settlePendingPredictions();
-    // Liquidação de palpites (ADR 0028), sequencial DENTRO do mesmo try.
-    // ALL-OR-NOTHING: um throw em qualquer dos dois aborta o request (500), o
-    // Vercel re-tenta — seguro porque AMBOS são idempotentes (onConflictDoNothing
-    // no UNIQUE). Sequencial (não paralelo) pra não duplicar pressão no provider.
-    const palpiteSummary = await settlePendingPalpites();
-    // Liquidação das apostas livres (ADR 0036), sequencial no MESMO try — idempotente
-    // (onConflictDoNothing no UNIQUE legId), então o re-try do Vercel é seguro.
-    const userBetSummary = await settleUserBetLegs();
-    return NextResponse.json({
-      ok: true,
-      summary,
-      palpiteSummary,
-      userBetSummary,
-    });
+    const result = await runSettlement();
+    // 500 se um tipo nem carregou, pra aparecer como falha no painel da Vercel. O que
+    // carregou já foi gravado, jogo a jogo.
+    return NextResponse.json(result, { status: result.ok ? 200 : 500 });
   } catch (err) {
     console.error(
       JSON.stringify({

@@ -69,8 +69,8 @@ export type LiveStatusClass =
   | "extra_time" // ET, BT, P: os mercados de 90' já estão decididos
   | "interrupted" // INT, SUSP
   | "finished" // FT, AET, PEN, AWD, WO
-  | "postponed" // PST
-  | "cancelled" // CANC, ABD (o sync mapeia os dois para `cancelled`)
+  | "postponed" // PST, ABD (o sync mapeia os dois para `postponed`)
+  | "cancelled" // CANC
   | "unknown"; // código fora da lista: fail-closed
 
 const STATUS_CLASS: Record<string, LiveStatusClass> = {
@@ -92,7 +92,7 @@ const STATUS_CLASS: Record<string, LiveStatusClass> = {
   WO: "finished",
   PST: "postponed",
   CANC: "cancelled",
-  ABD: "cancelled",
+  ABD: "postponed",
 };
 
 export function classifyStatusShort(short: string | null): LiveStatusClass {

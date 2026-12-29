@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { PalpiteResultData } from "@/db/schema";
-import { SettlementError } from "@/lib/settlement/schemas";
+import { MissingDataError, SettlementError } from "@/lib/settlement/schemas";
 
 // Placar do 1º tempo de PALPITE (#354): {home, away} (0–20). Liquida do split do
 // intervalo (halftimeHomeScore/Away), NÃO do placar de 90'. Mesmo schema do exact_score.
@@ -33,7 +33,7 @@ export function settleFirstHalfScorePalpite(
     halftimeAwayScore === undefined ||
     halftimeAwayScore === null
   ) {
-    throw new SettlementError(
+    throw new MissingDataError(
       "missing halftime split for first_half_score palpite → leave pending",
       { halftimeHomeScore, halftimeAwayScore },
     );

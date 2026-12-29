@@ -1,4 +1,4 @@
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
 
 import { palpiteOutcomes, palpiteSets, palpites } from "@/db/schema";
 import {
@@ -36,6 +36,8 @@ export async function getPalpiteConfidenceRows(): Promise<PalpiteConfidenceRows>
         eq(palpiteSets.isLive, false),
         isNotNull(palpiteSets.headline),
         eq(palpites.type, "exact_score"),
+        // Anulada ou não conferida não mede nada, e não é "liquidado sem placar".
+        inArray(palpiteOutcomes.result, ["won", "lost"]),
         isNewestPalpiteSetOfSide(),
       ),
     );

@@ -6,7 +6,7 @@
   "crons": [
     {
       "path": "/api/cron/settle-predictions",
-      "schedule": "0 9 * * *"
+      "schedule": "5 0,2,4,9,15,18,20,22 * * *"
     },
     {
       "path": "/api/cron/spend-alert",

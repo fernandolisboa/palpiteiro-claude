@@ -109,6 +109,7 @@ export default async function TeamHistoryPage({ params }: PageProps) {
         status: m.status,
         homeScore: m.homeScore,
         awayScore: m.awayScore,
+        awarded: m.awarded,
         updatedAt: m.updatedAt,
         homeTeamCrestUrl: m.homeTeamCrestUrl,
         awayTeamCrestUrl: m.awayTeamCrestUrl,

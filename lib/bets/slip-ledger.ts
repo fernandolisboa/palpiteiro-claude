@@ -1,3 +1,6 @@
+import type { VoidReason } from "@/db/schema";
+import { isUncheckedVoid } from "@/lib/view/result-state";
+
 // Contas do histórico "Suas apostas" (#577): status do slip, recorte Em aberto /
 // Encerradas e saldo em unidades. PURO (sem `lib/db`): a query entrega `matchOver`
 // já calculado (status do jogo + tempo desde o apito) e as colunas numeric como string.
@@ -5,17 +8,32 @@
 // ── Status do slip (#473, ADR 0036) ─────────────────────────────────────────
 // DERIVADO EM LEITURA (nunca coluna denormalizada). PRECEDÊNCIA PINADA (Decisão 5,
 // lost domina): (1) alguma perna com outcome `lost` → errou; (2) senão alguma perna
-// `settleable=false` → nao_conferida; (3) senão TODA perna com outcome `won` →
-// acertou; (4) senão pendente. Perna pendente/não-liquidada tem outcome=null → não
-// conta como `won` → nunca falso-acertou (a armadilha do `bool_and` sobre o NULL do
-// LEFT JOIN).
-export type SlipStatus = "acertou" | "errou" | "pendente" | "nao_conferida";
+// anulada porque o jogo não valeu (W.O., cancelado; ADR 0075) → anulada, porque o slip é
+// de um jogo só; (3) senão alguma perna `settleable=false`, ou que fechou sem dado pra
+// conferir → nao_conferida; (4) senão TODA perna com outcome `won` → acertou; (5) senão
+// pendente. Perna pendente/não-liquidada tem outcome=null → não conta como `won` → nunca
+// falso-acertou (a armadilha do `bool_and` sobre o NULL do LEFT JOIN).
+export type SlipStatus =
+  | "acertou"
+  | "errou"
+  | "anulada"
+  | "pendente"
+  | "nao_conferida";
+
+export type SlipLegOutcome = {
+  result: "won" | "lost" | "void" | "push";
+  voidReason?: VoidReason | null;
+};
 
 export function deriveSlipStatus(
-  legs: ReadonlyArray<{ settleable: boolean; outcome: { result: string } | null }>,
+  legs: ReadonlyArray<{ settleable: boolean; outcome: SlipLegOutcome | null }>,
 ): SlipStatus {
+  const unchecked = (l: { outcome: SlipLegOutcome | null }) =>
+    l.outcome?.result === "void" && isUncheckedVoid(l.outcome.voidReason);
   if (legs.some((l) => l.outcome?.result === "lost")) return "errou";
-  if (legs.some((l) => !l.settleable)) return "nao_conferida";
+  if (legs.some((l) => l.outcome?.result === "void" && !unchecked(l)))
+    return "anulada";
+  if (legs.some((l) => !l.settleable || unchecked(l))) return "nao_conferida";
   if (legs.length > 0 && legs.every((l) => l.outcome?.result === "won"))
     return "acertou";
   return "pendente";
@@ -27,7 +45,7 @@ export type SlipLedgerLeg = {
   settleable: boolean;
   userOdd: string | null;
   stakeUnits: string | null;
-  outcome: { result: "won" | "lost" | "void" | "push" } | null;
+  outcome: SlipLegOutcome | null;
 };
 
 export type SlipLedgerRow = {
@@ -48,18 +66,22 @@ export type SlipLedgerRow = {
 export type SlipBucket = "open" | "closed";
 
 /**
- * Em aberto × Encerradas. Acertou/errou → encerrada. Pendente → em aberto, exceto
+ * Em aberto × Encerradas. Acertou/errou/anulada → encerrada. Pendente → em aberto, exceto
  * jogo cancelado (nunca liquida). Adiado continua em aberto (ainda pode ser jogado);
  * pendente de jogo já acabado fica em aberto até o cron liquidar. Não conferida
- * (perna de cartões etc.) fica em aberto até o jogo acabar.
+ * (perna de cartões etc.) fica em aberto até o jogo acabar; a que fechou por falta de
+ * dado já encerrou, mesmo com o jogo ainda "adiado" no banco.
  */
 export function slipBucket(
   slip: Pick<SlipLedgerRow, "legs" | "matchStatus" | "matchOver">,
 ): SlipBucket {
   const status = deriveSlipStatus(slip.legs);
-  if (status === "acertou" || status === "errou") return "closed";
+  if (status === "acertou" || status === "errou" || status === "anulada")
+    return "closed";
   if (status === "pendente") return slip.matchStatus === "cancelled" ? "closed" : "open";
-  return slip.matchOver ? "closed" : "open";
+  // O `void` por falta de dado é da rodada do jogo inteiro: nada mais vai liquidar.
+  const gaveUp = slip.legs.some((l) => l.outcome?.result === "void");
+  return slip.matchOver || gaveUp ? "closed" : "open";
 }
 
 function positive(v: string | null): number | null {
@@ -69,7 +91,7 @@ function positive(v: string | null): number | null {
 }
 
 /**
- * Lucro do slip em unidades, só de acertou/errou. Simples: stake e odd da perna (é
+ * Lucro do slip em unidades, só de acertou/errou (anulada devolve a stake: fica fora). Simples: stake e odd da perna (é
  * onde o cupom grava). Combinada: stake e odd do slip. Ganhou: stake × (odd − 1);
  * errou: −stake. Sem stake ou sem odd (aposta em texto anterior ao cupom) → null:
  * fica fora do saldo.

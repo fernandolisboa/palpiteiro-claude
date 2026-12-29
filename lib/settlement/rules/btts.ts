@@ -1,5 +1,5 @@
 import type { SettlementRule } from "@/lib/settlement/registry";
-import { SettlementError } from "@/lib/settlement/schemas";
+import { MissingDataError } from "@/lib/settlement/schemas";
 
 /**
  * Regra pura de BTTS (ambos marcam). Lê o placar de 90' (homeScore/awayScore):
@@ -18,7 +18,7 @@ import { SettlementError } from "@/lib/settlement/schemas";
 export const bttsRule: SettlementRule = (selection, _marketParams, resultData) => {
   const { homeScore, awayScore } = resultData;
   if (homeScore === null || awayScore === null) {
-    throw new SettlementError(
+    throw new MissingDataError(
       "btts needs a 90' score split; null score cannot settle",
       { homeScore, awayScore },
     );

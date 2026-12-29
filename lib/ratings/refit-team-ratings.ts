@@ -92,6 +92,8 @@ function toSeasonResults(
   const out: SeasonResult[] = [];
   for (const f of fixtures) {
     if (f.status !== "finished") continue;
+    // W.O.: 3-0 administrativo não diz nada da força dos times (#690).
+    if (f.awarded) continue;
     if (f.score.home === null || f.score.away === null) continue;
     out.push({
       kickoffMs: f.kickoffTimestampMs,

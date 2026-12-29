@@ -171,7 +171,7 @@ describe("settleUserBetLegs — placar exato", () => {
     const s = await settleUserBetLegs(NOW);
     expect(s.considered).toBe(1);
     expect(s.settled).toBe(1);
-    expect(s.byResult).toEqual({ won: 1, lost: 0 });
+    expect(s.byResult).toEqual({ won: 1, lost: 0, void: 0 });
 
     const out = (await outcomesByLeg()).get(id)!;
     expect(out.result).toBe("won");
@@ -184,7 +184,7 @@ describe("settleUserBetLegs — placar exato", () => {
 
     const s = await settleUserBetLegs(NOW);
     expect(s.settled).toBe(1);
-    expect(s.byResult).toEqual({ won: 0, lost: 1 });
+    expect(s.byResult).toEqual({ won: 0, lost: 1, void: 0 });
     expect((await outcomesByLeg()).get(id)!.result).toBe("lost");
   });
 
@@ -350,7 +350,8 @@ describe("settleUserBetLegs — kinds de mercado (Fase 2)", () => {
       params: { firstToScore: "home" },
     });
     const { getFixtureEvents } = installProviderFull(
-      finishedHt(2, 0, { home: 1, away: 0 }),
+      // Os dois marcaram no 1º tempo: só os eventos dizem quem foi primeiro.
+      finishedHt(2, 1, { home: 1, away: 1 }),
       eventsHomeFirst(),
     );
 
@@ -369,7 +370,7 @@ describe("settleUserBetLegs — kinds de mercado (Fase 2)", () => {
       kind: "first_to_score",
       params: { firstToScore: "home" },
     });
-    installProviderFull(finishedHt(2, 0, { home: 1, away: 0 }), undefined);
+    installProviderFull(finishedHt(2, 1, { home: 1, away: 1 }), undefined);
 
     const s = await settleUserBetLegs(NOW);
     expect(s.settled).toBe(0);

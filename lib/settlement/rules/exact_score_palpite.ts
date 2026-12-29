@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { PalpiteResultData } from "@/db/schema";
-import { SettlementError } from "@/lib/settlement/schemas";
+import { MissingDataError, SettlementError } from "@/lib/settlement/schemas";
 
 // {home, away} do palpite — inteiros >= 0. Distinto do correctScoreRule: SEM a
 // grade 0-3, então um 4-1 liquida normalmente (ADR 0028 §3). Validado aqui como
@@ -42,7 +42,7 @@ export function settleExactScorePalpite(
   // Defense-in-depth: homeScore/awayScore vêm de resultDataFromRegulationScore →
   // sempre não-null no caminho ao vivo (o orquestrador já barrou !regulationScore).
   if (resultData.homeScore === null || resultData.awayScore === null) {
-    throw new SettlementError("missing 90' split for exact_score palpite");
+    throw new MissingDataError("missing 90' split for exact_score palpite");
   }
   return parsed.data.home === resultData.homeScore &&
     parsed.data.away === resultData.awayScore

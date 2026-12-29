@@ -14,17 +14,23 @@ import { readLiveStamp } from "@/lib/live/stamp";
 import { historyLegView, slipLegLabel, type TeamNames } from "@/lib/view/bet-slip";
 import { liveStampLabel } from "@/lib/view/live-score";
 import { exactScoreLegQuip } from "@/lib/view/match-tags";
-import type { ResultState } from "@/lib/view/result-state";
+import {
+  settledResultState,
+  voidNote,
+  type ResultState,
+} from "@/lib/view/result-state";
 import { displayMatchTeams } from "@/lib/view/team";
 
 // Um slip em /apostas (#473, #577). Status UMA vez, no cabeçalho; a perna da
 // combinada leva o próprio selo (mostra qual caiu), a da simples não. Os números
 // re-renderizam o que foi congelado no registro, nunca recalculam com dado novo.
 
-const SLIP_RESULT: Partial<Record<SlipStatus, ResultState>> = {
+const SLIP_RESULT: Record<SlipStatus, ResultState> = {
   acertou: "won",
   errou: "lost",
+  anulada: "void",
   pendente: "pending",
+  nao_conferida: "unchecked",
 };
 
 const NEUTRAL_BADGE = "tracking-tight text-muted-foreground";
@@ -36,8 +42,8 @@ function SlipStatusBadge({
   status: SlipStatus;
   matchCancelled: boolean;
 }) {
-  // Jogo cancelado nunca liquida: a aposta vai pra "Encerradas" e não pode dizer
-  // "Em aberto" lá. Não é resultado nem "Anulada" (o app não sabe o que a casa fez).
+  // Jogo cancelado vai pra "Encerradas" na hora e não pode dizer "Em aberto" lá. A
+  // anulação só vem 3 dias depois (ADR 0075): até lá a liga ainda pode remarcar.
   if (status === "pendente" && matchCancelled) {
     return (
       <Badge variant="outline" size="sm" className={NEUTRAL_BADGE}>
@@ -45,19 +51,11 @@ function SlipStatusBadge({
       </Badge>
     );
   }
-  const result = SLIP_RESULT[status];
-  if (result) return <ResultBadge result={result} size="sm" />;
-  return (
-    <Badge variant="outline" size="sm" className={NEUTRAL_BADGE}>
-      Não conferida
-    </Badge>
-  );
+  return <ResultBadge result={SLIP_RESULT[status]} size="sm" />;
 }
 
 function legResult(leg: UserBetLegRow): ResultState | null {
-  const result = leg.outcome?.result ?? null;
-  if (result === "won") return "won";
-  if (result === "lost") return "lost";
+  if (leg.outcome) return settledResultState(leg.outcome);
   return leg.settleable ? "pending" : null;
 }
 
@@ -80,7 +78,7 @@ function LegRow({
   // Encerrada sem resultado (jogo cancelado, ou não conferida fechada por tempo): a
   // perna pendente fica sem selo; o cabeçalho já diz o porquê. Nunca "Em aberto" lá.
   const hideBadge = closed && result === "pending";
-  const quip = exactScoreLegQuip(leg);
+  const quip = exactScoreLegQuip(leg) ?? voidNote(leg.outcome?.voidReason);
   return (
     <div className="flex flex-col gap-0.5">
       <div className="flex items-center justify-between gap-2">

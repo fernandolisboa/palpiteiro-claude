@@ -1,3 +1,4 @@
+import type { VoidReason } from "@/db/schema";
 import { clvNoVigDeltaPp, clvOddsRatioPct } from "@/lib/odds/clv";
 import { getDescriptor } from "@/lib/odds/market-descriptor";
 import { leagueToKey } from "@/lib/format";
@@ -34,6 +35,8 @@ export type DashboardRow = {
   confidencePct: string;
   createdAt: Date;
   result: "won" | "lost" | "void" | "push" | null;
+  // Motivo do `void` automático (ADR 0075): só muda a palavra na tela.
+  voidReason?: VoidReason | null;
   profitUnits: string | null;
   settledAt: Date | null;
   // ── CLV (#180): identidade da seleção/linha + insumos da prob no-vig ──────────

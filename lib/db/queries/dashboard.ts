@@ -116,6 +116,7 @@ async function selectDashboardRows(
       confidencePct: predictions.confidencePct,
       createdAt: predictions.createdAt,
       result: predictionOutcomes.result,
+      voidReason: predictionOutcomes.voidReason,
       profitUnits: predictionOutcomes.profitUnits,
       settledAt: predictionOutcomes.settledAt,
       // CLV (#180): identidade da seleção/linha + insumos do CLV no-vig.

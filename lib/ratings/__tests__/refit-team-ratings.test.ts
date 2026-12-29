@@ -102,6 +102,19 @@ const toResults = (fixtures: NormalizedFixture[]) =>
     }));
 
 describe("refitTeamRatings", () => {
+  it("jogo decidido por W.O. não entra na força dos times (#690)", async () => {
+    getFixturesBySeason.mockImplementation((league: SupportedLeague, s: number) =>
+      Promise.resolve([
+        ...season(league, s, 2),
+        ...season(league, s, 1).map((f) => ({ ...f, awarded: true })),
+      ]),
+    );
+    await refitTeamRatings({ leagues: ["brasileirao_a"], now: NOW });
+    expect(saveSeasonResults.mock.calls[0][2]).toEqual(
+      toResults(season("brasileirao_a", 2025, 2)),
+    );
+  });
+
   it("1ª rodada: busca a temporada atual e as 3 anteriores, guarda só as encerradas e grava o fit", async () => {
     getFixturesBySeason.mockImplementation(
       (league: SupportedLeague, s: number) =>

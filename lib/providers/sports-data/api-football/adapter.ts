@@ -12,6 +12,7 @@ import {
 } from "@/lib/providers/http/client";
 import {
   API_FOOTBALL_BASE_URL,
+  isAwardedStatus,
   mapApiFootballStatus,
 } from "@/lib/providers/sports-data/api-football/constants";
 import {
@@ -711,6 +712,7 @@ function toNormalizedFixture(
     awayTeam: away,
     status: mapStatusToNormalized(f.fixture.status.short),
     score: { home: f.goals.home, away: f.goals.away },
+    ...(isAwardedStatus(f.fixture.status.short) ? { awarded: true } : {}),
     venue: f.fixture.venue?.name ?? undefined,
     round: f.league.round || undefined,
     ...(homeCrestUrl ? { homeCrestUrl } : {}),
@@ -759,10 +761,12 @@ function toNormalizedFixtureResult(
     ht.home !== null && ht.away !== null
       ? { home: ht.home, away: ht.away }
       : null;
+  const short = f.fixture.status.short;
   return {
-    status: mapStatusToNormalized(f.fixture.status.short),
+    status: mapStatusToNormalized(short),
     regulationScore,
     halftimeScore,
+    ...(isAwardedStatus(short) ? { awarded: true } : {}),
   };
 }
 
@@ -1277,7 +1281,12 @@ export class ApiFootballAdapter implements SportsDataProvider {
       // by (date, league), matching on canonical team names — same pattern as
       // getLineups/getInjuriesByFixture.
       const leagueId = API_FOOTBALL_LEAGUE_IDS[ref.league];
-      const season = currentSeasonByLeague(ref.league);
+      // Temporada da data do jogo, não de hoje: um jogo pendente da temporada
+      // passada seguiria sem resultado pra sempre.
+      const season = currentSeasonByLeague(
+        ref.league,
+        new Date(ref.kickoffAt)
+      );
       const native = await getFixturesByDate(
         ref.kickoffAt.slice(0, 10),
         leagueId,
@@ -1307,7 +1316,12 @@ export class ApiFootballAdapter implements SportsDataProvider {
       // fixture finalizado — toNormalizedFixtureEvents reflete isso em
       // eventsAvailable.
       const leagueId = API_FOOTBALL_LEAGUE_IDS[ref.league];
-      const season = currentSeasonByLeague(ref.league);
+      // Temporada da data do jogo, não de hoje: um jogo pendente da temporada
+      // passada seguiria sem resultado pra sempre.
+      const season = currentSeasonByLeague(
+        ref.league,
+        new Date(ref.kickoffAt)
+      );
       const native = await getFixturesByDate(
         ref.kickoffAt.slice(0, 10),
         leagueId,

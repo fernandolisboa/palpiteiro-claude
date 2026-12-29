@@ -139,8 +139,8 @@ describe("settlePendingPalpites — cards inerte por cobertura real (vazia)", ()
 
     const summary = await settlePendingPalpites(NOW);
 
-    // A row ESTÁ no pending (settleable=true), mas a cobertura vazia barra a extração.
-    expect(summary.considered).toBe(1);
+    // Liga sem fonte de cartões: a row nem entra na fila (#690).
+    expect(summary.considered).toBe(0);
     expect(h.extractSpy).not.toHaveBeenCalled();
     const outcomes = await realDb.select().from(schema.palpiteOutcomes);
     expect(outcomes).toHaveLength(0);

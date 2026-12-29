@@ -27,6 +27,8 @@ const headline: PalpiteHeadline = {
   sourcePredictionIds: ["pred-1", "pred-2", "pred-3"],
 };
 
+const LEAGUE = "brasileirao_a" as const;
+
 function source(
   over: Partial<PalpiteHeadlineSource> = {},
 ): PalpiteHeadlineSource {
@@ -126,11 +128,11 @@ describe("toPalpiteHeadlineView", () => {
   });
 
   it("badge = outcome.result quando liquidado (won/lost)", () => {
-    expect(toPalpiteHeadlineView(source({ outcome: { result: "won" } })).badge).toBe(
+    expect(toPalpiteHeadlineView(source({ outcome: { result: "won", voidReason: null } })).badge).toBe(
       "won",
     );
     expect(
-      toPalpiteHeadlineView(source({ outcome: { result: "lost" } })).badge,
+      toPalpiteHeadlineView(source({ outcome: { result: "lost", voidReason: null } })).badge,
     ).toBe("lost");
   });
 
@@ -163,7 +165,7 @@ describe("toPalpiteHeadlineView", () => {
   });
 
   it("NÃO vaza sourcePredictionIds nem nenhum número de valor (firewall leg c)", () => {
-    const v = toPalpiteHeadlineView(source({ outcome: { result: "won" } }));
+    const v = toPalpiteHeadlineView(source({ outcome: { result: "won", voidReason: null } }));
     const serialized = JSON.stringify(v);
     expect(serialized).not.toContain("sourcePredictionIds");
     expect(serialized).not.toContain("pred-1");
@@ -229,7 +231,7 @@ function dimLine(over: Partial<SetLine> & Pick<SetLine, "id" | "type" | "text">)
 
 describe("toPalpiteHeadlineViewFromSet", () => {
   it("set persistido → view (manchete + placar provável da linha exact_score); dimensions vazio sem outras rows", () => {
-    expect(toPalpiteHeadlineViewFromSet(setWith())).toEqual({
+    expect(toPalpiteHeadlineViewFromSet(setWith(), { league: LEAGUE })).toEqual({
       verdict: "Vai dar Flamengo",
       probableScore: { home: 2, away: 1 },
       confidence: "alta",
@@ -250,17 +252,16 @@ describe("toPalpiteHeadlineViewFromSet", () => {
             id: "fh",
             type: "first_half_score",
             text: "1º tempo: 1–0",
-            outcome: { result: "won" },
+            outcome: { result: "won", voidReason: null },
           }),
           dimLine({
             id: "ft",
             type: "first_to_score",
             text: "Mandante marca primeiro",
-            outcome: { result: "lost" },
+            outcome: { result: "lost", voidReason: null },
           }),
         ],
-      }),
-    );
+      }), { league: LEAGUE });
     expect(v?.dimensions).toEqual([
       { label: "Mandante ganha por 2+", badge: null },
       { label: "1º tempo: 1–0", badge: "won" },
@@ -280,37 +281,34 @@ describe("toPalpiteHeadlineViewFromSet", () => {
       { title: "Flamengo confirma time titular", url: "https://ge.globo.com/fla" },
     ];
     const v = toPalpiteHeadlineViewFromSet(
-      setWith({ headline: { ...headline, sources } }),
-    );
+      setWith({ headline: { ...headline, sources } }), { league: LEAGUE });
     expect(v?.sources).toEqual(sources);
   });
 
   it("headline null (set antigo pré-#353) → null", () => {
-    expect(toPalpiteHeadlineViewFromSet(setWith({ headline: null }))).toBeNull();
+    expect(toPalpiteHeadlineViewFromSet(setWith({ headline: null }), { league: LEAGUE })).toBeNull();
   });
 
   it("sem linha exact_score → null", () => {
     const onlyFun = setWith({
       lines: [line({ type: "red_card", params: null, settleable: false })],
     });
-    expect(toPalpiteHeadlineViewFromSet(onlyFun)).toBeNull();
+    expect(toPalpiteHeadlineViewFromSet(onlyFun, { league: LEAGUE })).toBeNull();
   });
 
   it("linha exact_score sem params → null", () => {
     const noParams = setWith({ lines: [line({ params: null })] });
-    expect(toPalpiteHeadlineViewFromSet(noParams)).toBeNull();
+    expect(toPalpiteHeadlineViewFromSet(noParams, { league: LEAGUE })).toBeNull();
   });
 
   it("outcome settled (won/lost) da linha → badge", () => {
     expect(
       toPalpiteHeadlineViewFromSet(
-        setWith({ lines: [line({ outcome: { result: "won" } })] }),
-      )?.badge,
+        setWith({ lines: [line({ outcome: { result: "won", voidReason: null } })] }), { league: LEAGUE })?.badge,
     ).toBe("won");
     expect(
       toPalpiteHeadlineViewFromSet(
-        setWith({ lines: [line({ outcome: { result: "lost" } })] }),
-      )?.badge,
+        setWith({ lines: [line({ outcome: { result: "lost", voidReason: null } })] }), { league: LEAGUE })?.badge,
     ).toBe("lost");
   });
 
@@ -321,9 +319,9 @@ describe("toPalpiteHeadlineViewFromSet", () => {
       dimLine({ id: "fh", type: "first_half_score", text: "1º tempo: 1–0" }),
     ];
     // Fresh: as rows recém-geradas têm outcome=null.
-    const fresh = toDimensionViews(lines);
+    const fresh = toDimensionViews(lines, LEAGUE);
     // Reload: o mesmo set persistido (outcome=null ainda) → dimensions iguais.
-    const reload = toPalpiteHeadlineViewFromSet(setWith({ lines }))?.dimensions;
+    const reload = toPalpiteHeadlineViewFromSet(setWith({ lines }), { league: LEAGUE })?.dimensions;
     expect(fresh).toEqual(reload);
   });
 
@@ -340,8 +338,8 @@ describe("toPalpiteHeadlineViewFromSet", () => {
         settleable: false,
       }),
     ];
-    const fresh = toDimensionViews(lines);
-    const reload = toPalpiteHeadlineViewFromSet(setWith({ lines }))?.dimensions;
+    const fresh = toDimensionViews(lines, LEAGUE);
+    const reload = toPalpiteHeadlineViewFromSet(setWith({ lines }), { league: LEAGUE })?.dimensions;
     // A dimensão cards NÃO aparece em nenhum dos caminhos (settleable=false → filtrada).
     expect(fresh.some((d) => d.label.includes("cartões"))).toBe(false);
     expect(fresh).toEqual([{ label: "Mandante ganha por 2+", badge: null }]);
@@ -415,7 +413,7 @@ describe("weighed (#683)", () => {
     const v = toPalpiteHeadlineView(source({ headline: withPick, teams: TEAMS }));
     expect(v.weighed?.winner).toBe("away");
     expect(v.weighed?.rows).toHaveLength(3);
-    const fromSet = toPalpiteHeadlineViewFromSet(setWith({ headline: withPick }), { teams: TEAMS });
+    const fromSet = toPalpiteHeadlineViewFromSet(setWith({ headline: withPick }), { league: LEAGUE, teams: TEAMS });
     expect(fromSet?.weighed).toEqual(v.weighed);
   });
 
@@ -434,5 +432,36 @@ describe("weighed (#683)", () => {
       source({ headline: { ...withPick, sources: [{ title: "a", url: "https://ge.globo.com/a" }] }, teams: TEAMS }),
     );
     expect(v.weighed?.alsoRead?.text).toContain("1 notícia do ge citada");
+  });
+});
+
+describe("anulada, não conferida e cartões sem cobertura (ADR 0075)", () => {
+  it("W.O.: badge void com o motivo", () => {
+    const v = toPalpiteHeadlineView(
+      source({ outcome: { result: "void", voidReason: "walkover" } }),
+    );
+    expect(v.badge).toBe("void");
+    expect(v.voidNote).toContain("W.O.");
+    expect(containsValueLanguage(v.voidNote!)).toBe(false);
+  });
+
+  it("sem dado pra conferir: badge unchecked; anulação manual não tem motivo", () => {
+    const badgeOf = (voidReason: "no_result" | null) =>
+      toPalpiteHeadlineView(source({ outcome: { result: "void", voidReason } }));
+    expect(badgeOf("no_result")).toMatchObject({ badge: "unchecked" });
+    expect(badgeOf(null)).toMatchObject({ badge: "void" });
+    expect(badgeOf(null)).not.toHaveProperty("voidNote");
+  });
+
+  it("dimensão sem o dado vira 'unchecked'; cartões em liga sem fonte viram 'fun', nunca 'Em aberto'", () => {
+    const badges = toDimensionViews(
+      [
+        line({ type: "first_half_score", outcome: { result: "void", voidReason: "no_data" } }),
+        line({ type: "clean_sheet", outcome: null }),
+        line({ type: "cards", settleable: true, outcome: null }),
+      ],
+      LEAGUE,
+    ).map((d) => d.badge);
+    expect(badges).toEqual(["unchecked", null, "fun"]);
   });
 });

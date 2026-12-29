@@ -4,6 +4,8 @@
 
 Accepted (2026-06-18) — **abre o arco de palpites (#313 → #314/#315/#316)** prometido pelo ADR 0029 ("**0028 está reservado** pro arco de palpites (#313)"). **Preserva integralmente o motor de valor dos ADRs 0015–0019** (mercados/seleções, edge segmentado por mercado, stake) — palpites são um domínio **aditivo e disjunto** que nunca os toca. **Apoia-se no ADR 0025** (gate Tier 3: corners/cards inviáveis end-to-end no Brasileirão) e no **ADR 0017** (versionamento de prompt por cartucho) para encaixar palpites como um cartucho próprio. **Respeita a fronteira `lib/ai/predict.ts` do ADR 0027** (única porta da LLM): o gerador de palpites passa por `predict.ts` só para logar custo/tokens, sem importar SDK.
 
+> **Emendado pela [ADR 0075](./0075-anulacao-automatica-e-liquidacao-por-jogo.md) (2026-12-29)**: palpite pode fechar como `void` (anulada ou não conferida), não só acertou/errou.
+
 > **Escopo:** este ADR é **produto + dados + IA**, mas estritamente do lado de **engajamento**. Nenhuma de suas decisões altera a feature de recomendações. Onde houver tensão entre "dar credibilidade ao palpite" e "contaminar o motor de valor", a resolução é **sempre** a favor de manter os domínios separados.
 
 ## Contexto

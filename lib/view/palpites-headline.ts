@@ -1,7 +1,13 @@
 import type { PalpiteHeadline } from "@/db/schema";
 import { ExactScoreParamsSchema } from "@/lib/ai/palpites/cartridges/cartridge";
 import { parseReasoning, type ReasoningStep } from "@/lib/ai/progress/protocol";
-import type { PalpiteSetWithLines } from "@/lib/db/queries/palpites";
+import type {
+  PalpiteLineOutcome,
+  PalpiteSetWithLines,
+} from "@/lib/db/queries/palpites";
+import type { SupportedLeague } from "@/lib/providers/sports-data/leagues";
+import { isCardsCovered } from "@/lib/settlement/cards-coverage";
+import { settledResultState, voidNote } from "@/lib/view/result-state";
 import type { ListPalpiteView } from "@/lib/view/types";
 import {
   toWeighedView,
@@ -30,8 +36,13 @@ export const PALPITE_DISCLAIMER =
 // acertou/errou/pendente. exact_score NÃO entra aqui (é a manchete/placar central).
 export type PalpiteDimensionView = {
   label: string;
-  badge: "won" | "lost" | null; // null = pendente / sem dado
+  // null = em aberto. "fun" = cartões numa liga sem fonte pra conferir: nunca liquida,
+  // então nunca pode dizer "Em aberto".
+  badge: PalpiteBadge | "fun";
 };
+
+/** null = em aberto. */
+export type PalpiteBadge = "won" | "lost" | "void" | "unchecked" | null;
 
 export type PalpiteConfidenceWord = "baixa" | "media" | "alta";
 
@@ -44,8 +55,11 @@ export type PalpiteHeadlineView = {
   narrative: string;
   citedMarkets: string[];
   // Settlement do placar provável (a linha exact_score). null = pendente OU sem placar.
-  // SEM número de valor — só o badge acertou/errou.
-  badge: "won" | "lost" | null;
+  // SEM número de valor — só o badge.
+  badge: PalpiteBadge;
+  // Por que foi anulado ou não deu pra conferir (ADR 0075). Ausente nos outros estados e
+  // na anulação manual, que não tem motivo gravado.
+  voidNote?: string;
   // #354: as dimensões settleable secundárias (a "ficha"). OBRIGATÓRIO (não opcional) —
   // força AMBOS os call-sites (fresh + reload) a popular, sem glitch sumir/aparecer.
   // Pode ser `[]` (o scorecard se esconde inteiro).
@@ -77,7 +91,7 @@ export type PalpiteHeadlineView = {
 export type PalpiteHeadlineSource = {
   headline: PalpiteHeadline;
   probableScore: { home: number; away: number };
-  outcome: { result: "won" | "lost" } | null;
+  outcome: PalpiteLineOutcome | null;
   dimensions?: PalpiteDimensionView[];
   // As colunas is_live/live_state do set (#594). Ausente = pré-jogo.
   live?: { isLive: boolean; liveState: unknown };
@@ -89,11 +103,12 @@ export type PalpiteHeadlineSource = {
  * Mapeia a manchete persistida (headline jsonb + placar provável + outcome) pra
  * `PalpiteHeadlineView`. SÓ os campos da manchete cruzam — `sourcePredictionIds`
  * (proveniência interna) e qualquer número de valor ficam de fora. O badge vem do
- * settlement do exact_score (won/lost) ou null (pendente).
+ * settlement do exact_score ou null (pendente).
  */
 export function toPalpiteHeadlineView(
   source: PalpiteHeadlineSource,
 ): PalpiteHeadlineView {
+  const note = source.outcome ? voidNote(source.outcome.voidReason) : null;
   return {
     verdict: source.headline.verdict,
     probableScore: {
@@ -103,7 +118,8 @@ export function toPalpiteHeadlineView(
     confidence: source.headline.confidence,
     narrative: source.headline.narrative,
     citedMarkets: source.headline.citedMarkets,
-    badge: source.outcome?.result ?? null,
+    badge: source.outcome ? settledResultState(source.outcome) : null,
+    ...(note ? { voidNote: note } : {}),
     dimensions: source.dimensions ?? [],
     // #378: passthrough das fontes persistidas (undefined em sets pré-#377). NÃO derramamos
     // em prosa nem cruzamos pelo guard de valor — é tool output, renderizado verbatim como link.
@@ -133,14 +149,22 @@ function reasoningField(raw: unknown): { reasoning?: ReasoningStep[] } {
 
 // #354: mapeia as rows settleable de um set (EXCETO exact_score, que é a manchete) pras
 // dimensões da ficha. label = o `text` da row (template FIXO, firewall-safe — NUNCA
-// número de valor); badge = o outcome (won/lost) ou null (pendente). MESMO helper usado
+// número de valor); badge = o outcome ou null (pendente). MESMO helper usado
 // pelos dois call-sites (fresh + reload) → fresh == reload, sem glitch.
 export function toDimensionViews(
   lines: PalpiteSetWithLines["palpites"],
+  league: SupportedLeague,
 ): PalpiteDimensionView[] {
   return lines
     .filter((p) => p.type !== "exact_score" && p.settleable)
-    .map((p) => ({ label: p.text, badge: p.outcome?.result ?? null }));
+    .map((p) => ({
+      label: p.text,
+      badge: p.outcome
+        ? settledResultState(p.outcome)
+        : p.type === "cards" && !isCardsCovered(league)
+          ? "fun"
+          : null,
+    }));
 }
 
 /**
@@ -160,7 +184,7 @@ export function toDimensionViews(
  */
 export function toPalpiteHeadlineViewFromSet(
   set: PalpiteSetWithLines,
-  opts: { teams?: WeighedTeams } = {},
+  opts: { league: SupportedLeague; teams?: WeighedTeams },
 ): PalpiteHeadlineView | null {
   const headline = set.palpiteSet.headline;
   const scoreLine = set.palpites.find((p) => p.type === "exact_score");
@@ -171,7 +195,7 @@ export function toPalpiteHeadlineViewFromSet(
     headline,
     probableScore: ps.data,
     outcome: scoreLine.outcome,
-    dimensions: toDimensionViews(set.palpites),
+    dimensions: toDimensionViews(set.palpites, opts.league),
     live: {
       isLive: set.palpiteSet.isLive,
       liveState: set.palpiteSet.liveState,

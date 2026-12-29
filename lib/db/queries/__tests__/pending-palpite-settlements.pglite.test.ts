@@ -4,6 +4,7 @@
 // Postgres REAL via pglite. Cada run do palpite-first grava um set novo → N sets/jogo;
 // SÓ a última geração por (matchId,userId) deve liquidar (senão N badges/jogo). Roda
 // em `node` (pglite falha sob jsdom).
+import { eq } from "drizzle-orm";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle, type PgliteDatabase } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
@@ -208,6 +209,29 @@ describe("getPendingPalpiteSettlements — latest-only", () => {
     expect(ids_).toContain(newer.palpiteId);
     expect(ids_).not.toContain(older.palpiteId);
     expect(pending).toHaveLength(1);
+  });
+
+  it("a geração antiga que foi compartilhada também liquida (o link /p continua abrindo)", async () => {
+    const matchId = await seedMatch("ext-shared");
+    const seed = (hour: number) =>
+      seedSetWithScore({
+        matchId,
+        userId: ids.userId,
+        createdAt: new Date(`2026-05-14T${hour}:00:00Z`),
+        params: { home: 1, away: 0 },
+      });
+    const shared = await seed(10);
+    await seed(11);
+    const newest = await seed(12);
+    await realDb
+      .update(schema.palpiteSets)
+      .set({ sharedAt: new Date() })
+      .where(eq(schema.palpiteSets.id, shared.setId));
+
+    const pending = await getPendingPalpiteSettlements(NOW);
+    expect(pending.map((p) => p.palpiteId).sort()).toEqual(
+      [shared.palpiteId, newest.palpiteId].sort(),
+    );
   });
 
   it("empate de createdAt → SÓ a geração de maior id é pendente (tiebreak determinístico, espelha o desc(id) do display)", async () => {
