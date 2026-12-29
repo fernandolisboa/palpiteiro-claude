@@ -15,7 +15,7 @@ import { PasskeySignInButton } from "../passkey-signin-button";
 // Sem harness de clique no repo: trava o estado do botão no markup e, por guarda de
 // fonte, a normalização do e-mail no clique (R4 do PLAN-579).
 function render(props: { email: string; enabled?: boolean }) {
-  return renderToStaticMarkup(<PasskeySignInButton {...props} />);
+  return renderToStaticMarkup(<PasskeySignInButton callbackPath="/jogos" {...props} />);
 }
 
 describe("PasskeySignInButton (#579)", () => {
@@ -60,7 +60,7 @@ describe("PasskeySignInButton (#579)", () => {
         root.render(
           <form>
             <input type="email" required defaultValue={email} />
-            <PasskeySignInButton email={email} />
+            <PasskeySignInButton email={email} callbackPath="/jogos" />
           </form>,
         ),
       );
@@ -77,14 +77,17 @@ describe("PasskeySignInButton (#579)", () => {
       root2.render(
         <form>
           <input type="email" required defaultValue="Fulano@X.com" />
-          <PasskeySignInButton email="Fulano@X.com" />
+          <PasskeySignInButton email="Fulano@X.com" callbackPath="/match/m1" />
         </form>,
       ),
     );
     await click();
     expect(mocked).toHaveBeenCalledWith(
       "passkey",
-      expect.objectContaining({ email: "fulano@x.com" }),
+      expect.objectContaining({
+        email: "fulano@x.com",
+        redirectTo: "/match/m1",
+      }),
     );
     await act(async () => root2.unmount());
     container.remove();

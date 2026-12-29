@@ -25,7 +25,10 @@ export const authConfig = {
   // O `exp` do token, o cookie e o refresh rolante herdam este valor (um único
   // lugar cobre edge + Node). Trade-off aceito: re-login semanal.
   session: { strategy: "jwt", maxAge: 60 * 60 * 24 * 7 },
-  pages: { signIn: "/signin" },
+  // `error` e `verifyRequest` também apontam pro /signin (#689): sem eles o Auth.js serve
+  // as páginas padrão dele, em inglês. O /signin distingue os casos pela query: `?error=…`
+  // (link vencido, e-mail bloqueado, falha de envio) e `?provider=…&type=email` (enviado).
+  pages: { signIn: "/signin", error: "/signin", verifyRequest: "/signin" },
   // Providers ficam no `auth.ts` (Node), junto do adapter — ver comentário acima.
   providers: [],
   callbacks: {

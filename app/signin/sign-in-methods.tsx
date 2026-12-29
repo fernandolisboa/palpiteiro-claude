@@ -1,7 +1,7 @@
 "use client";
 
 import { IntentLink } from "@/components/intent-link";
-import { useState } from "react";
+import { useActionState, useState, type FormEvent } from "react";
 import { Checkbox } from "radix-ui";
 import { Check } from "lucide-react";
 
@@ -15,6 +15,7 @@ import { GoogleMark } from "./google-mark";
 import { PasskeySignInButton } from "./passkey-signin-button";
 
 const GATE_HINT_ID = "signin-gate-hint";
+const PENDING_CLASS = "aria-disabled:pointer-events-none aria-disabled:opacity-50";
 
 /**
  * Wrapper CLIENT do /signin (#282, ADR 0047): detém o estado do checkbox obrigatório
@@ -24,7 +25,7 @@ const GATE_HINT_ID = "signin-gate-hint";
  * até o checkbox ser marcado (`canSubmit(accepted)`). As server actions (Google,
  * magic link) vivem em `./actions` ("use server") pra serem importáveis aqui; o
  * `errorMessage` já-mapeado vem do Server Component (a leitura de searchParams +
- * o mapeamento de erro PT continuam server-side em page.tsx).
+ * o mapeamento de erro PT ficam server-side, em page.tsx e nas actions).
  *
  * Natureza: auto-declaração (gate de UI), não enforcement server-side. A
  * auditoria do consentimento é o `accepted_terms_at` carimbado em
@@ -39,11 +40,36 @@ const GATE_HINT_ID = "signin-gate-hint";
  */
 export function SignInMethods({
   errorMessage,
+  callbackPath,
 }: {
+  /** Erro que voltou pela URL (link vencido, Google cancelado); o das actions vem delas. */
   errorMessage: string | null;
+  /** Página pedida, já validada no server; as actions validam de novo o campo oculto. */
+  callbackPath: string;
 }) {
   const [accepted, setAccepted] = useState(false);
   const [email, setEmail] = useState("");
+  const [lastAttempt, setLastAttempt] = useState<"google" | "link" | "url">("url");
+  const [googleError, googleAction, googlePending] = useActionState(
+    signInWithGoogle,
+    null,
+  );
+  const [linkError, linkAction, linkPending] = useActionState(
+    sendMagicLink,
+    null,
+  );
+  // Durante uma tentativa os submits travam por `aria-disabled` + `preventDefault`, não por
+  // `disabled`, que jogaria o foco do teclado pro topo da página. O erro anterior sai.
+  const pending = googlePending || linkPending;
+  const attempt = (method: "google" | "link") => (event: FormEvent) => {
+    if (pending) event.preventDefault();
+    else setLastAttempt(method);
+  };
+  // Só o erro do último método tentado: o `useActionState` do outro guarda o dele.
+  const lastError = { google: googleError, link: linkError, url: errorMessage }[
+    lastAttempt
+  ];
+  const error = pending ? null : lastError;
   const enabled = canSubmit(accepted);
   const describedBy = enabled ? undefined : GATE_HINT_ID;
 
@@ -105,16 +131,18 @@ export function SignInMethods({
         </p>
       )}
 
-      <form action={signInWithGoogle}>
+      <form action={googleAction} onSubmit={attempt("google")}>
+        <input type="hidden" name="callbackUrl" value={callbackPath} />
         <Button
           type="submit"
           variant="outline"
-          className="w-full gap-2.5 px-3 text-label font-medium"
+          className={cn("w-full gap-2.5 px-3 text-label font-medium", PENDING_CLASS)}
           disabled={!enabled}
+          aria-disabled={pending || undefined}
           aria-describedby={describedBy}
         >
           <GoogleMark />
-          Continuar com o Google
+          {googlePending ? "Abrindo o Google…" : "Continuar com o Google"}
         </Button>
       </form>
 
@@ -126,7 +154,12 @@ export function SignInMethods({
         <span className="h-px flex-1 bg-border" />
       </div>
 
-      <form action={sendMagicLink} className="flex flex-col gap-3">
+      <form
+        action={linkAction}
+        onSubmit={attempt("link")}
+        className="flex flex-col gap-3"
+      >
+        <input type="hidden" name="callbackUrl" value={callbackPath} />
         <label className="flex flex-col gap-1.5">
           <span className="text-meta uppercase tracking-label text-muted-foreground">
             e-mail
@@ -145,16 +178,22 @@ export function SignInMethods({
         {/* Submit padrão do form: tem de vir ANTES da passkey (ver o comentário do topo). */}
         <Button
           type="submit"
-          className="w-full"
+          className={cn("w-full", PENDING_CLASS)}
           disabled={!enabled}
+          aria-disabled={pending || undefined}
           aria-describedby={describedBy}
         >
-          Enviar link de acesso
+          {linkPending ? "Enviando link…" : "Enviar link de acesso"}
         </Button>
-        <PasskeySignInButton email={email} enabled={enabled} describedBy={describedBy} />
-        {errorMessage && (
+        <PasskeySignInButton
+          email={email}
+          callbackPath={callbackPath}
+          enabled={enabled && !pending}
+          describedBy={describedBy}
+        />
+        {error && (
           <p role="alert" className="text-body-sm text-destructive tracking-tight">
-            {errorMessage}
+            {error}
           </p>
         )}
       </form>
