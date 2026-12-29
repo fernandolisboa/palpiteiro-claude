@@ -81,7 +81,7 @@ describe("toPalpitesView — derivação de estado por linha", () => {
           id: "l3",
           type: "red_card",
           settleable: false,
-          outcome: { result: "won" },
+          outcome: { result: "won", voidReason: null },
         }),
       ]),
     ]);
@@ -114,7 +114,7 @@ describe("toPalpitesView — derivação de estado por linha", () => {
           id: "l1",
           type: "exact_score",
           settleable: true,
-          outcome: { result: "won" },
+          outcome: { result: "won", voidReason: null },
         }),
       ]),
     ]);
@@ -128,7 +128,7 @@ describe("toPalpitesView — derivação de estado por linha", () => {
           id: "l1",
           type: "exact_score",
           settleable: true,
-          outcome: { result: "lost" },
+          outcome: { result: "lost", voidReason: null },
         }),
       ]),
     ]);

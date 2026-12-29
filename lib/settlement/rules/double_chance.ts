@@ -1,5 +1,5 @@
 import type { SettlementRule } from "@/lib/settlement/registry";
-import { SettlementError } from "@/lib/settlement/schemas";
+import { MissingDataError, SettlementError } from "@/lib/settlement/schemas";
 
 // Conjunto de resultados de 90' que cada dupla COBRE (1X/X2/12). A dupla vence
 // (`won`) sse o resultado real do jogo está no conjunto; senão perde. SEM push
@@ -34,7 +34,7 @@ export const doubleChanceRule: SettlementRule = (
 ) => {
   const { homeScore, awayScore } = resultData;
   if (homeScore === null || awayScore === null) {
-    throw new SettlementError(
+    throw new MissingDataError(
       "double_chance needs a 90' score split; null score cannot settle",
       { homeScore, awayScore },
     );

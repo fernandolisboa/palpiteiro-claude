@@ -167,7 +167,7 @@ curl -i -H "Authorization: Bearer $CRON_SECRET" \
   https://SEU-DOMINIO/api/cron/spend-alert
 ```
 
-- [ ] `settle-predictions` retorna `200` com `{ ok: true, summary: ... }`.
+- [ ] `settle-predictions` retorna `200` com `{ ok: true, summary: ... }` (`500` com `ok: false` = análises, palpites ou apostas nem carregaram do banco).
 - [ ] `spend-alert` retorna `200` com `{ ok: true, ... }` (e-mail só sai se opt-in + acima do limite).
 - [ ] Sanity-check de auth: a **mesma** chamada **sem** o header (ou com secret errado) retorna `401`.
 
@@ -209,7 +209,7 @@ A Fase 2 está **pronta** quando:
 - [ ] **≥3 amigos convidados** (whitelist env + DB) conseguem **logar por magic link** (e-mail chega na caixa deles, fora do modo teste do Resend).
 - [ ] Esses amigos **veem recomendações** (análise: recomendação de seleção de edge ou `pass`) e o **dashboard/Yield** deles.
 - [ ] Você (admin) consegue convidar/revogar, ver custos (`/admin/ia/custos`) e aplicar override de settlement.
-- [ ] Os crons rodam autenticados (settlement diário + spend-alert opt-in ligado).
+- [ ] Os crons rodam autenticados (settlement 8 vezes por dia + spend-alert opt-in ligado).
 - [ ] Páginas `/termos` e `/privacidade` no ar + footer 18+/jogo responsável.
 
 > ✅ Bateu os cinco? Fase 2 destravada. Próximo foco (fora do escopo destes docs) é a Fase 3 (público), que **não está planejada** e dependeria de revisitar plano Vercel, legal e marca.

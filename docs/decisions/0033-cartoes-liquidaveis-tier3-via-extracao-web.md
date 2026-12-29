@@ -10,6 +10,8 @@ Reusa o seam de web search da Claude já estabelecido no ADR 0032 (via `lib/ai/p
 `AIProvider` ADR 0027, logado em `ai_calls`) — **sem provider externo novo**. Build sequenciado
 **depois** do provider de web search (#377).
 
+> **Emendado pela [ADR 0075](./0075-anulacao-automatica-e-liquidacao-por-jogo.md) (2026-12-29)**: cartões de liga sem cobertura saem da fila de pendentes e aparecem como "só por diversão".
+
 ## Contexto
 
 Cartão e escanteio são palpites **fun-only** (sem badge) porque o normalizer de eventos é goal-only

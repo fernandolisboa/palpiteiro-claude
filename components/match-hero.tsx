@@ -145,7 +145,7 @@ export function MatchHero({
           )}
           {score ? (
             <span className="text-meta uppercase tracking-label text-muted-foreground">
-              encerrado
+              {view.awarded ? "W.O." : "encerrado"}
             </span>
           ) : liveScore ? (
             <span className="text-center text-meta text-muted-foreground">

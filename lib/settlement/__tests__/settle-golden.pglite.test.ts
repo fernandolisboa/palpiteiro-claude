@@ -234,7 +234,7 @@ describe("settle golden — real Postgres (pglite)", () => {
       marketParams: { line: 2.5 },
       oddAtRecommendation: null,
     });
-    // non-pass sem entry odd → skip (fica pendente, sem outcome row).
+    // non-pass sem entry odd → anulada na hora (#690): não há lucro pra calcular.
     const noOddId = await seedPrediction({
       matchId,
       aiCallId,
@@ -247,9 +247,9 @@ describe("settle golden — real Postgres (pglite)", () => {
     installProvider(() => finished(2, 1)); // 3 gols
     const s = await settlePendingPredictions(new Date("2026-05-16T00:00:00Z"));
 
-    expect(s.settled).toBe(3); // over, under, pass
-    expect(s.skipped).toBe(1); // noOdd
-    expect(s.byResult).toEqual({ won: 1, lost: 1, void: 1, push: 0 });
+    expect(s.settled).toBe(4); // over, under, pass, noOdd
+    expect(s.skipped).toBe(0);
+    expect(s.byResult).toEqual({ won: 1, lost: 1, void: 2, push: 0 });
 
     const byPred = await outcomesByPrediction();
 
@@ -283,8 +283,12 @@ describe("settle golden — real Postgres (pglite)", () => {
       totalGoals: 3,
     });
 
-    // noOdd: nenhuma outcome row (ficou pendente).
-    expect(byPred.has(noOddId)).toBe(false);
+    expect(byPred.get(noOddId)).toMatchObject({
+      result: "void",
+      voidReason: "no_entry_odd",
+      profitUnits: "0.00",
+      resultData: null,
+    });
   });
 
   it("settles a whole-line 2.0 push (finished 1-1) as push/0", async () => {
@@ -478,10 +482,10 @@ describe("settle golden — real Postgres (pglite)", () => {
     });
     const args = {
       predictionId: overId,
-      totalGoals: 3,
       resultData: { homeScore: 2, awayScore: 1, totalGoals: 3 },
       result: "won" as const,
       profitUnits: 0.9,
+      voidReason: null,
     };
     expect(await insertOutcomeIfAbsent(args)).toBe(true);
     const before = (await outcomesByPrediction()).get(overId)!;

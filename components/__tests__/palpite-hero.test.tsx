@@ -288,6 +288,17 @@ describe("PalpiteHero — settled honesty (palavra, nunca só cor; a11y)", () =>
     expect(html).not.toContain("Acertou");
   });
 
+  it("anulada (ADR 0075): palavra e motivo, sem 'placar real' nem 'cravou'", () => {
+    const html = render({
+      heroPalpite: { ...POPULATED, badge: "void", voidNote: "Decidido por W.O." },
+      finalScore: { home: 3, away: 0 },
+    });
+    expect(html).toContain("Anulada");
+    expect(html).toContain("Decidido por W.O.");
+    expect(html).not.toContain("placar real");
+    expect(html).not.toContain("cravou");
+  });
+
   it("settled mostra o recibo: placar provável + placar real", () => {
     const html = render({
       heroPalpite: { ...POPULATED, badge: "won" },

@@ -1,21 +1,18 @@
 import { z } from "zod";
 
 import type { PalpiteResultData } from "@/db/schema";
-import { SettlementError } from "@/lib/settlement/schemas";
+import { MissingDataError, SettlementError } from "@/lib/settlement/schemas";
 
 // Primeiro a marcar de PALPITE (#354): {firstToScore: "home"|"away"|"none"}.
-// "none" = previsão de 0-0 (ninguém marca). Liquida dos eventos de gol de regulação
-// (derivados no builder palpite-result-data.ts), NÃO do placar puro.
+// "none" = previsão de 0-0 (ninguém marca). O lado sai do placar quando ele basta e dos
+// eventos de gol no resto (palpite-result-data.ts).
 export const FirstToScoreParamsSchema = z.object({
   firstToScore: z.enum(["home", "away", "none"]),
 });
 
 /**
- * Regra pura de primeiro a marcar. Espelha a SPINE skip-over-wrong-settle de scorer.ts:
- * se eventsAvailable !== true OU resultData.firstToScore for undefined (ambíguo:
- * primeiro-gol-é-OG / minuto null / empate de minuto / feed incompleto) → lança
- * SettlementError → PENDING (NUNCA fabrica o lado errado). Com o dado derivado: "won"
- * sse o palpite == o derivado, senão "lost".
+ * Regra pura de primeiro a marcar: "won" sse o palpite é o lado apurado. Sem lado
+ * confiável (ambíguo ou sem eventos) lança MissingDataError, nunca chuta.
  */
 export function settleFirstToScorePalpite(
   params: unknown,
@@ -27,16 +24,10 @@ export function settleFirstToScorePalpite(
       issues: parsed.error.issues,
     });
   }
-  if (resultData.eventsAvailable !== true) {
-    throw new SettlementError(
-      "first_to_score settlement needs eventsAvailable=true → leave pending",
-      { eventsAvailable: resultData.eventsAvailable },
-    );
-  }
   if (resultData.firstToScore === undefined) {
-    throw new SettlementError(
-      "first_to_score is ambiguous (own-goal-first / null minute / minute tie / incomplete feed) → leave pending",
-    );
+    throw new MissingDataError("no reliable first scorer for this match", {
+      eventsAvailable: resultData.eventsAvailable,
+    });
   }
   return parsed.data.firstToScore === resultData.firstToScore ? "won" : "lost";
 }

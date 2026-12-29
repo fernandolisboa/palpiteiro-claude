@@ -21,7 +21,7 @@ const KV_GATED: Record<string, string> = {
   "/api/cron/capture-closing-odds": "lib/odds/closing-line.ts",
 };
 
-// Runs por dia, somados, dos crons SEM portão (cada um acorda o banco). Hoje: 16.
+// Runs por dia, somados, dos crons SEM portão (cada um acorda o banco). Hoje: 23.
 const UNGATED_WAKES_PER_DAY_BUDGET = 24;
 
 type Cron = { path: string; schedule: string };

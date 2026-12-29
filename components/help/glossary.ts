@@ -262,7 +262,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     term: "liquidação (conferência)",
     anchor: "liquidacao",
     meaning:
-      "A resolução da aposta depois do jogo: Acertou, Errou, Devolvida ou Anulada. Não é instantâneo — roda algumas horas depois do apito final.",
+      "A resolução da aposta depois do jogo: Acertou, Errou, Devolvida ou Anulada. Não é instantâneo: roda algumas vezes por dia, então sai algumas horas depois do apito final. Vale o placar dos 90 minutos, sem prorrogação nem pênaltis. Jogo decidido por W.O. ou cancelado é anulado. Quando o resultado não chega de jeito nenhum, aparece “Não conferida”.",
     group: "numeros",
   },
   {

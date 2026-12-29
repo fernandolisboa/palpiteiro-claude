@@ -934,6 +934,7 @@ export async function analyzeBestBet(
   const { palpite, palpiteError } = await synthesizeHeadline({
     scope: "analyzeBestBet",
     matchId,
+    league: match.league,
     userId: session.user.id,
     isAdmin,
     analyses: summarizeAnalysesForSynthesis(outcomes),
@@ -1058,6 +1059,7 @@ async function analyzeBestBetLive(args: {
   const { palpite, palpiteError } = await synthesizeHeadline({
     scope: "analyzeBestBet",
     matchId: match.id,
+    league: match.league,
     userId: args.userId,
     isAdmin,
     analyses: summarizeAnalysesForSynthesis(outcomes),
@@ -1141,6 +1143,7 @@ type HeadlineOutcome = {
 async function synthesizeHeadline(args: {
   scope: string;
   matchId: string;
+  league: SupportedLeague;
   userId: string;
   isAdmin: boolean;
   analyses: MarketAnalysisSummary[];
@@ -1206,7 +1209,7 @@ async function synthesizeHeadline(args: {
           headline: result.palpiteSet.headline,
           probableScore: ps.data,
           outcome: null,
-          dimensions: toDimensionViews(linesWithPendingOutcome),
+          dimensions: toDimensionViews(linesWithPendingOutcome, args.league),
           live: {
             isLive: result.palpiteSet.isLive,
             liveState: result.palpiteSet.liveState,
@@ -1356,6 +1359,7 @@ export async function generatePalpiteFromAnalyses(
   const { palpite, palpiteError } = await synthesizeHeadline({
     scope: "generatePalpiteFromAnalyses",
     matchId,
+    league: match.league,
     userId: session.user.id,
     isAdmin,
     analyses,

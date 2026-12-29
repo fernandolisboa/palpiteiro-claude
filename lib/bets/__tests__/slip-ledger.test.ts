@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  deriveSlipStatus,
   resolveSlipFilter,
   slipBucket,
   slipProfitUnits,
@@ -29,6 +30,42 @@ const row = (over: Partial<SlipLedgerRow> = {}): SlipLedgerRow => ({
   isLive: false,
   legs: [leg()],
   ...over,
+});
+
+const voided = (voidReason: NonNullable<SlipLedgerLeg["outcome"]>["voidReason"]) =>
+  leg({ stakeUnits: "1.00", outcome: { result: "void", voidReason } });
+
+describe("anulada e não conferida (ADR 0075)", () => {
+  it.each([
+    ["W.O.", [voided("walkover")], "anulada"],
+    ["cancelado", [voided("cancelled"), voided("cancelled")], "anulada"],
+    ["anulada à mão, sem motivo", [voided(null)], "anulada"],
+    ["jogo anulado com perna de cartões", [voided("walkover"), leg({ settleable: false })], "anulada"],
+    ["perna acertada antes de anular o jogo", [won(), voided("walkover")], "anulada"],
+    ["erro continua erro", [lost(), voided("no_data")], "errou"],
+    ["faltou o dado de uma perna", [won(), voided("no_data")], "nao_conferida"],
+    ["resultado nunca chegou", [voided("no_result")], "nao_conferida"],
+  ] as const)("%s → %s", (_name, legs, status) => {
+    expect(deriveSlipStatus(legs)).toBe(status);
+  });
+
+  it("vai pra Encerradas e fica fora de acertos e saldo", () => {
+    const rows = [
+      row({ id: "wo", legs: [voided("walkover")] }),
+      // "Adiado" que ninguém remarcou: matchOver continua false, mas já desistimos.
+      row({ id: "sumiu", matchStatus: "postponed", legs: [voided("no_result")] }),
+    ];
+    expect(rows.map(slipBucket)).toEqual(["closed", "closed"]);
+    expect(rows.map(slipProfitUnits)).toEqual([null, null]);
+    expect(summarizeSlipLedger(rows)).toMatchObject({
+      open: 0,
+      closed: 2,
+      won: 0,
+      lost: 0,
+      settledWithoutStake: 0,
+      balanceUnits: 0,
+    });
+  });
 });
 
 describe("slipBucket", () => {

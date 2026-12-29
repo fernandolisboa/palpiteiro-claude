@@ -18,6 +18,11 @@ const STATUS_MAP: Record<string, NormalizedFixtureStatus> = {
   CANCELLED: "cancelled",
 };
 
+// W.O. ou decisão de tribunal: o placar é administrativo.
+export function isFootballDataOrgAwarded(s: string): boolean {
+  return s === "AWARDED";
+}
+
 export function mapFootballDataOrgStatus(s: string): NormalizedFixtureStatus {
   return STATUS_MAP[s] ?? "other";
 }

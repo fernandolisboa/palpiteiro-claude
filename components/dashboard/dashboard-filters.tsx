@@ -51,6 +51,7 @@ const STATUS_OPTIONS: Option[] = [
   { value: "pending", label: RESULT_LABEL.pending },
   { value: "won", label: RESULT_LABEL.won },
   { value: "lost", label: RESULT_LABEL.lost },
+  // O filtro é pelo valor do banco: as "Não conferida" vêm junto (ADR 0075).
   { value: "void", label: RESULT_LABEL.void },
   // push = no-action (devolve stake, ADR 0016). Opção fixa; fica vazia enquanto o
   // settlement plugável não emitir push.

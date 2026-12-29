@@ -23,6 +23,9 @@ import { settlePendingPredictions } from "@/lib/settlement/settle";
 const getPending = vi.mocked(getPendingSettlementPredictions);
 const insertOutcome = vi.mocked(insertOutcomeIfAbsent);
 
+// 4 h depois do kickoff dos jogos abaixo.
+const NOW = new Date("2026-06-20T22:00:00.000Z");
+
 type PendingRow = Awaited<
   ReturnType<typeof getPendingSettlementPredictions>
 >[number];
@@ -41,6 +44,8 @@ function pending(overrides: Partial<PendingRow>): PendingRow {
     kickoffAt: new Date("2026-06-20T18:00:00.000Z"),
     homeTeam: "Brazil",
     awayTeam: "Argentina",
+    resultCheckedAt: null,
+    resultAnsweredAt: null,
     ...overrides,
   };
 }
@@ -78,7 +83,7 @@ describe("settlePendingPredictions", () => {
   it("returns a no-op summary when nothing is pending", async () => {
     getPending.mockResolvedValue([]);
     installProvider(() => undefined);
-    const s = await settlePendingPredictions();
+    const s = await settlePendingPredictions(NOW);
     expect(s).toMatchObject({ considered: 0, settled: 0 });
   });
 
@@ -99,7 +104,7 @@ describe("settlePendingPredictions", () => {
     const spy = vi.fn();
     installProvider(() => finished(2, 1), spy); // 3 goals → over wins, under loses
 
-    const s = await settlePendingPredictions();
+    const s = await settlePendingPredictions(NOW);
 
     expect(spy).toHaveBeenCalledTimes(1); // deduped by match
     expect(s.settled).toBe(2);
@@ -124,7 +129,7 @@ describe("settlePendingPredictions", () => {
   it("leaves non-finished matches pending", async () => {
     getPending.mockResolvedValue([pending({})]);
     installProvider(() => ({ status: "postponed", regulationScore: null }));
-    const s = await settlePendingPredictions();
+    const s = await settlePendingPredictions(NOW);
     expect(s.skipped).toBe(1);
     expect(s.settled).toBe(0);
     expect(insertOutcome).not.toHaveBeenCalled();
@@ -140,7 +145,7 @@ describe("settlePendingPredictions", () => {
       }),
     ]);
     installProvider(() => finished(0, 0));
-    const s = await settlePendingPredictions();
+    const s = await settlePendingPredictions(NOW);
     expect(s.byResult.void).toBe(1);
     expect(insertOutcome).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -151,14 +156,20 @@ describe("settlePendingPredictions", () => {
     );
   });
 
-  it("skips a non-pass bet that has no recorded entry odd", async () => {
+  it("voids a non-pass bet that has no recorded entry odd (#690)", async () => {
     getPending.mockResolvedValue([
       pending({ recommendation: "over", oddAtRecommendation: null }),
     ]);
     installProvider(() => finished(3, 0));
-    const s = await settlePendingPredictions();
-    expect(s.skipped).toBe(1);
-    expect(insertOutcome).not.toHaveBeenCalled();
+    const s = await settlePendingPredictions(NOW);
+    expect(s.byResult.void).toBe(1);
+    expect(insertOutcome).toHaveBeenCalledWith({
+      predictionId: "p1",
+      result: "void",
+      profitUnits: 0,
+      resultData: null,
+      voidReason: "no_entry_odd",
+    });
   });
 
   it("counts provider lookup failures as errors", async () => {
@@ -167,7 +178,7 @@ describe("settlePendingPredictions", () => {
       getFixtureResult: vi.fn().mockRejectedValue(new Error("boom")),
     } as unknown as SportsDataProvider;
     __setSportsDataProviderForTesting(provider);
-    const s = await settlePendingPredictions();
+    const s = await settlePendingPredictions(NOW);
     expect(s.errors).toBe(1);
     expect(insertOutcome).not.toHaveBeenCalled();
   });
@@ -176,7 +187,7 @@ describe("settlePendingPredictions", () => {
     getPending.mockResolvedValue([pending({})]);
     installProvider(() => finished(3, 0));
     insertOutcome.mockResolvedValue(false); // conflict → no-op
-    const s = await settlePendingPredictions();
+    const s = await settlePendingPredictions(NOW);
     expect(s.alreadySettled).toBe(1);
     expect(s.settled).toBe(0);
   });
@@ -186,7 +197,7 @@ describe("settlePendingPredictions", () => {
       pending({ predictionId: "push1", marketParams: { line: 2.0 } }),
     ]);
     installProvider(() => finished(1, 1)); // 2 goals == line 2.0 → push
-    const s = await settlePendingPredictions();
+    const s = await settlePendingPredictions(NOW);
     expect(s.byResult.push).toBe(1);
     expect(insertOutcome).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -206,7 +217,7 @@ describe("settlePendingPredictions", () => {
       pending({ predictionId: "good1" }),
     ]);
     installProvider(() => finished(2, 1)); // 3 goals → over wins
-    const s = await settlePendingPredictions();
+    const s = await settlePendingPredictions(NOW);
     expect(s.errors).toBe(1);
     expect(s.settled).toBe(1);
     expect(s.byResult.won).toBe(1);
@@ -228,7 +239,7 @@ describe("settlePendingPredictions", () => {
         ? { status: "finished", regulationScore: { home: 1.5, away: 1 } }
         : finished(2, 1),
     );
-    const s = await settlePendingPredictions();
+    const s = await settlePendingPredictions(NOW);
     expect(s.errors).toBe(1);
     expect(s.settled).toBe(1);
     expect(insertOutcome).toHaveBeenCalledTimes(1);

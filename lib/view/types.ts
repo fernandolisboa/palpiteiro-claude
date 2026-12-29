@@ -73,6 +73,8 @@ export type MatchRowView = {
   // um 0–0.
   homeScore: number | null;
   awayScore: number | null;
+  // Chave presente só quando o placar final é de W.O. (ADR 0075).
+  awarded?: boolean;
   // Placar PARCIAL de um jogo `live` (#574 linha 6), separado do placar final: o
   // final alimenta recibo/liquidação, e usar o parcial ali o liquidaria como final.
   // `caption` = "parcial · atualizado há 2h" (o placar vem da última sincronização,

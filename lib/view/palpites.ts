@@ -1,5 +1,6 @@
 import type { PalpiteType } from "@/lib/ai/palpites/settleable";
 import type { PalpiteSetWithLines } from "@/lib/db/queries/palpites";
+import { settledResultState } from "@/lib/view/result-state";
 
 // Rótulo PT-BR humano por tipo — a única tradução de domínio da view. Mapa fechado
 // (Record sobre o enum CANÔNICO) → o TS exige cobertura EXAUSTIVA de todo membro do
@@ -22,11 +23,11 @@ const TYPE_LABEL: Record<PalpiteType, string> = {
 // Estado DERIVADO de cada linha (PLAN §3) — calculado AQUI, nunca no JSX:
 //  • fun     → settleable=false (red_card/corners): permanentemente "só por diversão".
 //  • pending → exact_score ainda sem outcome (aguardando placar de 90').
-//  • settled → exact_score liquidado (acertou/errou).
+//  • settled → liquidado: acertou, errou, anulada ou não conferida (ADR 0075).
 export type PalpiteLineState =
   | { kind: "fun" }
   | { kind: "pending" }
-  | { kind: "settled"; result: "won" | "lost" };
+  | { kind: "settled"; result: "won" | "lost" | "void" | "unchecked" };
 
 export type PalpiteLineView = {
   id: string;
@@ -56,7 +57,7 @@ function deriveState(
 ): PalpiteLineState {
   if (!line.settleable) return { kind: "fun" };
   if (line.outcome === null) return { kind: "pending" };
-  return { kind: "settled", result: line.outcome.result };
+  return { kind: "settled", result: settledResultState(line.outcome) };
 }
 
 function toLineView(

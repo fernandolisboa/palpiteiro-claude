@@ -28,7 +28,7 @@ describe("classifyStatusShort", () => {
     ["WO", "finished"],
     ["PST", "postponed"],
     ["CANC", "cancelled"],
-    ["ABD", "cancelled"],
+    ["ABD", "postponed"],
     ["XYZ", "unknown"],
   ])("%s → %s", (short, cls) => {
     expect(classifyStatusShort(short)).toBe(cls);

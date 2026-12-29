@@ -20,6 +20,7 @@ import {
 } from "@/lib/providers/sports-data/cache-ttl";
 import {
   FOOTBALL_DATA_ORG_BASE_URL,
+  isFootballDataOrgAwarded,
   mapFootballDataOrgStatus,
 } from "@/lib/providers/sports-data/football-data-org/constants";
 import {
@@ -260,7 +261,8 @@ function toNormalizedFixture(
     homeTeam: home,
     awayTeam: away,
     status: mapFootballDataOrgStatus(m.status),
-    score: { home: m.score.fullTime.home, away: m.score.fullTime.away },
+    score: matchScore(m.score),
+    ...(isFootballDataOrgAwarded(m.status) ? { awarded: true } : {}),
     venue: m.venue ?? undefined,
     round: m.stage || undefined,
     ...(homeCrestUrl ? { homeCrestUrl } : {}),
@@ -268,32 +270,61 @@ function toNormalizedFixture(
   };
 }
 
-// Settlement result: 90' regulation score. v4's score.fullTime is the running
-// final score (includes extra time + penalties on knockouts), so prefer
-// score.regularTime, which holds the 90' result. fullTime is correct only when
-// the match ended in regulation (regularTime absent).
+type ScoreLine = { home: number; away: number };
+
+// O v4 manda `extraTime`/`penalties` como objeto com lados null quando a fase não
+// existiu: só vale a linha com os dois números.
+function completeLine(
+  line: { home: number | null; away: number | null } | undefined,
+): ScoreLine | null {
+  return line && line.home !== null && line.away !== null
+    ? { home: line.home, away: line.away }
+    : null;
+}
+
+/**
+ * Placar do jogo com a prorrogação e SEM a disputa de pênaltis. O `fullTime` do v4 é o
+ * placar corrente e soma as cobranças (exemplo da doc: 7-6 num 1-1 com pênaltis 6-5):
+ * https://docs.football-data.org/general/v4/overtime.html
+ */
+function matchScore(
+  score: FootballDataOrgMatch["score"],
+): { home: number | null; away: number | null } {
+  const fullTime = { home: score.fullTime.home, away: score.fullTime.away };
+  const penalties = completeLine(score.penalties);
+  if (score.duration !== "PENALTY_SHOOTOUT" && !penalties) return fullTime;
+
+  const regular = completeLine(score.regularTime);
+  if (regular) {
+    const extra = completeLine(score.extraTime) ?? { home: 0, away: 0 };
+    return { home: regular.home + extra.home, away: regular.away + extra.away };
+  }
+  const full = completeLine(score.fullTime);
+  if (full && penalties) {
+    const home = full.home - penalties.home;
+    const away = full.away - penalties.away;
+    if (home >= 0 && away >= 0) return { home, away };
+  }
+  // Teve disputa mas não dá pra separar as cobranças: sem placar é melhor que um 7-6.
+  return { home: null, away: null };
+}
+
+// Placar de 90' pra liquidação. `fullTime` só serve quando o jogo acabou no tempo normal;
+// se passou dos 90' e o provider não mandou `regularTime`, fica sem placar.
 function toNormalizedFixtureResult(
   m: FootballDataOrgMatch,
 ): NormalizedFixtureResult {
-  // Prefer the explicit 90' field. fullTime is the running final score and on
-  // knockouts includes ET + penalties, so trust it ONLY when the match ended in
-  // regulation. If the match went beyond 90' but the provider didn't give us
-  // regularTime, refuse to settle (null) rather than settle on an ET score.
   const wentBeyond90 =
-    (m.score.duration ?? "REGULAR") !== "REGULAR" || m.score.extraTime != null;
-  const reg =
-    m.score.regularTime ?? (wentBeyond90 ? null : m.score.fullTime);
-  const regulationScore =
-    reg && reg.home !== null && reg.away !== null
-      ? { home: reg.home, away: reg.away }
-      : null;
-  // #354: football-data.org não expõe split de intervalo confiável no tier grátis →
-  // halftimeScore null. first_half_score fica PENDING para fixtures servidos por este
-  // provider (cross-provider safe, mesmo tratamento dos eventos: prefer-skip, nunca LOST).
+    (m.score.duration ?? "REGULAR") !== "REGULAR" ||
+    completeLine(m.score.extraTime) !== null ||
+    completeLine(m.score.penalties) !== null;
   return {
     status: mapFootballDataOrgStatus(m.status),
-    regulationScore,
-    halftimeScore: null,
+    regulationScore:
+      completeLine(m.score.regularTime) ??
+      (wentBeyond90 ? null : completeLine(m.score.fullTime)),
+    halftimeScore: completeLine(m.score.halfTime),
+    ...(isFootballDataOrgAwarded(m.status) ? { awarded: true } : {}),
   };
 }
 

@@ -1,7 +1,7 @@
 import { IntentLink } from "@/components/intent-link";
 import { Info } from "lucide-react";
 
-import { SettleableBadge } from "@/components/palpites/palpite-badges";
+import { DimensionBadge, SettleableBadge } from "@/components/palpites/palpite-badges";
 import { leagueToKey } from "@/lib/format";
 import type { SupportedLeague } from "@/lib/providers/sports-data/leagues";
 import { cn } from "@/lib/utils";
@@ -51,6 +51,8 @@ export function PublicPalpite({
   match: MatchPublicView;
 }) {
   const settled = view.badge !== null;
+  // Anulada ou não conferida: o placar da tela (o 3–0 de um W.O.) não decidiu nada.
+  const scored = view.badge === "won" || view.badge === "lost";
   const teams = displayMatchTeams(
     match.homeTeam,
     match.awayTeam,
@@ -91,7 +93,8 @@ export function PublicPalpite({
         {settled ? (
           <SettledReceipt
             probableScore={view.probableScore}
-            finalScore={match.finalScore}
+            finalScore={scored ? match.finalScore : null}
+            voidNote={view.voidNote}
           />
         ) : (
           <ProbableScore score={view.probableScore} />
@@ -199,9 +202,11 @@ export function ProbableScore({ score }: { score: { home: number; away: number }
 function SettledReceipt({
   probableScore,
   finalScore,
+  voidNote,
 }: {
   probableScore: { home: number; away: number };
   finalScore: { home: number; away: number } | null;
+  voidNote?: string;
 }) {
   return (
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
@@ -217,6 +222,11 @@ function SettledReceipt({
             <span className="px-1 text-muted-foreground">–</span>
             {finalScore.away}
           </span>
+        </p>
+      )}
+      {voidNote && (
+        <p className="w-full text-body-sm tracking-tight text-muted-foreground">
+          {voidNote}
         </p>
       )}
     </div>
@@ -261,13 +271,7 @@ function DimensionScorecard({
             <span className="text-body-sm tracking-tight text-foreground">
               {d.label}
             </span>
-            <SettleableBadge
-              state={
-                d.badge === null
-                  ? { kind: "pending" }
-                  : { kind: "settled", result: d.badge }
-              }
-            />
+            <DimensionBadge badge={d.badge} />
           </li>
         ))}
       </ul>

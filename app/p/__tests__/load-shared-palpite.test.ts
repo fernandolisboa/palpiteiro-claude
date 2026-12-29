@@ -20,8 +20,10 @@ vi.mock("@/lib/view/palpites-headline", async (orig) => {
   const actual = await orig<typeof import("@/lib/view/palpites-headline")>();
   return {
     ...actual,
-    toPalpiteHeadlineViewFromSet: (set: PalpiteSetWithLines) =>
-      actual.toPalpiteHeadlineViewFromSet(set, { teams: WEIGHED_TEAMS }),
+    toPalpiteHeadlineViewFromSet: (
+      set: PalpiteSetWithLines,
+      opts: Parameters<typeof actual.toPalpiteHeadlineViewFromSet>[1],
+    ) => actual.toPalpiteHeadlineViewFromSet(set, { ...opts, teams: WEIGHED_TEAMS }),
   };
 });
 
@@ -147,6 +149,21 @@ describe("loadSharedPalpite — 3 triggers de 404 (ADR §6)", () => {
   });
 });
 
+describe("loadSharedPalpite — placar final", () => {
+  const finished = { status: "finished", homeScore: 3, awayScore: 0 } as const;
+  it.each([
+    ["jogo jogado", false, { home: 3, away: 0 }],
+    ["W.O. (ADR 0075)", true, null],
+  ] as const)("%s", async (_name, awarded, finalScore) => {
+    getSharedPalpiteSet.mockResolvedValue({
+      palpiteSetWithLines: makeSet(),
+      match: makeMatch({ ...finished, awarded }),
+    });
+    const out = await loadSharedPalpite(freshUuid());
+    expect(out!.match.finalScore).toEqual(finalScore);
+  });
+});
+
 describe("loadSharedPalpite — guard de texto público (ADR §2d/§2e / #438)", () => {
   it("veredito com decimal ('2.10') → null (404, prefer-skip) — página, metadata e OG", async () => {
     getSharedPalpiteSet.mockResolvedValue({
@@ -195,7 +212,7 @@ describe("loadSharedPalpite — guard de texto público (ADR §2d/§2e / #438)",
     expect(pick?.weighed).toBeTruthy();
     const set = makeSet({ headline: { ...HEADLINE, pick: pick! } });
     // O mapper (com os times do mock) monta o bloco; o loader o tira.
-    expect(toPalpiteHeadlineViewFromSet(set)?.weighed).toBeDefined();
+    expect(toPalpiteHeadlineViewFromSet(set, { league: "brasileirao_a" })?.weighed).toBeDefined();
     getSharedPalpiteSet.mockResolvedValue({ palpiteSetWithLines: set, match: makeMatch() });
     const out = await loadSharedPalpite(freshUuid());
     expect(out).not.toBeNull();

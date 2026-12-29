@@ -64,6 +64,16 @@ export class SettlementError extends Error {
   }
 }
 
+// Falta um dado do jogo (intervalo, eventos, placar de 90'). Diferente dos outros erros,
+// que são linha inválida: este pode se resolver na próxima rodada e, se nunca resolver, a
+// linha é anulada (ADR 0075).
+export class MissingDataError extends SettlementError {
+  constructor(message: string, context?: Record<string, unknown>) {
+    super(message, context);
+    this.name = "MissingDataError";
+  }
+}
+
 /**
  * Constrói o `ResultData` canônico a partir do regulationScore ao vivo (90', sem
  * ET/pênaltis) que o provider entrega no settlement. Distinto do twin

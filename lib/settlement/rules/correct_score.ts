@@ -1,5 +1,5 @@
 import type { SettlementRule } from "@/lib/settlement/registry";
-import { SettlementError } from "@/lib/settlement/schemas";
+import { MissingDataError, SettlementError } from "@/lib/settlement/schemas";
 
 // Parse defensivo de uma chave de seleção cs_H_A → { home, away }. Retorna null
 // em qualquer chave fora do formato (não acontece pra rows reais, que vêm do seed,
@@ -37,7 +37,7 @@ export const correctScoreRule: SettlementRule = (
 ) => {
   const { homeScore, awayScore } = resultData;
   if (homeScore === null || awayScore === null) {
-    throw new SettlementError(
+    throw new MissingDataError(
       "correct_score needs a 90' score split; null score cannot settle",
       { homeScore, awayScore },
     );
