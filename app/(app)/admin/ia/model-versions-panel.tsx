@@ -109,10 +109,11 @@ function FamilyRow({
   return (
     <div className="flex flex-col gap-3 border-b border-border px-4 py-3 last:border-b-0">
       <DefinitionRow
-        className="items-start gap-4 border-b-0 py-0"
+        wrapBelow="text"
+        className="items-start border-b-0 py-0"
         label={
           <div className="flex flex-col gap-1">
-            <span className="flex items-center gap-2 text-body font-medium">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body font-medium">
               {pinned.label}
               {inUse && since ? (
                 <Badge variant="secondary" size="sm">

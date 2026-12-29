@@ -6,6 +6,7 @@ import type { PredictionRowView } from "@/lib/view/dashboard";
 
 const ROW: PredictionRowView = {
   id: "p-1",
+  matchId: "m-1",
   home: "Atlético-MG",
   away: "Juventude",
   title: "Club Atlético Mineiro × Esporte Clube Juventude",
@@ -19,6 +20,7 @@ const ROW: PredictionRowView = {
   confidence: "58%",
   status: "pending",
   profit: null,
+  profitUnits: null,
 };
 
 describe("PredictionsTable — nome do jogo (#574 linha 8)", () => {
@@ -73,5 +75,37 @@ describe("PredictionsTable — cor da recomendação pelo recKind (ADR 0056)", (
     expect(html).toMatch(/<th[^>]*text-right[^>]*>vantagem<\/th>/);
     expect(html).toContain(">+7,3 pontos<");
     expect(html).not.toContain("pp<");
+  });
+});
+
+describe("PredictionsTable — cartão por jogo no celular", () => {
+  const cards = (rows: PredictionRowView[]) =>
+    renderToStaticMarkup(<PredictionsTable rows={rows} />).split("lg:hidden")[1];
+
+  it("junta os mercados do mesmo jogo, cada um com resultado, lucro e link", () => {
+    const html = cards([
+      { ...ROW, status: "won", profit: "+0,92 u", profitUnits: 0.92 },
+      { ...ROW, id: "p-2", market: "Ambas marcam", rec: "Sim", recKind: "other", status: "lost", profit: "-1,00 u", profitUnits: -1 },
+      { ...ROW, id: "p-3", matchId: "m-2", home: "Santos", away: "Bahia" },
+    ]);
+    expect(html.match(/Atlético-MG × Juventude/g)).toHaveLength(1);
+    expect(html).toContain("Santos × Bahia");
+    expect(html).toContain('href="/dashboard/p-1"');
+    expect(html).toContain('href="/dashboard/p-2"');
+    expect(html).toContain('data-result="won"');
+    expect(html).toContain('data-result="lost"');
+    expect(html).toContain("+0,92 u");
+    expect(html).toContain("-1,00 u");
+    // Total do jogo: 0,92 - 1,00.
+    expect(html).toContain("-0,08 u");
+  });
+
+  it("sem aposta não ganha selo nem lucro", () => {
+    const html = cards([
+      { ...ROW, rec: "Sem aposta", recKind: "pass", status: "void", profit: "+0,00 u", profitUnits: 0 },
+    ]);
+    expect(html).toContain("Sem aposta");
+    expect(html).not.toContain("data-result=");
+    expect(html).not.toContain("0,00 u");
   });
 });

@@ -293,6 +293,8 @@ describe("toBetGridView — tabela de mercados (#576)", () => {
     expect(v.model).toBeNull();
     expect(v.groups[0].selections[0].referenceOdd).toBe(2.1);
     expect(v.groups[0].selections[0].modelProbPct).toBeNull();
+    // Mercado sem odd nem chance não vira uma fileira de traços.
+    expect(v.groups.map((g) => g.key)).toEqual(["match_result"]);
   });
 
   it("nenhuma captura: aviso de odds indisponíveis por estado", () => {

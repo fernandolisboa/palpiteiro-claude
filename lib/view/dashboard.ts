@@ -199,6 +199,7 @@ export function toMarketSegmentView(
 
 export type PredictionRowView = {
   id: string;
+  matchId: string;
   // Nomes curtos de exibição (#578); `title` leva os oficiais, pro tooltip.
   home: string;
   away: string;
@@ -215,7 +216,48 @@ export type PredictionRowView = {
   confidence: string;
   status: "pending" | "won" | "lost" | "void" | "push";
   profit: string | null;
+  // O número de `profit`: o tom e o total do jogo somam daqui, nunca do texto.
+  profitUnits: number | null;
 };
+
+/** As análises de UM jogo: o cartão do Desempenho no celular. */
+export type PredictionMatchGroup = {
+  matchId: string;
+  rows: PredictionRowView[];
+  // Soma do jogo, só com duas ou mais apostas liquidadas (com uma, repetiria a linha).
+  total: { text: string; tone: SignTone } | null;
+};
+
+/** Agrupa por jogo na ordem de chegada (a tabela já vem ordenada por jogo). */
+export function groupPredictionRows(
+  rows: readonly PredictionRowView[],
+): PredictionMatchGroup[] {
+  const byMatch = new Map<string, PredictionRowView[]>();
+  for (const r of rows) {
+    const group = byMatch.get(r.matchId);
+    if (group) group.push(r);
+    else byMatch.set(r.matchId, [r]);
+  }
+  return [...byMatch].map(([matchId, group]) => {
+    const settled = group.flatMap((r) =>
+      r.recKind !== "pass" && r.profitUnits !== null ? [r.profitUnits] : [],
+    );
+    const sum = settled.reduce((acc, n) => acc + n, 0);
+    return {
+      matchId,
+      rows: group,
+      total:
+        settled.length < 2
+          ? null
+          : { text: signedRounded(sum, 2, " u"), tone: signTone(sum, 2) },
+    };
+  });
+}
+
+/** Tom do lucro de uma linha (null = ainda sem resultado). */
+export function profitTone(units: number | null): SignTone {
+  return signTone(units, 2);
+}
 
 export function toPredictionRowView(
   row: DashboardRow,
@@ -226,6 +268,7 @@ export function toPredictionRowView(
   const pair = teamPair(row.homeTeam, row.awayTeam, league);
   return {
     id: row.predictionId,
+    matchId: row.matchId,
     home: pair.home.name,
     away: pair.away.name,
     title: `${pair.home.fullName ?? pair.home.name} × ${pair.away.fullName ?? pair.away.name}`,
@@ -255,6 +298,7 @@ export function toPredictionRowView(
       profitNum !== null && Number.isFinite(profitNum)
         ? unitsLabel(profitNum)
         : null,
+    profitUnits: profitNum !== null && Number.isFinite(profitNum) ? profitNum : null,
   };
 }
 

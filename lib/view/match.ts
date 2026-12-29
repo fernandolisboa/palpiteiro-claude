@@ -2,7 +2,7 @@ import {
   dayKeyOf,
   formatCountdown,
   formatDayHeading,
-  formatKickoffAbsolute,
+  formatKickoffDateTime,
   formatKickoffRelative,
   formatRelativeAgoLabel,
   formatStartsIn,
@@ -139,7 +139,8 @@ export function toMatchRowView({
     away,
     league,
     kickoff: formatKickoffRelative(match.kickoffAt, now, timeZone),
-    when: formatKickoffAbsolute(match.kickoffAt, now, timeZone),
+    // Data E hora sempre: a página do jogo não tem outro lugar com o horário.
+    when: formatKickoffDateTime(match.kickoffAt, now, timeZone),
     // Prioridade de display (#173): 1X2 quando há captura h2h, senão over/under,
     // senão sem odd. Única market-literal sancionada na view — roteamento de
     // FONTE (tabelas distintas), não dispatch de normalização. Um 3º mercado ao

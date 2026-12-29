@@ -43,7 +43,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
             defaultValue={q ?? ""}
             placeholder="buscar por e-mail"
             aria-label="buscar por e-mail"
-            className="h-9 flex-1 rounded-md border border-border bg-surface-2 px-3 text-body tracking-tight placeholder:text-muted-fg-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="h-9 min-w-0 flex-1 rounded-md border border-border bg-surface-2 px-3 text-body tracking-tight placeholder:text-muted-fg-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           />
           <button
             type="submit"
@@ -63,7 +63,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
                 href={`/admin/users/${u.id}`}
                 className="flex items-center justify-between gap-4 border-b border-border px-4 py-3 last:border-b-0 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
               >
-                <span className="truncate text-body font-medium">
+                <span className="min-w-0 text-body font-medium [overflow-wrap:anywhere]">
                   {u.email}
                 </span>
                 <div className="flex shrink-0 items-center gap-3">

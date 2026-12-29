@@ -301,25 +301,24 @@ export default async function BolaoDetailPage({ params }: PageProps) {
                 return (
                   <li key={e.id} className="flex items-center gap-3 px-4 py-3">
                     <span className="flex min-w-16 flex-1 flex-col">
-                      <span className="truncate text-body font-medium tracking-tight">
+                      <span className="break-words text-body font-medium tracking-tight">
                         {e.bettorName}
                       </span>
                       {/* Anotada com o jogo rolando (#580): minuto e placar da hora. */}
                       {stamp && (
-                        <span className="text-muted-foreground truncate text-meta tabular-nums">
+                        <span className="text-muted-foreground text-meta tabular-nums">
                           {stamp}
                         </span>
                       )}
                       {quip && (
-                        <span className="text-muted-foreground truncate text-meta tracking-tight">
+                        <span className="text-muted-foreground text-meta tracking-tight">
                           {quip}
                         </span>
                       )}
                     </span>
                     {/* Tipo e aposta numa linha só (#577): o placar vai com as siglas. */}
                     <span
-                      className="min-w-0 truncate text-right text-body-sm tabular-nums tracking-tight"
-                      title={`${kindLabel} · ${bet}`}
+                      className="min-w-0 break-words text-right text-body-sm tabular-nums tracking-tight"
                     >
                       <span className="text-muted-foreground text-meta">{kindLabel} · </span>
                       {bet}

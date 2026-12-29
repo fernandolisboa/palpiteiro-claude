@@ -293,4 +293,17 @@ describe("deriveDashboardView", () => {
       expect(view.tableRows).toEqual([]);
     });
   });
+
+  it("jogos no mesmo horário não se misturam na tabela", () => {
+    const at = (day: number) => new Date(`2026-06-0${day}T00:00:00Z`);
+    const { tableRows } = deriveDashboardView(
+      [
+        row({ predictionId: "a-ou", matchId: "a", createdAt: at(1) }),
+        row({ predictionId: "b-ou", matchId: "b", createdAt: at(2) }),
+        row({ predictionId: "a-btts", matchId: "a", marketKey: "btts", createdAt: at(3) }),
+      ],
+      parseDashboardFilters({}),
+    );
+    expect(tableRows.map((r) => r.id)).toEqual(["a-btts", "a-ou", "b-ou"]);
+  });
 });

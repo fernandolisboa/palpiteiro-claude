@@ -180,7 +180,7 @@ function PoolRow({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-body font-medium tracking-tight">{title}</p>
+          <p className="break-words text-body font-medium tracking-tight">{title}</p>
           <p className="text-muted-foreground text-meta">
             {poolMatchLabel(row.match, now, timeZone)}
           </p>

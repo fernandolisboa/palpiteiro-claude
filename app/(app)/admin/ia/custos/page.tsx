@@ -72,7 +72,7 @@ export default async function AdminCostsPage() {
               {byDay.map((r) => (
                 <DefinitionRow
                   key={r.day}
-                  className="gap-4 px-4 py-3 last:border-b-0"
+                  className="px-4 py-3 last:border-b-0"
                   label={
                     <span className="font-mono text-body-sm tabular-nums">
                       {formatDay(r.day)}
@@ -107,10 +107,11 @@ export default async function AdminCostsPage() {
               {byUser.map((u) => (
                 <DefinitionRow
                   key={u.userId ?? "system"}
-                  className="gap-4 px-4 py-3 last:border-b-0"
+                  wrapBelow="name"
+                  className="px-4 py-3 last:border-b-0"
                   label={
                     // userId null = chamadas de sistema (JEV da base do modelo, #555).
-                    <span className="truncate text-body font-medium">
+                    <span className="text-body font-medium">
                       {u.email ?? "sistema"}
                     </span>
                   }
@@ -143,13 +144,14 @@ export default async function AdminCostsPage() {
               {byModel.map((m) => (
                 <DefinitionRow
                   key={m.model}
-                  className="gap-4 px-4 py-3 last:border-b-0"
+                  wrapBelow="name"
+                  className="px-4 py-3 last:border-b-0"
                   label={
                     <div className="flex min-w-0 flex-col">
-                      <span className="truncate text-body font-medium">
+                      <span className="text-body font-medium">
                         {formatModelName(m.model)}
                       </span>
-                      <span className="truncate font-mono text-meta text-muted-foreground">
+                      <span className="font-mono text-meta text-muted-foreground">
                         {m.model}
                       </span>
                     </div>

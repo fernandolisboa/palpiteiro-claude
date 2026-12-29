@@ -379,7 +379,13 @@ export function toBetGridView(input: {
     oddsHeading: mode === "readOnly" || live ? "Odds antes do jogo" : "Odds de mercado",
     live: live ? { score: live.score, footer: liveFooter(live, model !== null) } : null,
     prefillOdd: live === null,
-    groups,
+    // Só leitura não registra nada: mercado sem odd nem chance é só um traço, então sai.
+    groups:
+      mode === "readOnly"
+        ? groups.filter((g) =>
+            g.selections.some((s) => s.referenceOdd !== null || s.modelProbPct !== null),
+          )
+        : groups,
     topScores,
     model: modelLine(model, input.modelReading ?? null, now),
     exactScoreProbPct,
