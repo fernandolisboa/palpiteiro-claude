@@ -5,6 +5,7 @@ import {
   ApiFootballAdapter,
   __testing,
 } from "@/lib/providers/sports-data/api-football/adapter";
+import { __resetApiFootballAvailabilityForTesting } from "@/lib/providers/sports-data/api-football/availability";
 import {
   ApiFootballHttpError,
   ApiFootballSchemaError,
@@ -977,6 +978,7 @@ describe("resolveApiFootballTeamId — runtime /teams (copas)", () => {
   beforeEach(async () => {
     process.env.API_FOOTBALL_KEY = "test-key";
     await inMemoryCache.delete(cacheKey);
+    __resetApiFootballAvailabilityForTesting();
     vi.useFakeTimers();
     clock += 2 * 60 * 1000;
     vi.setSystemTime(new Date(clock));

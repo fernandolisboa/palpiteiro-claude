@@ -16,6 +16,7 @@ function req(authorization?: string): Request {
 }
 
 beforeEach(() => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
   syncMock.mockReset();
   vi.stubEnv("CRON_SECRET", "s3cret");
 });
@@ -54,12 +55,24 @@ describe("GET /api/cron/sync-fixtures", () => {
   });
 
   it("returns 200 {ok:true} on correct Bearer and force-runs the sync", async () => {
-    syncMock.mockResolvedValue();
+    const leagues = [{ league: "la_liga", status: "synced", fixtures: 380 }] as const;
+    syncMock.mockResolvedValue([...leagues]);
     const res = await GET(req("Bearer s3cret"));
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({ ok: true });
+    await expect(res.json()).resolves.toEqual({ ok: true, leagues });
     expect(syncMock).toHaveBeenCalledTimes(1);
     expect(syncMock).toHaveBeenCalledWith({ force: true });
+  });
+
+  it("liga que falha aparece na resposta: 200 com ok:false", async () => {
+    const leagues = [
+      { league: "la_liga", status: "synced", fixtures: 380 },
+      { league: "copa_libertadores", status: "failed", stage: "fetch", message: "plan" },
+    ] as const;
+    syncMock.mockResolvedValue([...leagues]);
+    const res = await GET(req("Bearer s3cret"));
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ ok: false, leagues });
   });
 
   it("returns 500 and logs when the sync throws", async () => {

@@ -182,7 +182,7 @@ describe("ensureUpcomingFixturesSynced", () => {
     expect(getFixturesBySeason.mock.calls.map(([l]) => l)).toEqual(["la_liga"]);
   });
 
-  it("upserta as fixtures de todas as ligas ativas num upsert só", async () => {
+  it("grava cada liga em separado, uma por vez (achado 28)", async () => {
     const bsa = { id: "bsa-1" } as unknown as NormalizedFixture;
     const ucl = { id: "ucl-1" } as unknown as NormalizedFixture;
     const epl = { id: "epl-1" } as unknown as NormalizedFixture;
@@ -200,8 +200,7 @@ describe("ensureUpcomingFixturesSynced", () => {
 
     await ensureUpcomingFixturesSynced();
 
-    expect(upsertSpy).toHaveBeenCalledTimes(1);
-    expect(upsertSpy).toHaveBeenCalledWith([bsa, ucl, epl, lal]);
+    expect(upsertSpy.mock.calls.map(([f]) => f)).toEqual([[bsa], [ucl], [epl], [lal]]);
   });
 
   it("acerta jogo remarcado antes do upsert, com as mesmas fixtures", async () => {
@@ -219,7 +218,7 @@ describe("ensureUpcomingFixturesSynced", () => {
       order.push("upsert");
     });
 
-    await ensureUpcomingFixturesSynced();
+    await ensureUpcomingFixturesSynced({ leagues: ["brasileirao_a"] });
 
     expect(reconcileSpy).toHaveBeenCalledWith([bsa]);
     expect(order).toEqual(["reconcile", "upsert"]);
@@ -236,21 +235,30 @@ describe("ensureUpcomingFixturesSynced", () => {
       indexOrder.push("upsert");
     });
 
-    await ensureUpcomingFixturesSynced();
+    await ensureUpcomingFixturesSynced({ leagues: ["brasileirao_a", "la_liga"] });
 
-    expect(indexOrder).toEqual(["invalidate", "reconcile", "upsert", "refresh"]);
+    // Um carimbo derrubado e um rebuild por rodada, não por liga.
+    expect(indexOrder).toEqual([
+      "invalidate",
+      "reconcile",
+      "upsert",
+      "reconcile",
+      "upsert",
+      "refresh",
+    ]);
     upsertSpy.mockReset();
   });
 
-  it("upsert que lança deixa o carimbo derrubado, sem rebuild (portão em null)", async () => {
+  it("banco fora deixa o carimbo derrubado, sem rebuild (portão em null)", async () => {
     __setSportsDataProviderForTesting(makeProvider());
-    upsertSpy.mockImplementationOnce(() => {
+    upsertSpy.mockImplementation(() => {
       throw new Error("db down");
     });
 
     await expect(ensureUpcomingFixturesSynced()).rejects.toThrow("db down");
     expect(invalidateSpy).toHaveBeenCalledTimes(1);
     expect(refreshSpy).not.toHaveBeenCalled();
+    upsertSpy.mockReset();
   });
 
   it("falha no acerto de remarcados não segura o upsert", async () => {
@@ -261,7 +269,7 @@ describe("ensureUpcomingFixturesSynced", () => {
 
     await ensureUpcomingFixturesSynced();
 
-    expect(upsertSpy).toHaveBeenCalledTimes(1);
+    expect(upsertSpy).toHaveBeenCalledTimes(ACTIVE_LEAGUES.length);
     expect(errorSpy).toHaveBeenCalledWith(
       expect.stringContaining("reschedule_reconcile_failed"),
     );
@@ -277,7 +285,7 @@ describe("ensureUpcomingFixturesSynced", () => {
     await ensureUpcomingFixturesSynced();
 
     expect(getFixturesBySeason).toHaveBeenCalledTimes(ACTIVE_LEAGUES.length);
-    expect(upsertSpy).toHaveBeenCalledTimes(1);
+    expect(upsertSpy).toHaveBeenCalledTimes(ACTIVE_LEAGUES.length);
   });
 
   it("o lock evita um segundo sync concorrente (stampede)", async () => {
@@ -289,7 +297,7 @@ describe("ensureUpcomingFixturesSynced", () => {
     await ensureUpcomingFixturesSynced();
 
     expect(getFixturesBySeason).toHaveBeenCalledTimes(ACTIVE_LEAGUES.length);
-    expect(upsertSpy).toHaveBeenCalledTimes(1);
+    expect(upsertSpy).toHaveBeenCalledTimes(ACTIVE_LEAGUES.length);
   });
 
   it("force:true roda MESMO com o lock já segurado (cron)", async () => {
@@ -299,40 +307,120 @@ describe("ensureUpcomingFixturesSynced", () => {
     await ensureUpcomingFixturesSynced(); // segura o lock
     await ensureUpcomingFixturesSynced({ force: true }); // bypassa e roda
 
-    // Duas rodadas completas: 2 chamadas por liga, 2 upserts.
+    // Duas rodadas completas: 2 chamadas e 2 upserts por liga.
     expect(getFixturesBySeason).toHaveBeenCalledTimes(
       ACTIVE_LEAGUES.length * 2,
     );
-    expect(upsertSpy).toHaveBeenCalledTimes(2);
+    expect(upsertSpy).toHaveBeenCalledTimes(ACTIVE_LEAGUES.length * 2);
     expect(acquireMock).toHaveBeenLastCalledWith(
       expect.objectContaining({ force: true }),
     );
   });
 
-  it("uma falha de provider é isolada por allSettled e NÃO libera o lock", async () => {
-    // Com >1 liga ativa, o allSettled isolaria a liga que falha e ainda
-    // upsertaria as demais. Com uma única liga ativa, garantimos pelo menos
-    // que a falha não derruba o sync: ainda há um upsert (com [] de fixtures)
-    // e o lock NÃO é liberado (allSettled não relança).
+  it("liga que falha não segura as outras, aparece no resultado e mantém o lock", async () => {
+    const bsa = { id: "bsa-1" } as unknown as NormalizedFixture;
+    const getFixturesBySeason = vi.fn(async (league: string) => {
+      if (league !== "brasileirao_a") throw new Error("provider boom");
+      return [bsa];
+    });
+    __setSportsDataProviderForTesting(makeProvider({ getFixturesBySeason }));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const results = await ensureUpcomingFixturesSynced({
+      leagues: ["copa_libertadores", "brasileirao_a"],
+    });
+
+    expect(results).toEqual([
+      {
+        league: "copa_libertadores",
+        status: "failed",
+        stage: "fetch",
+        message: "provider boom",
+      },
+      { league: "brasileirao_a", status: "synced", fixtures: 1 },
+    ]);
+    expect(upsertSpy.mock.calls).toEqual([[[bsa]]]);
+    expect(refreshSpy).toHaveBeenCalledTimes(1);
+    expect(releaseMock).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
+  it("todas as ligas falham: lança e encurta o lock, em vez de dizer que deu certo (achado 5)", async () => {
     const getFixturesBySeason = vi
       .fn()
       .mockRejectedValue(new Error("provider boom"));
     __setSportsDataProviderForTesting(makeProvider({ getFixturesBySeason }));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    await ensureUpcomingFixturesSynced();
+    await expect(ensureUpcomingFixturesSynced()).rejects.toThrow("provider boom");
 
-    expect(upsertSpy).toHaveBeenCalledTimes(1);
-    expect(upsertSpy).toHaveBeenCalledWith([]);
-    // Lock permanece (allSettled engole o erro): release nunca foi chamado.
+    expect(upsertSpy).not.toHaveBeenCalled();
+    expect(invalidateSpy).not.toHaveBeenCalled();
+    // Nem 7 h travado nem um sync inteiro por visita enquanto os provedores estão fora.
     expect(releaseMock).not.toHaveBeenCalled();
+    expect(acquireMock).toHaveBeenLastCalledWith({ force: true, ttlMs: 10 * 60_000 });
+    errorSpy.mockRestore();
   });
 
-  it("libera o lock e relança quando o upsert (não o provider) lança", async () => {
-    const getFixturesBySeason = vi.fn().mockResolvedValue([]);
+  it("liga pronta já está gravada enquanto outra ainda não respondeu (achado 28)", async () => {
+    const bsa = { id: "bsa-1" } as unknown as NormalizedFixture;
+    let releaseSlow: (f: NormalizedFixture[]) => void = () => {};
+    const getFixturesBySeason = vi.fn((league: string) =>
+      league === "brasileirao_a"
+        ? Promise.resolve([bsa])
+        : new Promise<NormalizedFixture[]>((resolve) => {
+            releaseSlow = resolve;
+          }),
+    );
     __setSportsDataProviderForTesting(makeProvider({ getFixturesBySeason }));
-    upsertSpy.mockImplementationOnce(() => {
-      throw new Error("db down");
+
+    const run = ensureUpcomingFixturesSynced({
+      leagues: ["la_liga", "brasileirao_a"],
     });
+    // A função poderia ser cortada aqui: o Brasileirão não se perde.
+    await vi.waitFor(() => expect(upsertSpy).toHaveBeenCalledWith([bsa]));
+    expect(refreshSpy).not.toHaveBeenCalled();
+
+    releaseSlow([]);
+    await run;
+    expect(refreshSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("erro do Drizzle: guarda o motivo do banco, não o SQL com os parâmetros", async () => {
+    __setSportsDataProviderForTesting(makeProvider());
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    upsertSpy.mockImplementationOnce(() => {
+      throw new Error(`Failed query: insert\nparams: ${"x".repeat(100_000)}`, {
+        cause: Object.assign(new Error("connection refused"), { code: "08006" }),
+      });
+    });
+
+    const results = await ensureUpcomingFixturesSynced({
+      leagues: ["la_liga", "brasileirao_a"],
+    });
+
+    expect(results?.[0]).toMatchObject({ stage: "write", message: "connection refused" });
+    errorSpy.mockRestore();
+  });
+
+  it("falha de gravação de uma liga não perde as outras", async () => {
+    __setSportsDataProviderForTesting(makeProvider());
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    upsertSpy.mockImplementationOnce(() => {
+      throw new Error("db hiccup");
+    });
+
+    const results = await ensureUpcomingFixturesSynced({
+      leagues: ["la_liga", "brasileirao_a"],
+    });
+
+    expect(results?.map((r) => r.status)).toEqual(["failed", "synced"]);
+    expect(upsertSpy).toHaveBeenCalledTimes(2);
+    errorSpy.mockRestore();
+  });
+
+  it("libera o lock e relança quando a leitura das ligas ativas falha", async () => {
+    getActiveLeaguesMock.mockRejectedValue(new Error("db down"));
 
     await expect(ensureUpcomingFixturesSynced()).rejects.toThrow("db down");
     expect(releaseMock).toHaveBeenCalledTimes(1);
