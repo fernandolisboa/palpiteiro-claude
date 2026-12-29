@@ -38,8 +38,8 @@ export type CaptureClosingLinesSummary = {
 /**
  * Captura a closing line dos jogos com KO em ≤90min que têm predição non-pass.
  *
- * Até 2 buscas por jogo e mercado: uma antes da janela de fechamento e uma dentro dela
- * (`closingCaptureFreshnessMs`).
+ * Até 2 buscas por jogo e mercado quando a captura grava: uma cedo e uma no último run
+ * antes do apito (`closingCaptureFreshnessMs`).
  *
  * SEQUENCIAL de propósito: o gate de frescor do `ensureOddsSnapshotsFresh`
  * faz o 1º jogo stale de uma liga buscar a liga INTEIRA (featured) e gravar snapshots

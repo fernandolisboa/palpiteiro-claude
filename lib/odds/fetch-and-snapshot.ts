@@ -34,7 +34,7 @@ export type EnsureOddsOptions = {
 const LEAGUE_BATCH_WINDOW_HOURS = 7 * 24;
 
 /**
- * Garante snapshots frescas (< 30min) pros mercados pedidos do `match`.
+ * Garante snapshots frescas (`freshnessMs`) pros mercados pedidos do `match`.
  *
  * Estratégia de quota (inalterada): The Odds API free tier = 500 req/mês. 1 call =
  * liga inteira; persistimos snapshots pra TODOS os matches conhecidos da janela.

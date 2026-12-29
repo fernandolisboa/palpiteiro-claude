@@ -10,7 +10,15 @@ import { PGlite } from "@electric-sql/pglite";
 import { eq } from "drizzle-orm";
 import { drizzle, type PgliteDatabase } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import * as schema from "@/db/schema";
 import type { OddsApiEventOdds } from "@/lib/providers/odds-api-schemas";
@@ -27,7 +35,7 @@ vi.mock("@/lib/db", () => ({
         const v = (realDb as any)[prop];
         return typeof v === "function" ? v.bind(realDb) : v;
       },
-    },
+    }
   ),
 }));
 
@@ -64,6 +72,7 @@ const ids = {} as {
   over: string;
 };
 let seq = 0;
+let events: OddsApiEventOdds[] = [];
 
 beforeAll(async () => {
   client = new PGlite();
@@ -76,7 +85,10 @@ beforeAll(async () => {
     .where(eq(schema.markets.key, "over_under"));
   ids.marketId = ou.id;
   const selections = await realDb
-    .select({ id: schema.marketSelections.id, key: schema.marketSelections.key })
+    .select({
+      id: schema.marketSelections.id,
+      key: schema.marketSelections.key,
+    })
     .from(schema.marketSelections)
     .where(eq(schema.marketSelections.marketId, ou.id));
   ids.over = selections.find((s) => s.key === "over")!.id;
@@ -93,20 +105,53 @@ afterAll(async () => {
 
 beforeEach(async () => {
   getOddsForSport.mockReset();
+  events = [];
   await realDb.delete(schema.selectionOddsSnapshots);
   await realDb.delete(schema.predictions);
   await realDb.delete(schema.aiCalls);
   await realDb.delete(schema.matches);
 });
 
-async function analyzedMatch(kickoffAt: Date) {
+function totalsEvent(
+  home: string,
+  away: string,
+  kickoffAt: Date
+): OddsApiEventOdds {
+  const at = kickoffAt.toISOString();
+  return {
+    id: `evt-${home}`,
+    sport_key: "soccer_brazil_campeonato",
+    commence_time: at,
+    home_team: home,
+    away_team: away,
+    bookmakers: [
+      {
+        key: "pinnacle",
+        title: "Pinnacle",
+        last_update: at,
+        markets: [
+          {
+            key: "totals",
+            last_update: at,
+            outcomes: [
+              { name: "Over", price: 1.9, point: 2.5 },
+              { name: "Under", price: 1.95, point: 2.5 },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+async function analyzedMatch(kickoffAt: Date, home = HOME, away = AWAY) {
   const [match] = await realDb
     .insert(schema.matches)
     .values({
       externalId: `ext-closing-${seq++}`,
       league: "brasileirao_a",
-      homeTeam: HOME,
-      awayTeam: AWAY,
+      homeTeam: home,
+      awayTeam: away,
       kickoffAt,
     })
     .returning();
@@ -138,32 +183,8 @@ async function analyzedMatch(kickoffAt: Date) {
     modelVersion: "m",
     promptVersion: "over_under_v1",
   });
-  getOddsForSport.mockResolvedValue([
-    {
-      id: "evt-1",
-      sport_key: "soccer_brazil_campeonato",
-      commence_time: kickoffAt.toISOString(),
-      home_team: HOME,
-      away_team: AWAY,
-      bookmakers: [
-        {
-          key: "pinnacle",
-          title: "Pinnacle",
-          last_update: kickoffAt.toISOString(),
-          markets: [
-            {
-              key: "totals",
-              last_update: kickoffAt.toISOString(),
-              outcomes: [
-                { name: "Over", price: 1.9, point: 2.5 },
-                { name: "Under", price: 1.95, point: 2.5 },
-              ],
-            },
-          ],
-        },
-      ],
-    },
-  ]);
+  events.push(totalsEvent(home, away, kickoffAt));
+  getOddsForSport.mockResolvedValue([...events]);
   return match;
 }
 
@@ -183,7 +204,11 @@ async function closingOf(matchId: string) {
 // Runs de :00 e :30 nas 2 h até o apito, cada um com o atraso (s) da vez.
 async function runCronUntil(kickoffAt: Date, delaysSec: readonly number[]) {
   let i = 0;
-  for (let t = HOUR.getTime() - 2 * 60 * MIN; t < kickoffAt.getTime(); t += 30 * MIN) {
+  for (
+    let t = HOUR.getTime() - 2 * 60 * MIN;
+    t < kickoffAt.getTime();
+    t += 30 * MIN
+  ) {
     const now = new Date(t + delaysSec[i++ % delaysSec.length] * 1000);
     await captureClosingLines({ now });
   }
@@ -191,7 +216,11 @@ async function runCronUntil(kickoffAt: Date, delaysSec: readonly number[]) {
 
 // O pior caso é um run atrasado seguido de um pontual: a captura do primeiro ainda não
 // fez 30 min quando o segundo roda. As duas ordens cobrem os dois encaixes.
-const DELAYS = { "pontual, atrasado": [2, 50], "atrasado, pontual": [50, 2], constante: [10] };
+const DELAYS = {
+  "pontual, atrasado": [2, 50],
+  "atrasado, pontual": [50, 2],
+  constante: [10],
+};
 
 describe("captureClosingLines — todo jogo analisado tem captura na janela de fechamento", () => {
   for (const [name, delays] of Object.entries(DELAYS)) {
@@ -203,10 +232,15 @@ describe("captureClosingLines — todo jogo analisado tem captura na janela de f
 
         await runCronUntil(kickoffAt, delays);
 
-        expect(await closingOf(match.id)).toBeDefined();
-        // Uma captura antes (reconferência com a escalação) e uma de fechamento.
+        const closing = await closingOf(match.id);
+        expect(closing).toBeDefined();
+        // A de fechamento é a do último run, não uma mais velha da mesma janela.
+        expect(
+          kickoffAt.getTime() - closing!.capturedAt.getTime()
+        ).toBeLessThanOrEqual((minute % 30 || 30) * MIN);
+        // Uma captura cedo (reconferência com a escalação) e uma de fechamento.
         expect(getOddsForSport.mock.calls.length).toBeLessThanOrEqual(2);
-      },
+      }
     );
   }
 
@@ -216,7 +250,9 @@ describe("captureClosingLines — todo jogo analisado tem captura na janela de f
       now: new Date(HOUR.getTime() - 45 * MIN),
     });
 
-    await captureClosingLines({ now: new Date(HOUR.getTime() - 30 * MIN + 5_000) });
+    await captureClosingLines({
+      now: new Date(HOUR.getTime() - 30 * MIN + 5_000),
+    });
 
     expect(await closingOf(match.id)).toBeDefined();
   });
@@ -231,5 +267,28 @@ describe("captureClosingLines — todo jogo analisado tem captura na janela de f
 
     expect(getOddsForSport).toHaveBeenCalledTimes(1);
     expect(await closingOf(match.id)).toBeDefined();
+  });
+
+  it("jogos da mesma liga no mesmo horário dividem as buscas", async () => {
+    const a = await analyzedMatch(HOUR);
+    const b = await analyzedMatch(HOUR, "Santos FC", "Grêmio");
+
+    await runCronUntil(HOUR, [2, 50]);
+
+    expect(await closingOf(a.id)).toBeDefined();
+    expect(await closingOf(b.id)).toBeDefined();
+    expect(getOddsForSport).toHaveBeenCalledTimes(2);
+  });
+
+  it("horários escalonados na mesma liga: cada um tem o próprio fechamento", async () => {
+    const later = new Date(HOUR.getTime() + 30 * MIN);
+    const a = await analyzedMatch(HOUR);
+    const b = await analyzedMatch(later, "Santos FC", "Grêmio");
+
+    await runCronUntil(later, [2, 50]);
+
+    expect(await closingOf(a.id)).toBeDefined();
+    expect(await closingOf(b.id)).toBeDefined();
+    expect(getOddsForSport.mock.calls.length).toBeLessThanOrEqual(3);
   });
 });
