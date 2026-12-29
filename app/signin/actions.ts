@@ -1,41 +1,83 @@
 "use server";
 
+import { AuthError } from "next-auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { signIn } from "@/auth";
+import { linkSentHref, safeCallbackPath } from "@/lib/auth/callback-path";
 import {
   isMagicLinkSendAllowed,
   normalizeMagicLinkEmail,
 } from "@/lib/auth/magic-link-guard";
 
+import { signInErrorMessage } from "./error-message";
+
 // Server actions extraídas do Server Component do /signin (#282): viraram um
 // módulo "use server" próprio pra serem importáveis pelo wrapper CLIENT que
 // detém o checkbox obrigatório 18+ — o checkbox destrava (disabled) os botões,
-// mas a ação em si segue server-side. Comportamento PRESERVADO verbatim do
-// estado anterior: normalização de e-mail, rate-limit do magic link, mapeamento
-// de erros via redirect e o `redirectTo`.
+// mas a ação em si segue server-side.
 
-export async function sendMagicLink(formData: FormData) {
-  const email = normalizeMagicLinkEmail(formData.get("email"));
-  if (!email) redirect("/signin?error=MissingEmail");
-  // Cost-safety (ADR 0023 §3, #257): com o cadastro aberto, rate-limita o envio
-  // ANTES do Resend — cada link é um e-mail pago e 4xx do Resend não é free de
-  // quota. Estourou → redirect, NUNCA chega a signIn("resend") → nenhum e-mail.
-  // Os tetos (IP/64, e-mail, global) moram em `isMagicLinkSendAllowed`, que também
-  // guarda o POST cru do Auth.js (app/api/auth/[...nextauth]/route.ts).
-  if (!(await isMagicLinkSendAllowed(email, await headers()))) {
-    redirect("/signin?error=RateLimited");
+// Em erro elas DEVOLVEM a mensagem em vez de redirecionar pro /signin?error=… (#689): o
+// redirect remontava o form e apagava o e-mail digitado e o checkbox. O `?error=` segue
+// existindo só pro que volta de fora (link vencido, Google cancelado).
+
+/** Mensagem de erro já em português, ou null antes da primeira tentativa. */
+export type SignInState = string | null;
+
+/**
+ * Inicia o login. Chamado em processo, o `signIn` do Auth.js LANÇA os erros dele (ex.:
+ * `AccessDenied` pra e-mail bloqueado) em vez de redirecionar; solta, a exceção derruba a
+ * tela inteira (#689). Já uma falha comum (Resend fora do ar) volta como URL com
+ * `?error=Configuration`.
+ */
+async function startSignIn(
+  provider: "resend" | "google",
+  options: { redirectTo: string; email?: string },
+): Promise<{ url: string } | { error: string }> {
+  try {
+    const url: string = await signIn(provider, { ...options, redirect: false });
+    const error = new URL(url).searchParams.get("error");
+    return error ? { error } : { url };
+  } catch (error) {
+    if (error instanceof AuthError) return { error: error.type };
+    throw error;
   }
-  // signIn redireciona internamente: sucesso → verifyRequest; e-mail bloqueado
-  // → AccessDenied (o callback signIn roda ANTES do envio, então nenhum
-  // e-mail/token é gerado). Não capturar — é um redirect do Next.
-  await signIn("resend", { email, redirectTo: "/jogos" });
 }
 
-export async function signInWithGoogle() {
-  // OAuth Google (método primário — ADR 0023). signIn redireciona pro consent do
-  // Google; na volta o callback signIn aplica o mesmo gate da whitelist (e-mail
-  // não autorizado → AccessDenied), idêntico ao magic link. Não capturar.
-  await signIn("google", { redirectTo: "/jogos" });
+export async function sendMagicLink(
+  _prev: SignInState,
+  formData: FormData,
+): Promise<SignInState> {
+  const callbackPath = safeCallbackPath(formData.get("callbackUrl"));
+  const email = normalizeMagicLinkEmail(formData.get("email"));
+  if (!email) return signInErrorMessage("InvalidEmail");
+  // Cost-safety (ADR 0023 §3, #257): com o cadastro aberto, rate-limita o envio
+  // ANTES do Resend — cada link é um e-mail pago e 4xx do Resend não é free de
+  // quota. Estourou → NUNCA chega a signIn("resend") → nenhum e-mail.
+  // Os tetos (IP/64, caixa de entrada, global) moram em `isMagicLinkSendAllowed`.
+  if (!(await isMagicLinkSendAllowed(email, await headers()))) {
+    return signInErrorMessage("RateLimited");
+  }
+  // E-mail bloqueado → AccessDenied: o callback signIn roda ANTES do envio, então
+  // nenhum e-mail/token é gerado.
+  const result = await startSignIn("resend", {
+    email,
+    redirectTo: callbackPath,
+  });
+  if ("error" in result) return signInErrorMessage(result.error);
+  redirect(linkSentHref(callbackPath));
+}
+
+export async function signInWithGoogle(
+  _prev: SignInState,
+  formData: FormData,
+): Promise<SignInState> {
+  // OAuth Google (método primário — ADR 0023): redireciona pro consent do Google; na
+  // volta o callback signIn aplica o mesmo gate do magic link.
+  const result = await startSignIn("google", {
+    redirectTo: safeCallbackPath(formData.get("callbackUrl")),
+  });
+  if ("error" in result) return signInErrorMessage(result.error);
+  redirect(result.url);
 }

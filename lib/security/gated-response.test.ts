@@ -18,14 +18,14 @@ function req(url: string, authed: boolean): NextAuthRequest {
 }
 
 describe("gatedResponse", () => {
-  it("sem sessão → 307 pro /signin com callbackUrl (mesmo comportamento do Auth.js)", () => {
-    const res = gatedResponse(req("https://palpiteiro.live/jogos?x=1", false));
+  it("sem sessão → 307 pro /signin com o caminho pedido no callbackUrl", () => {
+    const res = gatedResponse(req("https://palpiteiro.live/jogos?error=x&q=1", false));
     expect(res.status).toBe(307);
     const loc = new URL(res.headers.get("location") ?? "");
     expect(loc.pathname).toBe("/signin");
-    expect(loc.searchParams.get("callbackUrl")).toBe(
-      "https://palpiteiro.live/jogos?x=1"
-    );
+    expect(loc.searchParams.get("callbackUrl")).toBe("/jogos?error=x&q=1");
+    // A query da página pedida não vaza solta pro /signin (#689): viraria erro de login.
+    expect([...loc.searchParams.keys()]).toEqual(["callbackUrl"]);
     expect(res.headers.get(CSP_HEADER)).toBeNull();
   });
 

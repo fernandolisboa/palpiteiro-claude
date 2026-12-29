@@ -16,6 +16,7 @@ import { isSignInAllowedForAccount } from "@/lib/auth/whitelist-db";
 import { revalidateToken } from "@/lib/auth/jwt-revalidate";
 import { db } from "@/lib/db";
 import { getUserAccessState, markTermsAccepted } from "@/lib/db/queries/users";
+import { sendMagicLinkEmail } from "@/lib/notifications/magic-link-email";
 
 /**
  * Config completa (Node runtime) — estende o `authConfig` edge-safe com o
@@ -49,8 +50,18 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
     // allowDangerousEmailAccountLinking: o e-mail do Google vem verificado, então
     // linkar ao mesmo `users` de um login por magic link é seguro (ADR 0023).
     Google({ allowDangerousEmailAccountLinking: true }),
-    // apiKey é auto-detectada de AUTH_RESEND_KEY pelo Auth.js.
-    Resend({ from: process.env.RESEND_FROM_EMAIL }),
+    // apiKey é auto-detectada de AUTH_RESEND_KEY pelo Auth.js. O envio é nosso pra o
+    // e-mail sair em português (#689); o padrão do provider é em inglês.
+    Resend({
+      from: process.env.RESEND_FROM_EMAIL,
+      sendVerificationRequest: ({ identifier, url, provider }) =>
+        sendMagicLinkEmail({
+          to: identifier,
+          url,
+          from: provider.from,
+          apiKey: provider.apiKey,
+        }),
+    }),
     // Passkey (WebAuthn), método OPCIONAL adicional. `id: "passkey"` sobrescreve
     // o default "webauthn" do provider — o `signIn` cliente (next-auth/webauthn)
     // valida `providers[id].type === "webauthn"`, então o id customizado é só a
