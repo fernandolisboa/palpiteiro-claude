@@ -1,6 +1,7 @@
 import type { JudgmentFactor, JudgmentQuestionId, TeamSide } from "@/lib/ai/judgments/types";
 import { namesBookmaker } from "@/lib/ai/language-guards";
 import { containsNewsValueLanguage } from "@/lib/ai/palpites/value-language-guard";
+import { inTeam, ofTeam, theTeam } from "@/lib/text/team-article";
 
 // Frases das notícias do jogo montadas SÓ pelo código (#672, PLAN-672 §8): o fator que a
 // notícia moveu, em PT-BR, sem número, sem nome de jogador e sem a frase da matéria.
@@ -10,10 +11,10 @@ import { containsNewsValueLanguage } from "@/lib/ai/palpites/value-language-guar
 type Teams = { home: string; away: string };
 
 const FACTOR_PHRASE: Record<JudgmentFactor, (team: string) => string> = {
-  attack_weakened: (team) => `Desfalque no ataque do ${team}`,
-  defense_weakened: (team) => `Desfalque na defesa do ${team}`,
-  rotation_risk: (team) => `Time poupado ou rodízio no ${team}`,
-  high_stakes: (team) => `Jogo de peso para o ${team}`,
+  attack_weakened: (team) => `Desfalque no ataque ${ofTeam(team)}`,
+  defense_weakened: (team) => `Desfalque na defesa ${ofTeam(team)}`,
+  rotation_risk: (team) => `Time poupado ou rodízio ${inTeam(team)}`,
+  high_stakes: (team) => `Jogo de peso para ${theTeam(team)}`,
 };
 
 export function splitQuestionId(id: JudgmentQuestionId): {

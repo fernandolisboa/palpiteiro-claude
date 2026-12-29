@@ -14,6 +14,7 @@
 // "zebra": a palavra aparece em veredito coerente ("Sem zebra: Palmeiras vence").
 
 import type { MatchOutcome } from "@/lib/quant/scoreline-model";
+import { ofTeam } from "@/lib/text/team-article";
 
 export type CoherenceTeams = {
   // Nomes de exibição (os do template).
@@ -156,5 +157,5 @@ export function templateNarrative(pick: PickForText, teams: CoherenceTeams): str
     return `O empate é o resultado mais provável deste jogo, e o placar que mais aparece é ${score}.`;
   }
   const team = pick.outcome === "home" ? teams.home : teams.away;
-  return `A vitória do ${team} é o resultado mais provável deste jogo, e o placar que mais aparece é ${score}.`;
+  return `A vitória ${ofTeam(team)} é o resultado mais provável deste jogo, e o placar que mais aparece é ${score}.`;
 }

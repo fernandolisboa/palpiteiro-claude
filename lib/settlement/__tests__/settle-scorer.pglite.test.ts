@@ -309,6 +309,38 @@ describe("settle scorer — real Postgres (pglite)", () => {
     expect(await outcomeFor(predId)).toBeUndefined(); // pendente, não LOST fabricado
   });
 
+  it("PENDING quando o feed só tem gol sem o nome de quem marcou", async () => {
+    const matchId = await seedMatch("ext-scorer-unnamed");
+    const aiCallId = await seedAiCall(matchId);
+    const predId = await seedScorerPrediction({
+      matchId,
+      aiCallId,
+      recommendation: "scorer_pedro",
+      selectionId: ids.selPedro,
+    });
+    installProvider({
+      events: () => ({
+        fixtureStatus: "finished",
+        eventsAvailable: true,
+        goals: [
+          {
+            playerId: null,
+            playerName: null,
+            teamSide: "home",
+            minute: 10,
+            isPenalty: false,
+            isOwnGoal: false,
+            isRegulation: true,
+          },
+        ],
+        assists: [],
+      }),
+    });
+    const s = await settlePendingPredictions(NOW);
+    expect(s.settled).toBe(0);
+    expect(await outcomeFor(predId)).toBeUndefined();
+  });
+
   it("own goals e gols de prorrogação NÃO creditam o autor (LOST se foi só isso)", async () => {
     const matchId = await seedMatch("ext-scorer-og-et");
     const aiCallId = await seedAiCall(matchId);

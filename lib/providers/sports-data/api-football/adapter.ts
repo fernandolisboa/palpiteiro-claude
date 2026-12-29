@@ -830,8 +830,7 @@ function toNormalizedFixtureEvents(
     const detail = ev.detail ?? "";
     // "Missed Penalty" NÃO é gol — dropa (api-football usa type=Goal pra ele).
     if (detail === "Missed Penalty") continue;
-    const playerName = ev.player?.name ?? null;
-    if (!playerName) continue; // sem identidade → não settla
+    const playerName = ev.player?.name || null;
     const isOwnGoal = detail === "Own Goal";
     const isPenalty = detail === "Penalty";
     // Cobrança de disputa vem com elapsed 91+ (visto ao vivo, #600), mas a marca
@@ -839,10 +838,16 @@ function toNormalizedFixtureEvents(
     const isRegulation =
       isRegulationMinute(ev.time.elapsed) &&
       !/penalty shootout/i.test(ev.comments ?? "");
-    const teamSide: "home" | "away" =
-      ev.team?.id != null && homeTeamId != null && ev.team.id === homeTeamId
-        ? "home"
-        : "away";
+    // Time ausente ou desconhecido fica null: chutar um lado erraria "quem marca primeiro".
+    const teamId = ev.team?.id ?? null;
+    const teamSide =
+      teamId === null
+        ? null
+        : teamId === homeTeamId
+          ? "home"
+          : teamId === f.teams.away.id
+            ? "away"
+            : null;
     goals.push({
       playerId: ev.player?.id ?? null,
       playerName,

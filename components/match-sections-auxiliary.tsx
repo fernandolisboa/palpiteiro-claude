@@ -2,51 +2,18 @@ import { DataEmptyLine } from "@/components/data-empty-line";
 import { MatchCollapsible } from "@/components/match-collapsible";
 import { Separator } from "@/components/ui/separator";
 import { getSportsDataProvider } from "@/lib/providers/sports-data";
-import {
-  SportsDataUnsupportedError,
-  type FixtureRef,
-  type NormalizedInjury,
-  type NormalizedLineup,
+import type {
+  FixtureRef,
+  NormalizedInjury,
+  NormalizedLineup,
 } from "@/lib/providers/sports-data/types";
+import { plural } from "@/lib/text/plural";
+import { loadSection } from "@/lib/view/section-load";
 import { toInjuriesView, toLineupView } from "@/lib/view/sections";
 
 type Props = {
   fixtureRef: FixtureRef;
 };
-
-type InjuriesResult = {
-  data: { home: NormalizedInjury[]; away: NormalizedInjury[] };
-  available: boolean;
-};
-
-async function fetchInjuries(
-  fixtureRef: FixtureRef,
-): Promise<InjuriesResult> {
-  const provider = getSportsDataProvider();
-  try {
-    const data = await provider.getInjuriesByFixture(fixtureRef);
-    return { data, available: true };
-  } catch (err) {
-    if (err instanceof SportsDataUnsupportedError) {
-      return { data: { home: [], away: [] }, available: false };
-    }
-    logAuxError("injuries", err);
-    return { data: { home: [], away: [] }, available: false };
-  }
-}
-
-async function fetchLineups(
-  fixtureRef: FixtureRef,
-): Promise<NormalizedLineup | undefined> {
-  const provider = getSportsDataProvider();
-  try {
-    return await provider.getLineups(fixtureRef);
-  } catch (err) {
-    if (err instanceof SportsDataUnsupportedError) return undefined;
-    logAuxError("lineups", err);
-    return undefined;
-  }
-}
 
 function logAuxError(kind: string, err: unknown) {
   console.error(
@@ -60,17 +27,26 @@ function logAuxError(kind: string, err: unknown) {
 }
 
 export async function MatchAuxiliarySections({ fixtureRef }: Props) {
+  const provider = getSportsDataProvider();
   const [injuriesResult, lineup] = await Promise.all([
-    fetchInjuries(fixtureRef),
-    fetchLineups(fixtureRef),
+    loadSection<{ home: NormalizedInjury[]; away: NormalizedInjury[] }>(
+      () => provider.getInjuriesByFixture(fixtureRef),
+      { home: [], away: [] },
+      (err) => logAuxError("injuries", err),
+    ),
+    loadSection<NormalizedLineup | undefined>(
+      () => provider.getLineups(fixtureRef),
+      undefined,
+      (err) => logAuxError("lineups", err),
+    ),
   ]);
 
   const injuriesView = toInjuriesView({
-    available: injuriesResult.available,
+    available: injuriesResult.reason === null,
     home: injuriesResult.data.home,
     away: injuriesResult.data.away,
   });
-  const lineupView = toLineupView(lineup, {
+  const lineupView = toLineupView(lineup.data, {
     homeTeam: fixtureRef.homeTeam,
     awayTeam: fixtureRef.awayTeam,
   });
@@ -82,13 +58,13 @@ export async function MatchAuxiliarySections({ fixtureRef }: Props) {
     <>
       <div className="pt-3">
         {injuriesView.available && injuriesCount > 0 ? (
-          <MatchCollapsible title="Lesões e suspensões" meta={`${injuriesCount} baixas`}>
+          <MatchCollapsible title="Lesões e suspensões" meta={plural(injuriesCount, "baixa")}>
             <InjuriesBody view={injuriesView} />
           </MatchCollapsible>
         ) : (
           <DataEmptyLine
             title="Lesões e suspensões"
-            reason={injuriesView.available ? "nenhuma baixa reportada" : "dados indisponíveis"}
+            reason={injuriesResult.reason ?? "nenhuma baixa reportada"}
           />
         )}
       </div>
@@ -101,7 +77,10 @@ export async function MatchAuxiliarySections({ fixtureRef }: Props) {
             <LineupBody view={lineupView} />
           </MatchCollapsible>
         ) : (
-          <DataEmptyLine title="Escalações" reason="ainda não divulgadas" />
+          <DataEmptyLine
+            title="Escalações"
+            reason={lineup.reason ?? "ainda não divulgadas"}
+          />
         )}
       </div>
     </>

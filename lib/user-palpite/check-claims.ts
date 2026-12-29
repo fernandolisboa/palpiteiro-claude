@@ -24,6 +24,8 @@ import type {
   ClaimStatus,
   PlayerCheck,
 } from "./types";
+import { inTeam, ofTeam, theTeam, theTeamCap } from "@/lib/text/team-article";
+import { plural } from "@/lib/text/plural";
 
 // Conferência das afirmações do usuário com os NOSSOS dados (#564, ADR 0055 Decisão 2).
 // PURO: os fatos chegam prontos (lib/user-palpite/facts.ts). Cada afirmação sai
@@ -317,12 +319,12 @@ function absenceCheck(
   const hit = matchPlayer(name, absences.data[side]);
   if (hit.kind === "ambiguous") {
     return unverified(
-      `Mais de um nome da nossa lista do ${team} combina com o citado; não deu pra conferir.`,
+      `Mais de um nome da nossa lista ${ofTeam(team)} combina com o citado; não deu pra conferir.`,
     );
   }
   if (hit.kind === "none") {
     return unverified(
-      `Não está na nossa lista de desfalques do ${team}; pode ser informação mais nova que a nossa.`,
+      `Não está na nossa lista de desfalques ${ofTeam(team)}; pode ser informação mais nova que a nossa.`,
     );
   }
   const a = hit.absence;
@@ -347,7 +349,7 @@ function absenceCheck(
   const questionId = ours ?? fromClaim;
   return {
     check: { name, status: "confirmed", questionId },
-    evidence: `Está na nossa lista de desfalques do ${team}: ${describeAbsencePt(a)}.`,
+    evidence: `Está na nossa lista de desfalques ${ofTeam(team)}: ${describeAbsencePt(a)}.`,
     signal: questionId
       ? { questionId, strength: ours ? "confirmed" : "unverified" }
       : null,
@@ -375,7 +377,7 @@ function fullSquadSide(
   if (list.length === 0) {
     return {
       status: "unverifiable",
-      evidence: `A nossa lista não tem desfalques do ${team}; pode estar incompleta.`,
+      evidence: `A nossa lista não tem desfalques ${ofTeam(team)}; pode estar incompleta.`,
       signal: null,
     };
   }
@@ -387,14 +389,14 @@ function fullSquadSide(
   if (out.length > 0) {
     return {
       status: "contradicted",
-      evidence: `A nossa lista tem ${countPt(out.length, SCOPE_NOUN[scope])} no ${team}: ${out.map(describeAbsencePt).join(", ")}.`,
+      evidence: `A nossa lista tem ${countPt(out.length, SCOPE_NOUN[scope])} ${inTeam(team)}: ${out.map(describeAbsencePt).join(", ")}.`,
       signal: null,
     };
   }
   if (scope === "all") {
     return {
       status: "confirmed",
-      evidence: `Na nossa lista o ${team} só tem dúvidas, ninguém fora.`,
+      evidence: `Na nossa lista ${theTeam(team)} só tem dúvidas, ninguém fora.`,
       signal: null,
     };
   }
@@ -406,7 +408,7 @@ function fullSquadSide(
     .map(([st, n]) => countPt(n, STATUS_NOUN[st]));
   return {
     status: "confirmed",
-    evidence: `Nenhum ${SCOPE_NOUN[scope][0]} do ${team} na nossa lista (${rest.join(", ")}).`,
+    evidence: `Nenhum ${SCOPE_NOUN[scope][0]} ${ofTeam(team)} na nossa lista (${rest.join(", ")}).`,
     signal: null,
   };
 }
@@ -440,7 +442,7 @@ function formSide(
   if (!form?.available) {
     return {
       status: "unverifiable",
-      evidence: `Não temos os últimos jogos do ${team}.`,
+      evidence: `Não temos os últimos jogos ${ofTeam(team)}.`,
       signal: null,
     };
   }
@@ -454,14 +456,14 @@ function formSide(
   if (results.length < MIN_FORM_GAMES) {
     return {
       status: "unverifiable",
-      evidence: `Temos só ${results.length} jogo(s) recente(s) do ${team} com placar.`,
+      evidence: `Temos só ${plural(results.length, "jogo recente", "jogos recentes")} ${ofTeam(team)} com placar.`,
       signal: null,
     };
   }
   const w = results.filter((r) => r === "W").length;
   const d = results.filter((r) => r === "D").length;
   const l = results.filter((r) => r === "L").length;
-  const evidence = `Últimos ${results.length} jogos do ${team}: ${w}V ${d}E ${l}D.`;
+  const evidence = `Últimos ${results.length} jogos ${ofTeam(team)}: ${w}V ${d}E ${l}D.`;
   const hits = claim.direction === "bad" ? l : w;
   const status: ClaimStatus =
     hits >= 3 ? "confirmed" : hits <= 1 ? "contradicted" : "unverifiable";
@@ -484,15 +486,15 @@ function rotationSide(
   if (bucket === "short rest (<72h)") {
     return {
       status: "confirmed",
-      evidence: `O ${team} jogou há menos de 72h.`,
+      evidence: `${theTeamCap(team)} jogou há menos de 72h.`,
       signal: { questionId, strength: "confirmed" },
     };
   }
   return {
     status: "unverifiable",
     evidence: prev
-      ? `Pelos nossos dados o ${team} não jogou nas últimas 72h, e o próximo jogo dele não está na nossa base.`
-      : `Não sabemos quando o ${team} jogou pela última vez.`,
+      ? `Pelos nossos dados ${theTeam(team)} não jogou nas últimas 72h, e o próximo jogo do time não está na nossa base.`
+      : `Não sabemos quando ${theTeam(team)} jogou pela última vez.`,
     signal: { questionId, strength: "unverified" },
   };
 }
@@ -545,7 +547,7 @@ function stakesSide(
     table.rows.find((r) => normalizeTeamName(r.team) === norm);
   const label = SITUATION_PT[situation];
   if (!row || !label) {
-    return unverified(`Não achamos o ${team} na tabela.`);
+    return unverified(`Não achamos ${theTeam(team)} na tabela.`);
   }
   const evidence = `Na tabela: ${row.position}º com ${row.points} pontos (${label}).`;
   if (HIGH_STAKES.has(situation)) {

@@ -22,6 +22,7 @@ import {
 import { resolvePoolScore } from "@/lib/pools/winners";
 import type { SupportedLeague } from "@/lib/providers/sports-data/leagues";
 import { displayMatchTeams } from "@/lib/view/team";
+import { ofTeam } from "@/lib/text/team-article";
 
 // Rótulos do bolão entre amigos (#567). Puros e serializáveis.
 
@@ -48,9 +49,9 @@ export function poolBetLabel(kind: string, params: BetLegParams, teams: TeamName
       return `${teams.home} ${p.home} × ${p.away} ${teams.away}`;
     case "match_result":
       return p.selection === "home"
-        ? `Vitória do ${teams.home}`
+        ? `Vitória ${ofTeam(teams.home)}`
         : p.selection === "away"
-          ? `Vitória do ${teams.away}`
+          ? `Vitória ${ofTeam(teams.away)}`
           : "Empate";
     case "double_chance":
       return p.selection === "home_draw"

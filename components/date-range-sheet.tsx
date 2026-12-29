@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays } from "lucide-react";
 
@@ -20,6 +20,7 @@ import {
   clearableChipClassName,
   filterChipClassName,
 } from "@/components/filter-chip";
+import { cn } from "@/lib/utils";
 import type { ListFilters } from "@/lib/view/match-search";
 import { buildRangeHref } from "@/lib/view/range-href";
 import type { LeagueFilter } from "@/lib/view/types";
@@ -48,9 +49,10 @@ function RangeForm({
   from,
   to,
   active,
-  onDone,
-}: Pick<Props, "league" | "filters" | "from" | "to" | "active"> & { onDone: () => void }) {
-  const router = useRouter();
+  onGo,
+}: Pick<Props, "league" | "filters" | "from" | "to" | "active"> & {
+  onGo: (href: string) => void;
+}) {
   const [nextFrom, setNextFrom] = useState(from ?? "");
   const [nextTo, setNextTo] = useState(to ?? "");
   // As duas datas e em ordem; fora disso o parse da página cairia no padrão.
@@ -61,10 +63,7 @@ function RangeForm({
       onSubmit={(e) => {
         e.preventDefault();
         if (!ready) return;
-        onDone();
-        router.push(
-          buildRangeHref({ league, filters }, { preset: "custom", from: nextFrom, to: nextTo }),
-        );
+        onGo(buildRangeHref({ league, filters }, { preset: "custom", from: nextFrom, to: nextTo }));
       }}
     >
       <div className="grid grid-cols-2 gap-3">
@@ -98,10 +97,7 @@ function RangeForm({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => {
-              onDone();
-              router.push(buildRangeHref({ league, filters }, { preset: "upcoming" }));
-            }}
+            onClick={() => onGo(buildRangeHref({ league, filters }, { preset: "upcoming" }))}
           >
             Limpar
           </Button>
@@ -130,13 +126,21 @@ export function DateRangeSheet({
   label,
   surface,
 }: Props) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  // O seletor fecha na hora e o chip mostra que a lista está vindo.
+  const [pending, startTransition] = useTransition();
+  const go = (href: string) => {
+    setOpen(false);
+    startTransition(() => router.push(href));
+  };
   // Nome acessível do popover (role=dialog): o título "Escolher datas".
   const titleId = useId();
   const trigger = (
     <button
       type="button"
       aria-current={active ? "true" : undefined}
+      aria-busy={pending || undefined}
       className={
         active
           ? clearableChipBodyClassName("gap-1.5 tabular-nums")
@@ -151,7 +155,7 @@ export function DateRangeSheet({
   // time); o miolo segue abrindo De/Até.
   const chip = (wrappedTrigger: ReactNode) =>
     active ? (
-      <span className={clearableChipClassName()}>
+      <span className={clearableChipClassName(pending ? "opacity-70" : undefined)}>
         {wrappedTrigger}
         <ChipClearLink
           href={buildRangeHref({ league, filters }, { preset: "upcoming" })}
@@ -159,7 +163,7 @@ export function DateRangeSheet({
         />
       </span>
     ) : (
-      <span className="inline-flex shrink-0">{wrappedTrigger}</span>
+      <span className={cn("inline-flex shrink-0", pending && "opacity-70")}>{wrappedTrigger}</span>
     );
   const form = (
     <RangeForm
@@ -168,7 +172,7 @@ export function DateRangeSheet({
       from={from}
       to={to}
       active={active}
-      onDone={() => setOpen(false)}
+      onGo={go}
     />
   );
 

@@ -101,6 +101,32 @@ describe("palpiteResultDataFrom — derivação de firstToScore", () => {
     expect(r.firstToScore).toBeUndefined();
   });
 
+  it("primeiro gol sem nome do jogador ainda diz qual time marcou", () => {
+    const r = palpiteResultDataFrom(
+      { home: 1, away: 1 },
+      {
+        events: events([
+          goal({ teamSide: "away", minute: 10, playerName: null }),
+          goal({ teamSide: "home", minute: 60 }),
+        ]),
+      },
+    );
+    expect(r.firstToScore).toBe("away");
+  });
+
+  it("primeiro gol sem o time identificado → undefined (fica pendente)", () => {
+    const r = palpiteResultDataFrom(
+      { home: 1, away: 1 },
+      {
+        events: events([
+          goal({ teamSide: null, minute: 10 }),
+          goal({ teamSide: "home", minute: 60 }),
+        ]),
+      },
+    );
+    expect(r.firstToScore).toBeUndefined();
+  });
+
   it("own goal MAIS TARDE (depois de um gol normal) NÃO muda o firstToScore", () => {
     const r = palpiteResultDataFrom(
       { home: 1, away: 1 },

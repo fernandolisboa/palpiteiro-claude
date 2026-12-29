@@ -234,11 +234,15 @@ export function computeDashboardKpis(rows: DashboardRow[]): DashboardKpis {
   const bets = totalPredictions - passes;
 
   const settledRows = rows.filter((r) => r.result !== null);
-  const settled = settledRows.length;
-  const pending = totalPredictions - settled;
+  // Pass também é gravado como liquidado (`void`), mas não é aposta: não conta como
+  // liquidada, em aberto nem anulada. Assim apostas = liquidadas + em aberto.
+  const settled = settledRows.filter((r) => r.recommendation !== "pass").length;
+  const pending = bets - settled;
   const won = settledRows.filter((r) => r.result === "won").length;
   const lost = settledRows.filter((r) => r.result === "lost").length;
-  const voided = settledRows.filter((r) => r.result === "void").length;
+  const voided = settledRows.filter(
+    (r) => r.result === "void" && r.recommendation !== "pass",
+  ).length;
 
   const totalProfitUnits = round2(
     sum(settledRows.map((r) => num(r.profitUnits))),
@@ -452,6 +456,9 @@ export function applyTableFilters(
   filters: DashboardFilters,
 ): DashboardRow[] {
   return applyScopeFilters(rows, filters).filter(
-    (r) => filters.status === "all" || rowStatus(r) === filters.status,
+    // Resultado é da aposta: "Sem aposta" só aparece em "Todas" (na tabela é "—").
+    (r) =>
+      filters.status === "all" ||
+      (r.recommendation !== "pass" && rowStatus(r) === filters.status),
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { PrefetchKind } from "next/dist/client/components/router-reducer/router-reducer-types";
 import {
   startTransition,
@@ -43,6 +43,7 @@ export function IntentLink({
   onMouseEnter,
   onMouseLeave,
   onClick,
+  children,
   ...props
 }: Props) {
   const router = useOptionalRouter();
@@ -104,8 +105,19 @@ export function IntentLink({
           router.prefetch(href, { kind: PrefetchKind.FULL });
         }
       }}
-    />
+    >
+      {children}
+      <NavPendingMark />
+    </Link>
   );
+}
+
+// Marca o link cujo clique ainda espera o servidor. Filtro e paginação trocam só a query,
+// sem o esqueleto do `loading.tsx`: sem a marca o toque parece não ter pegado. O visual é
+// uma regra só, em globals.css (`[data-nav-pending]`).
+function NavPendingMark() {
+  const { pending } = useLinkStatus();
+  return pending ? <span hidden data-nav-pending="" /> : null;
 }
 
 /** Abre na própria aba, como navegação do app (não nova aba nem download). */

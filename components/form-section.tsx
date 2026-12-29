@@ -4,9 +4,11 @@ import type { FormView } from "@/lib/view/types";
 
 type Props = {
   view: FormView;
+  // Motivo quando a busca daquele time não respondeu; null = respondeu.
+  failed?: { home: string | null; away: string | null };
 };
 
-export function FormSection({ view }: Props) {
+export function FormSection({ view, failed }: Props) {
   const hasData =
     view.home.results.length > 0 || view.away.results.length > 0;
   if (!hasData) {
@@ -16,7 +18,10 @@ export function FormSection({ view }: Props) {
   }
   return (
     <div className="flex flex-col gap-3.5">
-      {[view.home, view.away].map((r) => (
+      {[
+        { ...view.home, reason: failed?.home },
+        { ...view.away, reason: failed?.away },
+      ].map((r) => (
         <div key={r.name} className="flex items-center justify-between">
           <span className="text-body-sm text-foreground tracking-tight">
             {r.name}
@@ -24,7 +29,7 @@ export function FormSection({ view }: Props) {
           <div className="flex items-center gap-1.5">
             {r.results.length === 0 ? (
               <span className="text-meta text-muted-foreground">
-                sem histórico
+                {r.reason ?? "sem histórico"}
               </span>
             ) : (
               // Cronológico: mais ANTIGO à esquerda, mais RECENTE à direita (convenção de

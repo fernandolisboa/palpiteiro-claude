@@ -1,5 +1,6 @@
 import { HelpHint } from "@/components/help-hint";
 import { Card } from "@/components/ui/card";
+import { plural } from "@/lib/text/plural";
 import { cn } from "@/lib/utils";
 import type { DashboardKpiView, RateView } from "@/lib/view/dashboard";
 
@@ -69,8 +70,8 @@ const PASS_RATE_HINT = {
 function CountsLine({ counts }: { counts: DashboardKpiView["counts"] }) {
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-meta tabular-nums text-muted-foreground">
-      <span>{counts.total} predições</span>
-      <span>· {counts.bets} apostas</span>
+      <span>{plural(counts.total, "predição", "predições")}</span>
+      <span>· {plural(counts.bets, "aposta")}</span>
       <span>· {counts.passes} sem aposta</span>
       <span>· {counts.pending} em aberto</span>
       <span>· {counts.won}V/{counts.lost}D/{counts.void}A</span>
@@ -141,7 +142,7 @@ export function KpiCards({
             {view.totalProfit}
           </span>
           <span className="font-mono text-meta tabular-nums text-muted-foreground">
-            {counts.settled} liquidada{counts.settled === 1 ? "" : "s"}
+            {plural(counts.settled, "liquidada")}
           </span>
         </Card>
       </div>

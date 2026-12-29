@@ -55,12 +55,15 @@ function mergeFixtureEvents(
   // (feed com menos gols que o placar) ficam como risco residual até o fio ser
   // verificado ao vivo (ADR 0025 manda inspecionar o 1º payload real) — não dá pra
   // distinguir gap de discrepância benigna no fio não-verificado sem over-pending.
-  const regulationGoalCount = events.goals.filter((g) => g.isRegulation).length;
-  if (base.totalGoals > 0 && regulationGoalCount === 0) {
+  // Gol sem o nome do jogador não diz quem marcou: não tira o feed do "incompleto".
+  const namedGoals = events.goals.flatMap((g) =>
+    g.isRegulation && g.playerName !== null ? [{ ...g, playerName: g.playerName }] : [],
+  );
+  if (base.totalGoals > 0 && namedGoals.length === 0) {
     return { ...base, eventsAvailable: false };
   }
-  const scorers: ResultScorer[] = events.goals
-    .filter((g) => g.isRegulation && !g.isOwnGoal)
+  const scorers: ResultScorer[] = namedGoals
+    .filter((g) => !g.isOwnGoal)
     .map((g) => ({ playerId: g.playerId, canonicalName: g.playerName }));
   const assisters: ResultScorer[] = events.assists
     .filter((a) => a.isRegulation)

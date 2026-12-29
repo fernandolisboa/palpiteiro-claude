@@ -15,6 +15,7 @@ import { MAX_EXACT_SCORE_GOALS } from "@/lib/bets/slip-markets";
 import { formatOdd, formatPct } from "@/lib/format-number";
 import { cn } from "@/lib/utils";
 import type { BetGridView, GridGroupView, GridSelectionView } from "@/lib/view/bet-slip";
+import { ofTeam } from "@/lib/text/team-article";
 
 // Tabela de mercados (#556, #576): o único lugar da página com a probabilidade de cada
 // seleção. Por célula, a odd de mercado, a chance (a da sua análise do mercado, senão o
@@ -402,7 +403,7 @@ function ScoreSelect({
 }) {
   return (
     <select
-      aria-label={`gols do ${label}`}
+      aria-label={`gols ${ofTeam(label)}`}
       value={value}
       onChange={(e) => onChange(Number(e.target.value))}
       className="h-8 rounded-md border border-border bg-transparent px-2 font-mono text-body-sm tabular-nums focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"

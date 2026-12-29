@@ -34,6 +34,7 @@ import { isDecided } from "@/lib/quant/in-play";
 import { pScoreline } from "@/lib/quant/scoreline-model";
 import { betLegLabel } from "@/lib/view/free-bet";
 import type { MatchUnavailableReason } from "@/lib/view/match-availability";
+import { ofTeam } from "@/lib/text/team-article";
 
 // Mappers PUROS do cupom (Fase 2, #556): a grade de mercados (server → client) e a
 // avaliação depois de registrar. Tipos serializáveis só (cruzam pra "use client").
@@ -85,7 +86,7 @@ export function slipLegLabel(kind: string, params: BetLegParams, teams: TeamName
   const p = params as Record<string, unknown>;
   switch (kind) {
     case "match_result":
-      return p.selection === "draw" ? "Empate" : `Vitória do ${buttonLabel(kind, params, teams)}`;
+      return p.selection === "draw" ? "Empate" : `Vitória ${ofTeam(buttonLabel(kind, params, teams))}`;
     case "double_chance":
       return `Dupla chance: ${buttonLabel(kind, params, teams)}`;
     case "btts":

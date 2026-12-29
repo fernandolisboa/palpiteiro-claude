@@ -29,6 +29,7 @@ import type {
   PalpiteVerdict,
   UserPalpite,
 } from "@/lib/user-palpite/types";
+import { ofTeam } from "@/lib/text/team-article";
 
 // Mappers PUROS do bloco "Seu palpite" (#564). Seguros no cliente: o componente usa
 // `toReadingRowsView` na leitura grátis pelos botões e a página/action usam os demais
@@ -122,7 +123,7 @@ export type ReadingRowsView = {
 function resultChanceTitle(p: UserPalpite, teams: TeamNames): string {
   const r = resultOf(p);
   if (r === "draw") return "Chance de empate";
-  return `Chance de vitória do ${r === "home" ? teams.home : teams.away}`;
+  return `Chance de vitória ${ofTeam(r === "home" ? teams.home : teams.away)}`;
 }
 
 function rankLabel(rank: number): string {

@@ -126,7 +126,17 @@ describe("MatchTabs — troca", () => {
     expect(new URL(window.location.href).searchParams.get("aba")).toBe("dados");
   });
 
+  // Voltar da página de um time: a página guardada tem a aba da primeira visita, e a
+  // URL do histórico, a aba em que a pessoa estava.
+  it("ao montar, a aba da URL vence a da página guardada", async () => {
+    window.history.replaceState(null, "", "/match/1?aba=dados");
+    await act(async () => root.render(<MatchTabs initialTab="mercados" {...slots} />));
+    expect(panel(container, "match-stats").hidden).toBe(false);
+    expect(panel(container, "mercados").hidden).toBe(true);
+  });
+
   it("evento do tour com aba desconhecida é ignorado", async () => {
+    window.history.replaceState(null, "", "/match/1?aba=seu-palpite");
     await act(async () => root.render(<MatchTabs initialTab="seu-palpite" {...slots} />));
     await act(async () => {
       window.dispatchEvent(new CustomEvent(TOUR_TAB_EVENT, { detail: "lixo" }));

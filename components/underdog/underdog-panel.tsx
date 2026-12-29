@@ -13,6 +13,7 @@ import { openUnderdogView } from "@/app/actions/underdog";
 import { UnderdogFacts } from "@/components/underdog/underdog-facts";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useActionStillNewest } from "@/lib/client/use-action-still-newest";
 import { useFormAction } from "@/lib/client/use-form-action";
 import { cn } from "@/lib/utils";
 import type { UnderdogSlotView } from "@/lib/view/underdog";
@@ -44,12 +45,11 @@ export function UnderdogPanel({
   const panelId = useId();
   const costId = useId();
 
-  const view = result?.ok ? result.view : slot.view;
-  const teaser = result?.ok
-    ? {
-        underdogName: result.view.underdogName,
-        pct: result.view.chances.underdog,
-      }
+  const opened = result?.ok ? result.view : null;
+  const fresh = useActionStillNewest(opened, slot) ? opened : null;
+  const view = fresh ?? slot.view;
+  const teaser = fresh
+    ? { underdogName: fresh.underdogName, pct: fresh.chances.underdog }
     : slot.teaser;
   const paid = view !== null;
 

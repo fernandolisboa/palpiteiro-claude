@@ -27,7 +27,7 @@ export function betLegLabel(
     case "first_half_score":
       return `Placar do 1º tempo: ${params.home} a ${params.away}`;
     case "margin":
-      return `${sideLabel(String(params.side))} vence por ${params.minMargin}+ gol(s)`;
+      return `${sideLabel(String(params.side))} vence por ${params.minMargin}+ ${Number(params.minMargin) === 1 ? "gol" : "gols"}`;
     case "clean_sheet":
       return `${sideLabel(String(params.side))} não sofre gol`;
     case "first_to_score":

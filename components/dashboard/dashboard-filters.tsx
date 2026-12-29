@@ -82,7 +82,7 @@ function PillGroup({
       </span>
       <nav
         aria-label={`Filtrar por ${label}`}
-        className="inline-flex h-8 max-w-full items-center overflow-x-auto rounded-md border border-border bg-surface-2 p-1 [scrollbar-width:none]"
+        className="group/pills inline-flex h-8 max-w-full items-center overflow-x-auto rounded-md border border-border bg-surface-2 p-1 [scrollbar-width:none]"
       >
         {options.map((opt) => {
           const active = opt.value === current;
@@ -93,9 +93,10 @@ function PillGroup({
               aria-current={active ? "page" : undefined}
               className={cn(
                 "h-6 shrink-0 whitespace-nowrap rounded-sm px-2.5 text-meta font-medium leading-6 transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                // O toque já move a seleção, antes de o servidor responder.
                 active
-                  ? "bg-card text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
+                  ? "bg-card text-foreground shadow-sm group-has-[[data-nav-pending]]/pills:bg-transparent group-has-[[data-nav-pending]]/pills:text-muted-foreground group-has-[[data-nav-pending]]/pills:shadow-none"
+                  : "text-muted-foreground hover:text-foreground has-[[data-nav-pending]]:bg-card has-[[data-nav-pending]]:text-foreground has-[[data-nav-pending]]:shadow-sm",
               )}
             >
               {opt.label}

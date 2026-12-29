@@ -22,6 +22,7 @@ import type {
   PalpiteVerdict,
   UserPalpite,
 } from "./types";
+import { ofTeam } from "@/lib/text/team-article";
 
 // Leitura do palpite pelo modelo (#564). PURO e seguro no cliente (só lib/quant): o
 // bloco "Seu palpite" refaz a matriz com o λ/ρ que o servidor serializou e lê na hora,
@@ -163,7 +164,7 @@ export function palpiteLabel(p: UserPalpite, teams: TeamNames): string {
 
 export function resultLabel(r: PalpiteResult, teams: TeamNames): string {
   if (r === "draw") return "Empate";
-  return `Vitória do ${r === "home" ? teams.home : teams.away}`;
+  return `Vitória ${ofTeam(r === "home" ? teams.home : teams.away)}`;
 }
 
 export function palpiteToLeg(p: UserPalpite): BridgeLeg {
@@ -229,7 +230,7 @@ export function rankPhrase(rank: number): string {
 
 function resultChance(r: PalpiteResult, teams: TeamNames): string {
   if (r === "draw") return "o empate";
-  return `a vitória do ${r === "home" ? teams.home : teams.away}`;
+  return `a vitória ${ofTeam(r === "home" ? teams.home : teams.away)}`;
 }
 
 /** Uma frase em PT-BR com o que o modelo diz do palpite (só números da leitura). */

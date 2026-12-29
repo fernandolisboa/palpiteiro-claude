@@ -54,7 +54,9 @@ export function H2HSection({ view }: Props) {
         </div>
       ))}
       <div className="flex items-center justify-between pt-3 text-meta text-muted-foreground">
-        <span>últimos {view.rows.length} confrontos</span>
+        <span>
+          {view.rows.length === 1 ? "último confronto" : `últimos ${view.rows.length} confrontos`}
+        </span>
         <span className="font-mono tabular-nums">{view.summary}</span>
       </div>
     </div>

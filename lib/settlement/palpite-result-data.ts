@@ -17,6 +17,7 @@ type Score = { home: number; away: number };
 //  - sem eventos, ou placar com gols e lista de regulação vazia (feed incompleto)
 //  - PRIMEIRO gol é own goal (o time do evento de OG não foi verificado ao vivo, ADR 0025;
 //    own goals mais tarde não afetam)
+//  - PRIMEIRO gol sem o time identificado
 //  - minuto null no PRIMEIRO gol, ou empate de minuto entre lados opostos no topo
 function firstToScoreFromEvents(
   events: NormalizedFixtureEvents,
@@ -54,7 +55,7 @@ function firstToScoreFromEvents(
   // real de OG.
   if (first.isOwnGoal) return undefined;
 
-  return first.teamSide;
+  return first.teamSide ?? undefined;
 }
 
 // Quem marcou primeiro quando o placar já responde (#690): ninguém, um lado só no jogo,

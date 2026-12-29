@@ -6,8 +6,7 @@
  * JS. Corrigir tornando a página dinâmica (`export const dynamic = "force-dynamic"` ou
  * lendo a sessão), não liberando aqui.
  *
- * Roda no `pnpm build` (o build da Vercel), depois do `next build`. O CI do GitHub não
- * builda, então quem acusa é o deploy de preview falhando.
+ * Roda no `pnpm build` (o build da Vercel) e no job `build` do CI, depois do `next build`.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

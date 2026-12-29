@@ -289,6 +289,14 @@ body {
   }
 }
 
+/* Link clicado que ainda espera o servidor (`NavPendingMark` do IntentLink): fica mais
+   apagado, igual ao "carregando" dos seletores (`opacity-70`). Uma regra pra todo
+   filtro, paginação e link que não tem esqueleto de página. */
+a:has(> [data-nav-pending]) {
+  opacity: 0.7;
+  cursor: progress;
+}
+
 /* Rodapé alinhado à coluna da página (#579, ADR 0059): a página marca a largura no
    contêiner (PageContainer ou data-page-width à mão). Sem marca, ou sem suporte a :has(),
    fica content (max-w-content do próprio rodapé). Fora de @layer de propósito: CSS sem

@@ -3,6 +3,7 @@ import { z } from "zod";
 // Só o TIPO (apagado no build): a view não importa código de @/lib/ai, mesmo padrão do
 // PalpiteHeadline em db/schema.ts.
 import type { PalpiteWeighed } from "@/lib/ai/palpites/weighed";
+import { forTeam, ofTeam, theTeam, theTeamCap } from "@/lib/text/team-article";
 
 // View model do "o que pesou" no palpite (#683, PLAN-683 §4). PURO e seguro no cliente.
 // Lê `headline.pick.weighed` por Zod (o jsonb não tem schema no banco) e monta tudo o que
@@ -174,19 +175,19 @@ const FACTOR_TEXT: Record<
   attack_weakened: {
     short: (t) => `${t} sem peça no ataque`,
     long: (t) =>
-      `Desfalques ou titulares poupados tiram do ${t} uma peça ofensiva central`,
+      `Desfalques ou titulares poupados tiram ${ofTeam(t)} uma peça ofensiva central`,
   },
   defense_weakened: {
-    short: (t) => `Defesa do ${t} desfalcada`,
-    long: (t) => `Desfalques ou titulares poupados atingem a defesa do ${t}`,
+    short: (t) => `Defesa ${ofTeam(t)} desfalcada`,
+    long: (t) => `Desfalques ou titulares poupados atingem a defesa ${ofTeam(t)}`,
   },
   rotation_risk: {
     short: (t) => `${t} vai poupar titulares`,
-    long: (t) => `O ${t} tende a escalar um time poupado`,
+    long: (t) => `${theTeamCap(t)} tende a escalar um time poupado`,
   },
   high_stakes: {
-    short: (t) => `Jogo de peso pro ${t}`,
-    long: (t) => `Jogo de peso na tabela para o ${t}`,
+    short: (t) => `Jogo de peso ${forTeam(t)}`,
+    long: (t) => `Jogo de peso na tabela para ${theTeam(t)}`,
   },
 };
 
@@ -234,7 +235,7 @@ const ptsWord = (n: number) => (n === 1 ? "ponto" : "pontos");
 
 // "do Atlético-MG" / "do empate"; "para o Boca Juniors" / "para o empate".
 function laneSr(m: WeighedMove, labels: PalpiteWeighedView["labels"]): string {
-  return `${m.pts} ${ptsWord(m.pts)} do ${labels[m.from].full} para o ${labels[m.to].full}`;
+  return `${m.pts} ${ptsWord(m.pts)} ${ofTeam(labels[m.from].full)} para ${theTeam(labels[m.to].full)}`;
 }
 
 // "o Atlético-MG um pouco à frente" / "um jogo parelho" / "o empate bem à frente".
@@ -251,7 +252,7 @@ function leanPhrase(
   const how =
     slack >= LEAN_THRESHOLDS.clear ? "bem à frente" : "um pouco à frente";
   return {
-    article: `o ${labels[fav].full} ${how}`,
+    article: `${theTeam(labels[fav].full)} ${how}`,
     bare: `${labels[fav].full} ${how}`,
   };
 }
@@ -306,12 +307,12 @@ export function summaryOf(args: {
     const second = order[0] === out ? order[1] : order[0];
     const narrow =
       finalPts[out] - finalPts[second] < NARROW_FINAL_GAP ? ", por pouco" : "";
-    const turned = `Virou pro ${labels[out].full}${narrow}`;
+    const turned = `Virou ${forTeam(labels[out].full)}${narrow}`;
     return {
       kind: "flip",
       icon: "flip",
       short: [turned],
-      long: `${saw} ${lean}. Os ajustes viraram pro ${labels[out].full}${narrow}.`,
+      long: `${saw} ${lean}. Os ajustes viraram ${forTeam(labels[out].full)}${narrow}.`,
     };
   }
   const keeps =

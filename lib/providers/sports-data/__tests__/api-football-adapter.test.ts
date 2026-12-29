@@ -368,13 +368,28 @@ describe("toNormalizedFixtureEvents", () => {
     expect(r.assists[0]).toMatchObject({ playerId: 8, playerName: "Passer" });
   });
 
-  it("drops non-Goal events (cards, subs) and events without a player name", () => {
+  it("drops non-Goal events (cards, subs)", () => {
     const r = toNormalizedFixtureEvents(finished, [
       ev({ type: "Card", detail: "Yellow Card" }),
       ev({ type: "subst", detail: "Substitution 1" }),
-      ev({ player: { id: null, name: null } }),
     ]);
     expect(r.goals).toHaveLength(0);
+  });
+
+  it("gol sem nome do jogador fica (é o que diz quem marcou primeiro)", () => {
+    const r = toNormalizedFixtureEvents(finished, [
+      ev({ player: { id: null, name: null } }),
+    ]);
+    expect(r.goals).toHaveLength(1);
+    expect(r.goals[0]).toMatchObject({ playerName: null, teamSide: "home" });
+  });
+
+  it("gol sem o time informado: lado nulo, nunca um palpite de visitante", () => {
+    const r = toNormalizedFixtureEvents(finished, [
+      ev({ team: { id: null, name: null } as unknown as ApiFootballFixtureEvent["team"] }),
+      ev({ team: { id: 999_999, name: "Outro" } }),
+    ]);
+    expect(r.goals.map((g) => g.teamSide)).toEqual([null, null]);
   });
 
   it("eventsAvailable=false when the fixture isn't finished", () => {

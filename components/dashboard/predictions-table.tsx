@@ -77,7 +77,7 @@ export function PredictionsTable({
                     ["odd", "vantagem", "conf", "lucro"].includes(h) && "text-right",
                   )}
                 >
-                  {h}
+                  {h || <span className="sr-only">detalhe</span>}
                 </TableHead>
               ))}
             </TableRow>

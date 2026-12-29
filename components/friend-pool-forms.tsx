@@ -15,6 +15,7 @@ import {
 import { useFormAction } from "@/lib/client/use-form-action";
 import { formatLine } from "@/lib/format-number";
 import type { PoolBetKind } from "@/lib/pools/pool-schema";
+import { ofTeam } from "@/lib/text/team-article";
 
 // Formulários do bolão entre amigos (#567). A regra mora nas actions e em lib/pools;
 // aqui só estado de campo e mensagem de erro.
@@ -103,9 +104,9 @@ function pickOptions(kind: PoolBetKind, home: string, away: string) {
   switch (kind) {
     case "match_result":
       return [
-        { value: "home", label: `Vitória do ${home}` },
+        { value: "home", label: `Vitória ${ofTeam(home)}` },
         { value: "draw", label: "Empate" },
-        { value: "away", label: `Vitória do ${away}` },
+        { value: "away", label: `Vitória ${ofTeam(away)}` },
       ];
     case "double_chance":
       return [
@@ -246,7 +247,7 @@ function ScoreInputsRow({
         pattern="\d{1,2}"
         maxLength={2}
         defaultValue={defaults?.home ?? ""}
-        aria-label={`Gols do ${homeTeam}`}
+        aria-label={`Gols ${ofTeam(homeTeam)}`}
         className="w-14 text-center"
       />
       <span aria-hidden>×</span>
@@ -257,7 +258,7 @@ function ScoreInputsRow({
         pattern="\d{1,2}"
         maxLength={2}
         defaultValue={defaults?.away ?? ""}
-        aria-label={`Gols do ${awayTeam}`}
+        aria-label={`Gols ${ofTeam(awayTeam)}`}
         className="w-14 text-center"
       />
       <span className="truncate text-body-sm" title={awayTeam}>

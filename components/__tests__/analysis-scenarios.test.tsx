@@ -438,7 +438,7 @@ describe("AnalysisScenarios — top-K truncation (N>5, R9)", () => {
     expect(markup).toContain("Sel D");
     expect(markup).not.toContain("Sel E");
     // Placeholder "+N outras" (1 escondida).
-    expect(markup).toContain("+1 outras seleções não exibidas");
+    expect(markup).toContain("+1 outra seleção não exibida");
   });
 
   it("ordena pela fração com vírgula decimal ('22,8%' > '22,3%', #574)", () => {
