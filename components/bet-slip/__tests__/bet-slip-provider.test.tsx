@@ -96,6 +96,9 @@ const REGISTERED: RegisterBetSlipResult = {
   explainable: false,
 };
 const bar = () => container.querySelector('[data-testid="bar"]')!.textContent ?? "";
+// O aviso que se vê: a região viva ao lado é só pro leitor de tela.
+const barNotice = () =>
+  container.querySelector('[data-testid="bar"] p:not(.sr-only)')?.textContent ?? null;
 const submitSlip = () =>
   act(async () =>
     container.querySelector<HTMLFormElement>('[data-testid="panel-a"] form')!.requestSubmit(),
@@ -213,11 +216,11 @@ describe("BetSlipProvider", () => {
     expect(panel("a")).toContain("suas apostas (1)");
     expect(panel("a")).toContain("A conexão caiu antes da resposta.");
     // No celular o painel está numa folha fechada: a barra também diz.
-    expect(bar()).toContain("A conexão caiu antes da resposta.");
+    expect(barNotice()).toContain("A conexão caiu antes da resposta.");
   });
 
-  it("celular: o aviso de lista cheia aparece na barra e sai ao abrir vaga (#691)", async () => {
-    await mountPage();
+  // Toca em mais seleções do que cabe; devolve os placares, pra abrir vaga.
+  async function overfill() {
     const all = Array.from(
       container.querySelectorAll<HTMLButtonElement>("button[aria-pressed]"),
     );
@@ -227,10 +230,41 @@ describe("BetSlipProvider", () => {
       ...scores,
     ];
     for (const b of picks) await click(b);
-    const notice = `No máximo ${MAX_SLIP_SELECTIONS} seleções por vez.`;
-    expect(bar()).toContain(notice);
+    return scores;
+  }
+  const notice = `No máximo ${MAX_SLIP_SELECTIONS} seleções por vez.`;
+
+  it("celular: o aviso de lista cheia aparece na barra e sai ao abrir vaga (#691)", async () => {
+    await mountPage();
+    const scores = await overfill();
+    expect(barNotice()).toBe(notice);
     await click(scores[0]);
+    expect(barNotice()).toBeNull();
     expect(bar()).not.toContain(notice);
+  });
+
+  it("celular: a falha do registro toma o lugar do aviso de lista cheia (#691)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(registerBetSlip).mockRejectedValue(new TypeError("Failed to fetch"));
+    await mountPage();
+    await overfill();
+    expect(barNotice()).toBe(notice);
+    await submitSlip();
+    expect(barNotice()).toContain("A conexão caiu");
+  });
+
+  it("falha que chega com a lista já vazia sai na próxima seleção (#691)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let fail = (_: Error) => {};
+    vi.mocked(registerBetSlip).mockImplementation(() => new Promise((_, no) => (fail = no)));
+    await mountPage();
+    await click(cell(/^Empate/));
+    await submitSlip();
+    await click(cell(/^Empate/));
+    await act(async () => fail(new TypeError("Failed to fetch")));
+    expect(barNotice()).toContain("A conexão caiu");
+    await click(cell(/^Flamengo(?! ou)/));
+    expect(barNotice()).toBeNull();
   });
 
   it("lista esvaziada: a falha do registro antigo não volta na próxima seleção (#691)", async () => {
