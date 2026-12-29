@@ -200,4 +200,74 @@ describe("planRescheduledFixtures", () => {
     const plan = planRescheduledFixtures([row("a", fixture(OLD))], [fixture(far), fixture(near)]);
     expect(plan.rekey.map((r) => r.externalId)).toEqual([compositeFixtureKey(fixture(near))]);
   });
+
+  it("última rodada de um ano não vira a primeira do seguinte", () => {
+    const last = fixture("2026-12-02T23:00:00.000Z");
+    const next = fixture("2027-01-27T23:00:00.000Z", { homeTeam: last.homeTeam });
+    expect(Date.parse(next.kickoffAt) - Date.parse(last.kickoffAt)).toBeLessThan(
+      RESCHEDULE_MAX_SHIFT_MS,
+    );
+    const plan = planRescheduledFixtures([row("a", last)], [next]);
+    expect(plan).toEqual({ retire: [], rekey: [], supersede: [] });
+  });
+});
+
+// O provider reserva assumiu e escreve o clube de outro jeito (#712).
+describe("planRescheduledFixtures: mesmo jogo com outra grafia", () => {
+  const KICKOFF = "2026-10-20T19:00:00.000Z";
+  const cl = (homeTeam: string, awayTeam: string, kickoffAt = KICKOFF) =>
+    fixture(kickoffAt, { league: "champions_league", homeTeam, awayTeam });
+  const api = cl("Lille", "Feyenoord");
+  const fdo = cl("Lille OSC", "Feyenoord Rotterdam");
+  const OCT_30 = new Date("2026-10-30T00:00:00.000Z");
+
+  it.each([
+    ["Lens", "Racing Club de Lens"],
+    ["Fenerbahce", "Fenerbahçe SK"],
+    ["Como", "Como 1907"],
+    ["Lask Linz", "LASK"],
+    ["AS Roma", "AS Roma"],
+  ])("%s → %s: a row herda a chave do provider da vez", (a, b) => {
+    const to = cl(b, "Real Madrid CF");
+    const plan = planRescheduledFixtures([row("a", cl(a, "Real Madrid"))], [to]);
+    expect(plan.rekey.map((r) => [r.id, r.externalId])).toEqual([["a", compositeFixtureKey(to)]]);
+  });
+
+  it("encerrada e antiga também: com dados herda, e a cópia nova é aposentada", () => {
+    const plan = planRescheduledFixtures(
+      [row("old", api, "finished", true), row("new", fdo, "finished")],
+      [fdo],
+      { orphanSince: OCT_30 },
+    );
+    expect(plan.retire.map((r) => r.id)).toEqual(["new"]);
+    expect(plan.rekey.map((r) => r.id)).toEqual(["old"]);
+  });
+
+  it("encerrada sem dados com a cópia nova já gravada: a antiga é aposentada", () => {
+    const plan = planRescheduledFixtures(
+      [row("old", api, "finished"), row("new", fdo, "finished")],
+      [fdo],
+      { orphanSince: OCT_30 },
+    );
+    expect(plan.rekey).toEqual([]);
+    expect(plan.supersede.map((r) => r.id)).toEqual(["old"]);
+  });
+
+  it("outro minuto não casa por inclusão: Nacional não vira Internacional", () => {
+    const lib = (home: string, at: string) =>
+      fixture(at, { league: "copa_libertadores", homeTeam: home, awayTeam: "Flamengo" });
+    const plan = planRescheduledFixtures(
+      [row("a", lib("Nacional", KICKOFF))],
+      [lib("Internacional", "2026-10-27T19:00:00.000Z")],
+    );
+    expect(plan.rekey).toEqual([]);
+  });
+
+  it("só um dos lados casa: é outro jogo", () => {
+    const plan = planRescheduledFixtures(
+      [row("a", api)],
+      [cl("Lille OSC", "FC Porto")],
+    );
+    expect(plan).toEqual({ retire: [], rekey: [], supersede: [] });
+  });
 });

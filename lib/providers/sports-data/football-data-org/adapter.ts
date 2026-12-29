@@ -45,6 +45,7 @@ import { isCanonicalTeam } from "@/lib/providers/sports-data/canonical-teams";
 import { FOOTBALL_DATA_ORG_TEAM_IDS } from "@/lib/providers/sports-data/football-data-org/team-ids";
 import {
   FOOTBALL_DATA_ORG_LEAGUE_CODES,
+  RUNTIME_TEAM_ID_LEAGUES,
   currentSeason,
   type SupportedLeague,
 } from "@/lib/providers/sports-data/leagues";
@@ -640,7 +641,8 @@ export class FootballDataOrgAdapter implements SportsDataProvider {
 
   /**
    * Internal: team ID from the static map or, for a canonical team missing there
-   * (a newly promoted club whose ID wasn't confirmed), from the season's own match
+   * (a newly promoted club whose ID wasn't confirmed) and for any club of a league
+   * whose field changes every year (RUNTIME_TEAM_ID_LEAGUES), from the season's own match
    * list, which carries every club's ID and is already cached for ONE_HOUR.
    */
   private async findTeamId(
@@ -650,7 +652,7 @@ export class FootballDataOrgAdapter implements SportsDataProvider {
   ): Promise<number> {
     const mapped = FOOTBALL_DATA_ORG_TEAM_IDS[league][canonicalName];
     if (mapped !== undefined) return mapped;
-    if (isCanonicalTeam(canonicalName, league)) {
+    if (isCanonicalTeam(canonicalName, league) || RUNTIME_TEAM_ID_LEAGUES.has(league)) {
       const list = await this.listCompetitionMatchesBySeason(
         league,
         currentSeason(league),

@@ -37,7 +37,7 @@ export function promisesGuarantee(text: string): boolean {
 // decide; o painel do azarão barra pelo regex do voice-firewall). Lookarounds de letra
 // e dígito: o \b do JS não enxerga letra acentuada.
 export const BOOKMAKER_NAME_RE =
-  /(?<![\p{L}\d])(?:betano|bet365|bet\s?nacional|betfair|betsson|betway|betmgm|betboo|betwarrior|pinnacle|sportingbet|superbet|novibet|kto|pixbet|esportes\s+da\s+sorte|estrela\s*bet|galera\s*\.?\s*bet|rei\s+do\s+pitaco|parimatch|bwin|[\p{L}\d]+bet)(?![\p{L}\d])/iu;
+  /(?<![\p{L}\d])(?:betano|bet365|bet\s?nacional|betfair|betsson|betway|betmgm|betboo|betwarrior|pinnacle|sportingbet|superbet|novibet|kto|pixbet|esportes\s*da\s*sorte|estrela\s*bet|galera\s*\.?\s*bet|rei\s*do\s*pitaco|parimatch|bwin|brazino(?:\s?777)?|betclic|betmotion|rivalo|[\p{L}\d]+bet)(?![\p{L}\d])/iu;
 export const HOUSE_RE =
   /casas?\s+de\s+apostas?|(?:odds?|margem)\s+da\s+(?:sua\s+)?casa/iu;
 
@@ -54,9 +54,10 @@ export function namesBookmaker(text: string): boolean {
 
 // O que a regex de marca não pega: "bet" solto ("Vai de Bet", "7K Bet", "Luva.bet"),
 // marca que começa por "bet" e o patrocínio colado numa hashtag ("#BrasileirãoBetano").
-// Sem `bet\p{L}+` genérico: Beto, Betim e Betinho são nomes de gente e de lugar.
+// "Stake" e "Blaze" ficam só aqui: "stake" é palavra normal na explicação da aposta, que
+// usa a BOOKMAKER_NAME_RE. Sem `bet\p{L}+` genérico: Beto, Betim e Betinho são nomes de gente e de lugar.
 const LOOSE_BOOKMAKER_RE =
-  /(?<![\p{L}\d])bets?(?![\p{L}\d])|(?<![\p{L}\d])bet(?:\d[\p{L}\d]*|esporte|fast|vip|pix|sul)(?![\p{L}\d])|betano|superbet/iu;
+  /(?<![\p{L}\d])bets?(?![\p{L}\d])|(?<![\p{L}\d])bet(?:\d[\p{L}\d]*|boom|esporte|fast|vip|pix\d*|sul)(?![\p{L}\d])|betano|superbet|esportes\s*da\s*sorte|rei\s*do\s*pitaco|brazino|(?<![\p{L}\d])(?:blaze|stake)(?![\p{L}\d])/iu;
 
 /**
  * Nome do estádio sem o patrocínio de casa de apostas: "Casa de Apostas Arena Fonte

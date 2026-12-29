@@ -211,4 +211,33 @@ describe("jogo remarcado no sync", () => {
       .where(eq(schema.matches.externalId, compositeFixtureKey(fixture(OLD))));
     expect(kickoffAt).toEqual(new Date(OLD));
   });
+
+  it("troca de provider muda a grafia: uma row só, com o bolão, o nome e o placar novos", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const over = { league: "champions_league", status: "finished" } as const;
+    const api = fixture(OLD, { ...over, homeTeam: "Lille", awayTeam: "Feyenoord" });
+    const fdo = fixture(OLD, {
+      ...over,
+      homeTeam: "Lille OSC",
+      awayTeam: "Feyenoord Rotterdam",
+      score: { home: 2, away: 1 },
+    });
+    // Estado de produção: o reserva já gravou a cópia dele.
+    await upsertMatchesFromProvider([api, fdo]);
+    const oldId = await matchIdByKey(compositeFixtureKey(api));
+    await addPool(oldId);
+
+    await syncRound([fdo]);
+
+    const listed = await getMatchesInRange({ from: null, to: null });
+    expect(listed).toHaveLength(1);
+    expect(listed[0]).toMatchObject({
+      id: oldId,
+      homeTeam: "Lille OSC",
+      awayTeam: "Feyenoord Rotterdam",
+      status: "finished",
+      homeScore: 2,
+      awayScore: 1,
+    });
+  });
 });

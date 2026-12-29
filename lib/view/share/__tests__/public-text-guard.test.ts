@@ -17,6 +17,10 @@ describe("unsafeForPublic", () => {
     expect(unsafeForPublic("A odd está boa")).toBe(true);
   });
 
+  it("nome de casa de apostas é inseguro (palpite salvo antes do #701)", () => {
+    expect(unsafeForPublic("Jogo grande no Brasileirão Betano")).toBe(true);
+  });
+
   it("'%' é inseguro (probabilidade)", () => {
     expect(unsafeForPublic("62% de chance de vitória")).toBe(true);
   });

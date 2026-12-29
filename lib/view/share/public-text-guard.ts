@@ -5,6 +5,7 @@
 // é MAIS ESTRITO. Um falso-positivo (ex.: "1.5 gol por jogo") só degrada o texto; um
 // falso-negativo publicaria um número de valor, que é o risco regulatório.
 
+import { namesBookmaker } from "@/lib/ai/language-guards";
 import { containsValueLanguage } from "@/lib/ai/palpites/value-language-guard";
 
 // Formas de preço/probabilidade que a denylist de valor não pega. Falso-positivo aqui
@@ -20,12 +21,13 @@ const PUBLIC_UNSAFE_PATTERNS: readonly RegExp[] = [
 
 /**
  * `true` quando o texto NÃO pode aparecer na superfície pública: linguagem de valor
- * (containsValueLanguage) OU qualquer forma de probabilidade/preço em PUBLIC_UNSAFE_PATTERNS.
+ * (containsValueLanguage), nome de casa de apostas (#571) OU qualquer forma de probabilidade/preço em PUBLIC_UNSAFE_PATTERNS.
  * Sem fronteira de palavra nos decimais, de propósito (review #384).
  */
 export function unsafeForPublic(text: string): boolean {
   return (
     containsValueLanguage(text) ||
+    namesBookmaker(text) ||
     PUBLIC_UNSAFE_PATTERNS.some((re) => re.test(text))
   );
 }

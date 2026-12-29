@@ -32,6 +32,9 @@ export const FOOTBALL_DATA_ORG_TEAM_IDS: Record<SupportedLeague, Readonly<Record
     "Santos FC": 6685,
   },
   champions_league: {
+    "Aston Villa FC": 58,
+    "Manchester United FC": 66,
+    "Real Betis Balompié": 90,
     "Bayer 04 Leverkusen": 3,
     "Borussia Dortmund": 4,
     "FC Bayern München": 5,

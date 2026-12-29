@@ -117,7 +117,7 @@ export function toPalpiteHeadlineView(
       away: source.probableScore.away,
     },
     confidence: source.headline.confidence,
-    narrative: source.headline.narrative,
+    narrative: withoutBookmakers(source.headline.narrative),
     citedMarkets: source.headline.citedMarkets,
     badge: source.outcome ? settledResultState(source.outcome) : null,
     ...(note ? { voidNote: note } : {}),
@@ -132,6 +132,15 @@ export function toPalpiteHeadlineView(
     ...reasoningField(source.headline.reasoning),
     ...weighedField(source),
   };
+}
+
+// Sets gravados antes do #701 podem citar o patrocínio no texto: sai a frase, fica o resto.
+function withoutBookmakers(text: string): string {
+  if (!namesBookmaker(text)) return text;
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => !namesBookmaker(sentence))
+    .join(" ");
 }
 
 // Sets gravados antes do #701 podem ter "Brasileirão Betano" no título da fonte.

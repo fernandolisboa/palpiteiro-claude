@@ -43,7 +43,12 @@ export const API_FOOTBALL_LEAGUE_IDS: Record<SupportedLeague, number> = {
 // (ADR 0045, emenda de 2026-09-27). Nas copas o elenco de clubes muda a cada fase
 // e a key da API-Football só existe no deploy, então o script de ids não serve.
 export const RUNTIME_TEAM_ID_LEAGUES: ReadonlySet<SupportedLeague> =
-  new Set<SupportedLeague>(["copa_libertadores", "copa_sudamericana"]);
+  new Set<SupportedLeague>([
+    // Os 36 clubes da Champions mudam todo ano; o mapa estático segue valendo primeiro.
+    "champions_league",
+    "copa_libertadores",
+    "copa_sudamericana",
+  ]);
 
 // Partial: a league missing here isn't served by football-data.org (the adapter
 // leaves it out of supportedLeagues, so the FallbackProvider never routes it there).

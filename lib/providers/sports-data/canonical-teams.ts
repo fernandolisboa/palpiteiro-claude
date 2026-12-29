@@ -43,11 +43,15 @@ export const CANONICAL_TEAMS: Record<SupportedLeague, readonly string[]> = {
     "São Paulo FC",
     "Vila Nova FC",
   ] as const,
+  // Também cumulativa. Clube fora da lista passa com o nome do provider da vez: os ids
+  // vêm da temporada em runtime e o sync reconhece o mesmo jogo com outra grafia
+  // (lib/sync/rescheduled-fixtures.ts), então ela não precisa cobrir os 36 do ano.
   champions_league: [
     "AFC Ajax",
     "AS Monaco FC",
     "Arsenal FC",
     "Atalanta BC",
+    "Aston Villa FC",
     "Athletic Club",
     "Bayer 04 Leverkusen",
     "Borussia Dortmund",
@@ -65,6 +69,7 @@ export const CANONICAL_TEAMS: Record<SupportedLeague, readonly string[]> = {
     "Juventus FC",
     "Liverpool FC",
     "Manchester City FC",
+    "Manchester United FC",
     "Newcastle United FC",
     "Olympique de Marseille",
     "PAE Olympiakos SFP",
@@ -72,6 +77,7 @@ export const CANONICAL_TEAMS: Record<SupportedLeague, readonly string[]> = {
     "Paphos FC",
     "Paris Saint-Germain FC",
     "Qarabağ Ağdam FK",
+    "Real Betis Balompié",
     "Real Madrid CF",
     "Royale Union Saint-Gilloise",
     "SK Slavia Praha",

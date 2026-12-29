@@ -63,12 +63,24 @@ describe("namesBookmaker e stadiumWithoutSponsor (#701)", () => {
     "bet7k",
     "https://ge.globo.com/esportes-da-sorte/x",
     "https://ge.globo.com/casa-de-apostas-fonte-nova",
+    "#EsportesDaSorte no uniforme",
+    "ReiDoPitaco fecha com o clube",
+    "Atlético-GO e Blaze renovam patrocínio",
+    "Stake é a nova patrocinadora",
+    "Brazino777 na camisa",
+    "Betclic",
+    "Betpix365",
+    "BetBoom",
   ])("pega %s", (text) => expect(namesBookmaker(text)).toBe(true));
 
   it.each(["Beto entra no segundo tempo", "Jogo em Betim", "Betinho marcou", "Elisabete Silva"])(
     "não pega %s",
     (text) => expect(namesBookmaker(text)).toBe(false),
   );
+
+  it("stake da aposta não é marca pra quem usa BOOKMAKER_NAME_RE", () => {
+    expect(BOOKMAKER_NAME_RE.test("O stake sugerido é menor")).toBe(false);
+  });
 
   it("estádio perde o patrocínio e mantém o nome", () => {
     expect(stadiumWithoutSponsor("Casa de Apostas Arena Fonte Nova")).toBe("Arena Fonte Nova");
