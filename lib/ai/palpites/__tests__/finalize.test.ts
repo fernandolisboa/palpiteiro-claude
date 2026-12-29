@@ -76,6 +76,24 @@ describe("templateModelPick e repairValueLeaks", () => {
     expect(fixed.templated).toMatchObject({ verdict: false, narrative: true });
   });
 
+  it("nome de casa de apostas é vazamento nos dois cartuchos e o v14 repara (#701)", () => {
+    const leaky = finalizeModelPick(
+      {
+        ...output,
+        verdict: "Vai dar Flamengo no Brasileirão Betano",
+        citedMarkets: ["Resultado (1X2)", "1X2 da Superbet"],
+      },
+      pick,
+      teams,
+    );
+    expect(finalLeaksValue(leaky)).toBe(true);
+    const fixed = repairValueLeaks(leaky, pick, teams);
+    expect(finalLeaksValueModelPick(fixed)).toBe(false);
+    expect(fixed.verdict).toBe("Vai dar Flamengo");
+    expect(fixed.narrative).toBe(output.narrative);
+    expect(fixed.citedMarkets).toEqual(["Resultado (1X2)"]);
+  });
+
   it("v13: \"preço\" é vazamento só no palpite decidido em código", () => {
     const leaky = finalizeModelPick(
       { ...output, narrative: "O preço do over tá bom demais.", citedMarkets: ["Preços do 1X2"] },

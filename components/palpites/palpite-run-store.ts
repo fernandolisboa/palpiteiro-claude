@@ -31,6 +31,9 @@ export type RunEntry = {
   // Set exibido quando o run começou: outro set depois disso = o run deu palpite novo
   // (ou outra aba deu), e o aviso de manchete que não saiu deixa de valer.
   baseSetId: string | null;
+  // O clique foi na lista de jogos: a linha entrega o desfecho mesmo se o run
+  // acompanhado (de outra aba) for "só o palpite" ou ao vivo.
+  fromList?: boolean;
   steps: RunStep[];
   status: "running" | "finished";
   outcome: HeroRunOutcome | null;
@@ -41,7 +44,7 @@ export type RunEntry = {
   settled: boolean;
 };
 
-export type RunMeta = Pick<RunEntry, "intent" | "live" | "baseSetId">;
+export type RunMeta = Pick<RunEntry, "intent" | "live" | "baseSetId" | "fromList">;
 
 // Respostas em que a rota provadamente não começou o run (rota ausente num deploy
 // antigo, origem recusada, corpo inválido): o HERO cai na server action de sempre.
@@ -57,6 +60,9 @@ const POLL_MS = 2_000;
 // Stream que caiu logo no começo: o marcador pode ainda não ter sido gravado. Tenta mais
 // algumas vezes antes de dar o aviso de conexão caída.
 const CUT_MISS_RETRIES = 2;
+// Pedido recusado porque outra aba já roda este jogo (#701): o marcador daquele run pode
+// ainda não existir, ou ainda ser o desfecho do run anterior. Espera um pouco mais.
+const BUSY_MISS_RETRIES = 3;
 let pollMs = POLL_MS;
 // Falha de rede seguida no acompanhamento: desiste depois disso (o run já teria
 // passado do teto da rota).
@@ -205,9 +211,12 @@ export async function startRun(
   }
   if (!outcome) {
     // O stream caiu sem resultado: o run segue no servidor. Acompanha pelo marcador.
-    void follow(slot, { cut: true });
+    void follow(slot, { kind: "cut" });
   } else if (outcome.ok) {
     finish(slot, outcome, true);
+  } else if (outcome.busy) {
+    // Outra aba (ou aparelho) já roda este jogo: mostra as etapas e o desfecho de lá.
+    void follow(slot, { kind: "busy", message: outcome.error });
   } else {
     // Falha no meio pode ter gravado leituras antes: a tela fica com a mensagem, e as
     // páginas guardadas no cache são relidas quando reabertas (#639).
@@ -238,23 +247,41 @@ export function resumeRun(
     refresh: false,
     settled: false,
   });
-  void follow(slot, { cut: false });
+  void follow(slot, { kind: "resume" });
 }
+
+type FollowMode =
+  // O stream deste run caiu: só vale o marcador dele.
+  | { kind: "cut" }
+  // A página voltou com um run em voo.
+  | { kind: "resume" }
+  // Outra aba já roda este jogo: assume o run de lá.
+  | { kind: "busy"; message: string };
 
 /**
  * Acompanha o marcador do servidor enquanto alguém olha o jogo. Sem ninguém olhando,
  * para e solta o registro: quem voltar recebe o marcador de novo pela página.
  */
-async function follow(slot: Slot, { cut }: { cut: boolean }) {
+async function follow(slot: Slot, mode: FollowMode) {
   if (slot.following) return;
   slot.following = true;
   const startedAt = Date.now();
   let first = true;
+  let adopted = false;
+  let staleRunId: string | null = null;
   let misses = 0;
+  const cut = mode.kind === "cut";
+  const maxMisses =
+    mode.kind === "cut" ? CUT_MISS_RETRIES : mode.kind === "busy" ? BUSY_MISS_RETRIES : 0;
+  const giveUpOutcome: HeroRunOutcome | null =
+    mode.kind === "cut"
+      ? { ok: false, error: CUT_MESSAGE }
+      : mode.kind === "busy"
+        ? { ok: false, error: mode.message }
+        : null;
   // Sem o desfecho do run: relê a página (o que tiver gravado aparece), e uma página que
   // ainda diga "em voo" volta a acompanhar.
-  const giveUp = () =>
-    finish(slot, cut ? { ok: false, error: CUT_MESSAGE } : null, true, false);
+  const giveUp = () => finish(slot, giveUpOutcome, true, false);
   for (;;) {
     if (!first) await sleep(pollMs);
     first = false;
@@ -281,12 +308,27 @@ async function follow(slot: Slot, { cut }: { cut: boolean }) {
     }
     if (!snapshot) {
       // Stream que caiu logo no começo: o marcador pode ainda não ter sido gravado.
-      if (cut && misses < CUT_MISS_RETRIES) {
+      if (misses < maxMisses) {
         misses += 1;
         continue;
       }
       giveUp();
       return;
+    }
+    if (mode.kind === "busy") {
+      // `done` logo de cara é do run anterior: o de agora ainda não gravou etapa. Nunca
+      // vira o resultado deste clique; o que terminou nesse meio-tempo aparece no refresh.
+      if (snapshot.status === "done" && !adopted) staleRunId ??= snapshot.runId;
+      if (snapshot.runId === staleRunId) {
+        if (misses < maxMisses) {
+          misses += 1;
+          continue;
+        }
+        giveUp();
+        return;
+      }
+      adopted = true;
+      update(slot, { intent: snapshot.intent, live: snapshot.live });
     }
     update(slot, { runId: snapshot.runId, steps: snapshot.steps });
     if (snapshot.status === "done") {

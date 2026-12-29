@@ -6,8 +6,10 @@ import {
   BOOKMAKER_NAME_RE,
   HOUSE_RE,
   IMPERATIVE_RE,
+  namesBookmaker,
   PROMISE_RE,
   promisesGuarantee,
+  stadiumWithoutSponsor,
   URL_RE,
 } from "@/lib/ai/language-guards";
 
@@ -48,5 +50,30 @@ describe("language-guards", () => {
   it("garantido só fora de negação", () => {
     expect(promisesGuarantee("a vitória está garantida")).toBe(true);
     expect(promisesGuarantee("nada está garantido")).toBe(false);
+  });
+});
+
+describe("namesBookmaker e stadiumWithoutSponsor (#701)", () => {
+  it.each([
+    "Brasileirão Betano",
+    "#BrasileirãoBetano",
+    "Vai de Bet patrocina",
+    "7K Bet",
+    "Luva.bet",
+    "bet7k",
+    "https://ge.globo.com/esportes-da-sorte/x",
+    "https://ge.globo.com/casa-de-apostas-fonte-nova",
+  ])("pega %s", (text) => expect(namesBookmaker(text)).toBe(true));
+
+  it.each(["Beto entra no segundo tempo", "Jogo em Betim", "Betinho marcou", "Elisabete Silva"])(
+    "não pega %s",
+    (text) => expect(namesBookmaker(text)).toBe(false),
+  );
+
+  it("estádio perde o patrocínio e mantém o nome", () => {
+    expect(stadiumWithoutSponsor("Casa de Apostas Arena Fonte Nova")).toBe("Arena Fonte Nova");
+    expect(stadiumWithoutSponsor("Maracanã")).toBe("Maracanã");
+    expect(stadiumWithoutSponsor("Casa de Apostas")).toBeUndefined();
+    expect(stadiumWithoutSponsor(null)).toBeUndefined();
   });
 });

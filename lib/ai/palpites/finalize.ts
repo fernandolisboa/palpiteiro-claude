@@ -6,6 +6,8 @@
 //   template, nunca palpite nenhum.
 // - v13 (sem fonte de λ) e ao vivo: tudo vem do LLM, como antes.
 
+import { namesBookmaker } from "@/lib/ai/language-guards";
+
 import type { PalpiteSynthesisOutput } from "./cartridges/cartridge";
 import type { PalpiteLiveOutput } from "./cartridges/live";
 import type { PalpiteModelPickOutput } from "./cartridges/model-pick";
@@ -111,9 +113,18 @@ function leaksWith(final: FinalPalpite, leaks: (text: string) => boolean): boole
   );
 }
 
-/** Algum campo que cruza pra manchete/view tem linguagem de valor (ADR 0030 §3)? */
+// Nome de casa de apostas também não chega à tela (#571/#701): o modelo pode repetir o
+// patrocínio do campeonato mesmo sem ele na notícia.
+function textLeaks(text: string): boolean {
+  return containsValueLanguage(text) || namesBookmaker(text);
+}
+
+/**
+ * Algum campo que cruza pra manchete/view tem linguagem de valor (ADR 0030 §3) ou nome
+ * de casa de apostas?
+ */
 export function finalLeaksValue(final: FinalPalpite): boolean {
-  return leaksWith(final, containsValueLanguage);
+  return leaksWith(final, textLeaks);
 }
 
 // No palpite decidido em código (v14), "preço" também é vazamento: a palavra já foi
@@ -122,7 +133,7 @@ export function finalLeaksValue(final: FinalPalpite): boolean {
 const PRICE_WORD = /\bpreços?\b/i;
 
 function modelPickLeaks(text: string): boolean {
-  return containsValueLanguage(text) || PRICE_WORD.test(text);
+  return textLeaks(text) || PRICE_WORD.test(text);
 }
 
 /** `finalLeaksValue` do v14: o guard de valor + "preço". */
@@ -149,7 +160,7 @@ export function repairValueLeaks(
     templated: mergeTemplated(
       final.templated,
       verdictLeak || narrativeLeak
-        ? { verdict: verdictLeak, narrative: narrativeLeak, reason: "linguagem de valor" }
+        ? { verdict: verdictLeak, narrative: narrativeLeak, reason: "linguagem de valor ou casa de apostas" }
         : null,
     ),
   };

@@ -185,8 +185,8 @@ import-time): cartões NÃO disparam `/fixtures/events` + web search ao mesmo te
 **9. Custo.** Por liquidação de cartão: **2 LEITURAS** (A+B), cada uma com até `max_uses=2` **BUSCAS**
 web (≤ **4 web-searches por tick** × ~$0,01) + 2 Haiku, RETENTADO por tick até o cap ⇒ ≤ **4×CAP = 12
 web-searches por row stuck**. (Leitura ≠ busca: uma leitura = um `runAnalysis`, que pode disparar até
-`max_uses` buscas server-side.) A taxa de web search **NÃO entra em `ai_calls.costUsd`** (metered
-out-of-band, ADR 0032 §4). Com `CARDS_COVERED_LEAGUES` vazio = literalmente **zero** até uma liga ser
+`max_uses` buscas server-side.) A taxa de web search entra em `ai_calls.costUsd` desde
+2026-12-29 (#701, adendo da ADR 0032); as linhas anteriores têm só os tokens. Com `CARDS_COVERED_LEAGUES` vazio = literalmente **zero** até uma liga ser
 ligada.
 
 **10. Caveat de ativação por liga (open-risk, antes de ligar `CARDS_COVERED_LEAGUES`).** O gate "≥1

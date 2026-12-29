@@ -454,3 +454,15 @@ describe("openUnderdogView: depois da cobrança", () => {
     expect(mockInsert).not.toHaveBeenCalled();
   });
 });
+
+describe("openUnderdogView: trava de pedido duplicado (#701)", () => {
+  it("dois pedidos iguais ao mesmo tempo → um só roda e cobra", async () => {
+    const [first, second] = await Promise.all([
+      openUnderdogView(null, form()),
+      openUnderdogView(null, form()),
+    ]);
+    expect(first.ok).toBe(true);
+    expect(second.ok).toBe(false);
+    expect(mockRateLimit).toHaveBeenCalledTimes(1);
+  });
+});

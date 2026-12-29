@@ -1,3 +1,4 @@
+import { stadiumWithoutSponsor } from "@/lib/ai/language-guards";
 import type { z } from "zod";
 
 import { inMemoryCache } from "@/lib/cache/in-memory";
@@ -270,7 +271,7 @@ function toNormalizedFixture(
     status: mapFootballDataOrgStatus(m.status),
     score: matchScore(m.score),
     ...(isFootballDataOrgAwarded(m.status) ? { awarded: true } : {}),
-    venue: m.venue ?? undefined,
+    venue: stadiumWithoutSponsor(m.venue),
     round: m.stage || undefined,
     ...(homeCrestUrl ? { homeCrestUrl } : {}),
     ...(awayCrestUrl ? { awayCrestUrl } : {}),

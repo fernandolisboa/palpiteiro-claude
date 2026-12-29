@@ -1,5 +1,6 @@
 "use server";
 
+import type { Session } from "next-auth";
 import { z } from "zod";
 
 import { auth } from "@/auth";
@@ -24,6 +25,7 @@ import {
 import { getUserAccessState } from "@/lib/db/queries/users";
 import { formatKickoffAbsolute, LEAGUE_LABEL, leagueToKey } from "@/lib/format";
 import { MATCH_MODEL_VERSION } from "@/lib/model-base/version";
+import { RUN_BUSY_MESSAGE, withRunLock } from "@/lib/ai/run-lock";
 import { checkPalpitesRateLimit } from "@/lib/rate-limit";
 import { getRequestTimeZone } from "@/lib/server/request-timezone";
 import {
@@ -110,9 +112,9 @@ const log = (matchId: string, error: string, err: unknown) =>
  * chamador transforma isso em recusa grátis.
  */
 async function gateAndCharge(
-  matchId: string
+  matchId: string,
+  session: Session | null
 ): Promise<Refusal | { kind: "stored"; result: OpenUnderdogResult } | Charged> {
-  const session = await auth();
   if (!session?.user?.id)
     return refuse("Faça login para ver as chances do azarão.");
   const userId = session.user.id;
@@ -224,10 +226,30 @@ export async function openUnderdogView(
   const parsedId = z.uuid().safeParse(formData.get("matchId"));
   if (!parsedId.success) return refuse("Pedido inválido.", "invalido");
   const matchId = parsedId.data;
+  // Um por vez por pessoa e jogo (#701). A trava vem antes dos portões: quem chega logo
+  // depois do outro terminar encontra o texto guardado e não paga de novo.
+  let session: Session | null;
+  try {
+    session = await auth();
+  } catch (err) {
+    log(matchId, "precharge_failed", err);
+    return refuse(ANALYSES_UNAVAILABLE_MESSAGE);
+  }
+  return withRunLock<OpenUnderdogResult>(
+    { userId: session?.user?.id, scope: `underdog:${matchId}` },
+    () => openUnlocked(matchId, session, deadlineAt),
+    () => refuse(RUN_BUSY_MESSAGE)
+  );
+}
 
+async function openUnlocked(
+  matchId: string,
+  session: Session | null,
+  deadlineAt: number
+): Promise<OpenUnderdogResult> {
   let gate: Awaited<ReturnType<typeof gateAndCharge>>;
   try {
-    gate = await gateAndCharge(matchId);
+    gate = await gateAndCharge(matchId, session);
   } catch (err) {
     log(matchId, "precharge_failed", err);
     return refuse(ANALYSES_UNAVAILABLE_MESSAGE);

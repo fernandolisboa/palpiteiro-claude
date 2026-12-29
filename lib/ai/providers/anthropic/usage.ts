@@ -25,20 +25,25 @@ export function usageFromMessage(usage: Anthropic.Usage): AnalysisUsage {
     usage.cache_creation_input_tokens
   );
   const cacheReadInputTokens = coerceTokens(usage.cache_read_input_tokens);
+  // Só as buscas que deram certo entram na conta da API; as que falham não são cobradas.
+  const webSearchRequests = coerceTokens(usage.server_tool_use?.web_search_requests);
   return {
     inputTokens: uncached + cacheCreationInputTokens + cacheReadInputTokens,
     outputTokens: coerceTokens(usage.output_tokens),
     cacheCreationInputTokens,
     cacheReadInputTokens,
+    ...(webSearchRequests > 0 ? { webSearchRequests } : {}),
   };
 }
 
 export function addUsage(a: AnalysisUsage, b: AnalysisUsage): AnalysisUsage {
+  const webSearchRequests = (a.webSearchRequests ?? 0) + (b.webSearchRequests ?? 0);
   return {
     inputTokens: a.inputTokens + b.inputTokens,
     outputTokens: a.outputTokens + b.outputTokens,
     cacheCreationInputTokens:
       a.cacheCreationInputTokens + b.cacheCreationInputTokens,
     cacheReadInputTokens: a.cacheReadInputTokens + b.cacheReadInputTokens,
+    ...(webSearchRequests > 0 ? { webSearchRequests } : {}),
   };
 }

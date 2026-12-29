@@ -1047,3 +1047,42 @@ describe("analyzeMatch — scheduled já apitado NÃO gasta (#385)", () => {
     expect(mockPredict).not.toHaveBeenCalled();
   });
 });
+
+describe("analyzeMatch: cobrança e trava (#701)", () => {
+  beforeEach(() => {
+    mockAuth.mockResolvedValue(USER_SESSION);
+    mockGetAccess.mockResolvedValue(ALLOWED_USER);
+    mockPredict.mockResolvedValue(PREDICTION);
+    mockGetAiCall.mockResolvedValue({ costUsd: "0.01" } as never);
+  });
+
+  it("jogo inexistente ou encerrado não gasta a análise do dia", async () => {
+    mockGetMatchById.mockResolvedValueOnce(null as never);
+    expect((await analyzeMatch(null, form({ matchId: VALID_MATCH_ID }))).ok).toBe(false);
+    mockGetMatchById.mockResolvedValueOnce(matchInLeague("world_cup", "finished"));
+    expect((await analyzeMatch(null, form({ matchId: VALID_MATCH_ID }))).ok).toBe(false);
+    expect(mockRateLimit).not.toHaveBeenCalled();
+    expect(mockPredict).not.toHaveBeenCalled();
+  });
+
+  it("limite atingido: nem busca odds", async () => {
+    mockRateLimit.mockResolvedValue({ ok: false, limit: 7, remaining: 0, reset: 0 });
+    await analyzeMatch(null, form({ matchId: VALID_MATCH_ID, marketKey: "btts" }));
+    expect(mockEnsureOdds).not.toHaveBeenCalled();
+  });
+
+  it("a mesma seção em duas abas roda e cobra uma vez; outra seção segue", async () => {
+    const run = (marketKey: string) =>
+      analyzeMatch(null, form({ matchId: VALID_MATCH_ID, marketKey }));
+    const [a, b, c] = await Promise.all([
+      run("over_under"),
+      run("over_under"),
+      run("match_result"),
+    ]);
+    expect(a.ok).toBe(true);
+    expect(b).toMatchObject({ ok: false, error: expect.stringContaining("já está rodando") });
+    expect(c.ok).toBe(true);
+    expect(mockRateLimit).toHaveBeenCalledTimes(2);
+    expect(mockPredict).toHaveBeenCalledTimes(2);
+  });
+});

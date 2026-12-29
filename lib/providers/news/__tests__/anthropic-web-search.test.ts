@@ -356,6 +356,18 @@ describe("getNewsByMatchViaWebSearch — modelo que serviu (PLAN-608)", () => {
     expect(row.costUsd).toBe(((200 * 1 + 80 * 2) / 1_000_000).toFixed(6));
   });
 
+  it("#701: a taxa por busca entra no custo gravado", async () => {
+    const ok = okResult([]);
+    runAnalysis.mockResolvedValue({
+      ...ok,
+      usage: { ...ok.usage, webSearchRequests: 2 },
+      servedModel: ADOPTED_HAIKU,
+    });
+    await getNewsByMatchViaWebSearch(CTX, AUDIT);
+    const row = insertValues.mock.calls[0][0] as Record<string, unknown>;
+    expect(row.costUsd).toBe((0.02 + (200 * 1 + 80 * 2) / 1_000_000).toFixed(6));
+  });
+
   it("erro do provider: a row de erro leva o servido", async () => {
     runAnalysis.mockResolvedValue({
       ok: false,

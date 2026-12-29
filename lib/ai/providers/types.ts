@@ -82,6 +82,8 @@ export type AnalysisUsage = {
   outputTokens: number;
   cacheCreationInputTokens: number;
   cacheReadInputTokens: number;
+  // Buscas na web que o provider cobra à parte dos tokens (#701). Ausente = nenhuma.
+  webSearchRequests?: number;
 };
 
 // Sucesso: `toolInput` CRU (`unknown` — Zod roda em predict contra

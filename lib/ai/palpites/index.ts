@@ -38,6 +38,7 @@ import {
 } from "@/lib/db/queries/ai-config";
 
 import { persistAiCallError } from "../ai-call-logging";
+import { sanitizeNews } from "../news-input";
 import { calculateCost } from "../cost";
 import {
   AnalysisDeadlineError,
@@ -236,7 +237,8 @@ export function newsVerdict(outcome: NewsFetchOutcome): StepVerdict {
     case "found":
       return {
         detail: [
-          ...newsDetail(outcome.results),
+          // Só as que chegam ao prompt (#701): a contagem bate com as fontes na tela.
+          ...newsDetail(sanitizeNews(outcome.results, { dropBookmakers: true })),
           ...(outcome.partial ? [STEP_NOTES.newsPartial] : []),
         ],
       };
