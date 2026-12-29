@@ -1,12 +1,9 @@
 "use client";
 
 import { TriangleAlert } from "lucide-react";
-import { useActionState, useId, useState } from "react";
+import { useId, useState } from "react";
 
-import {
-  updateGenerationParams,
-  type UpdateGenerationParamsResult,
-} from "@/app/actions/ai-config";
+import { updateGenerationParams } from "@/app/actions/ai-config";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import {
@@ -15,6 +12,7 @@ import {
   MAX_TOKENS_MIN,
   type GenerationParams,
 } from "@/lib/ai/generation-params";
+import { useFormAction } from "@/lib/client/use-form-action";
 
 type Props = {
   current: GenerationParams;
@@ -24,21 +22,16 @@ type Props = {
 // TODA análise. Por isso os campos começam DESABILITADOS e só liberam via toggle
 // explícito, com aviso destacado. A server action revalida role admin + ranges.
 export function GenerationParamsForm({ current }: Props) {
-  const [state, action, pending] = useActionState<
-    UpdateGenerationParamsResult | null,
-    FormData
-  >(updateGenerationParams, null);
+  const { state, pending, formProps } = useFormAction(updateGenerationParams);
   const [enabled, setEnabled] = useState(false);
   const toggleId = useId();
 
   return (
-    // key = valor persistido: o React 19 reseta o <form> depois de uma action e
-    // volta os campos não controlados pro defaultValue da MONTAGEM (o do select não
-    // acompanha o prop). Remontar quando o servidor devolve o valor novo faz o reset
-    // cair no valor salvo em vez do antigo.
+    // key = valor persistido: remontar quando o servidor devolve o valor novo leva os
+    // campos não controlados pro valor salvo. Uma recusa não limpa nada (useFormAction).
     <form
       key={`${current.maxTokens}|${current.effort}`}
-      action={action}
+      {...formProps}
       className="flex flex-col gap-4"
     >
       <div

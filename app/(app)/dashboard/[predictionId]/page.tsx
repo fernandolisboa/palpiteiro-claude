@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { z } from "zod";
 
 import { PredictionDetail } from "@/components/dashboard/prediction-detail";
 import { auth } from "@/auth";
@@ -8,6 +9,7 @@ import { resolveBackHref } from "@/lib/view/back-href";
 import { getClosingSnapshotForDetail } from "@/lib/db/queries/clv-snapshots";
 import { getPredictionDetailForUser } from "@/lib/db/queries/dashboard";
 import { toPredictionDetailView } from "@/lib/view/dashboard";
+import { firstParams, type RawSearchParams } from "@/lib/view/search-params";
 import { RevisitRefresh } from "@/components/revisit-refresh";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +18,7 @@ export const metadata: Metadata = { title: "Análise" };
 
 type PageProps = {
   params: Promise<{ predictionId: string }>;
-  searchParams: Promise<{ back?: string }>;
+  searchParams: Promise<RawSearchParams<"back">>;
 };
 
 export default async function PredictionDetailPage({
@@ -25,10 +27,16 @@ export default async function PredictionDetailPage({
 }: PageProps) {
   const { predictionId } = await params;
   // "Voltar" preserva os filtros do dashboard via o param `back` (validado).
-  const backHref = resolveBackHref((await searchParams).back, "/dashboard");
+  const backHref = resolveBackHref(
+    firstParams(await searchParams).back,
+    "/dashboard",
+  );
 
   const session = await auth();
   if (!session?.user?.id) redirect("/signin");
+
+  // Id fora do formato uuid não vai ao banco (o Postgres lançaria): 404, como no jogo.
+  if (!z.uuid().safeParse(predictionId).success) notFound();
 
   // Scoped por userId: predição de outro usuário → null → 404.
   const detail = await getPredictionDetailForUser(predictionId, session.user.id);

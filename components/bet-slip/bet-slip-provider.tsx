@@ -2,7 +2,6 @@
 
 import {
   createContext,
-  useActionState,
   useCallback,
   useContext,
   useEffect,
@@ -21,6 +20,8 @@ import { parseBet, type ParseBetResult } from "@/app/actions/bets";
 import type { BetLegParams } from "@/db/schema";
 import { MAX_LEGS } from "@/lib/ai/bet-parse/schema";
 import { legGroupKey, legSelectionId, MAX_SLIP_SELECTIONS } from "@/lib/bets/slip-markets";
+import type { ActionFailed } from "@/lib/client/guard-action";
+import { submitKeepingFields, useFormAction } from "@/lib/client/use-form-action";
 import { formatOdd } from "@/lib/format-number";
 import { isDecided } from "@/lib/quant/in-play";
 import type { BridgeLeg } from "@/lib/user-palpite/types";
@@ -56,6 +57,12 @@ export type SlipMode = "simples" | "combinada";
 
 type ParseMeta = { rawInput: string; parseAiCallId: string | null };
 
+// O que foi no registro em curso: o que entrar na lista depois do envio não foi junto.
+type Submission = { legIds: ReadonlySet<string>; parseMeta: ParseMeta | null };
+
+// Props de envio de um `<form>` que não limpa os campos sozinho.
+type SubmitProps = ReturnType<typeof submitKeepingFields>;
+
 export type BetSlipContextValue = {
   matchId: string;
   grid: BetGridView | null;
@@ -81,15 +88,16 @@ export type BetSlipContextValue = {
   // A tabela se registra ao montar (é ela que traz odd e chance de cada seleção).
   registerGrid: (grid: BetGridView) => () => void;
   payload: string;
-  registerAction: (fd: FormData) => void;
+  registerForm: SubmitProps;
   registering: boolean;
-  registerState: RegisterBetSlipResult | null;
-  parseAction: (fd: FormData) => void;
+  registerState: RegisterBetSlipResult | ActionFailed | null;
+  parseForm: SubmitProps;
   parsing: boolean;
-  parseState: ParseBetResult | null;
+  parseState: ParseBetResult | ActionFailed | null;
+  parseFills: number;
   // "Explicar com IA" (#562): aqui e não no painel, porque os dois painéis (coluna e
   // folha) mostram a mesma avaliação.
-  explainAction: (fd: FormData) => void;
+  explainForm: SubmitProps;
   explaining: boolean;
   explainState: ExplainBetSlipResult | null;
 };
@@ -179,6 +187,10 @@ export function BetSlipProvider({
 }) {
   const [grid, setGrid] = useState<BetGridView | null>(null);
   const [legs, setLegs] = useState<SlipLeg[]>([]);
+  // A lista mais nova, com o que já foi pedido e ainda não desenhou: o fim do registro e
+  // a leitura do texto podem chegar juntos, e somar à lista do render traria de volta uma
+  // aposta já registrada. Toda mudança passa por `commitLegs`.
+  const latestLegs = useRef<SlipLeg[]>([]);
   const [mode, setMode] = useState<SlipMode>("simples");
   const [comboOddInput, setComboOddInput] = useState("");
   const [comboStakeInput, setComboStakeInput] = useState("");
@@ -186,18 +198,39 @@ export function BetSlipProvider({
   const [notice, setNotice] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  const [registerState, registerAction, registering] = useActionState<
-    RegisterBetSlipResult | null,
-    FormData
-  >(registerBetSlip, null);
-  const [parseState, parseAction, parsing] = useActionState<
-    ParseBetResult | null,
-    FormData
-  >(parseBet, null);
-  const [explainState, explainAction, explaining] = useActionState<
-    ExplainBetSlipResult | null,
-    FormData
-  >(explainBetSlip, null);
+  // Vezes que o texto livre virou seleção na lista (o campo só limpa aí).
+  const [parseFills, setParseFills] = useState(0);
+  // Falha de registro de uma lista que a pessoa já esvaziou: não volta na próxima.
+  const [dismissedFailure, setDismissedFailure] = useState<unknown>(null);
+
+  const submitted = useRef<Submission | null>(null);
+
+  const {
+    state: lastRegister,
+    dispatch: dispatchRegister,
+    pending: registering,
+  } = useFormAction(registerBetSlip, {
+    hint: "A lista continua aqui. Confira em Suas apostas se ela já entrou antes de registrar de novo.",
+    onSuccess: dropRegistered,
+  });
+  const registerState = lastRegister === dismissedFailure ? null : lastRegister;
+  const {
+    state: parseState,
+    dispatch: parseAction,
+    pending: parsing,
+  } = useFormAction(parseBet);
+  const {
+    state: explainState,
+    dispatch: explainAction,
+    pending: explaining,
+  } = useFormAction(explainBetSlip, {
+    // O painel só mostra o estado dos ids do registro na tela (ver `sameIds`).
+    onFailure: (error, formData) => ({
+      ok: false as const,
+      slipIds: JSON.parse(String(formData.get("slipIds"))) as string[],
+      error,
+    }),
+  });
 
   // Todas as seleções da tabela por id (pra o atalho em texto e o "Seu palpite" acharem
   // odd e chance).
@@ -212,10 +245,16 @@ export function BetSlipProvider({
   const canCombine = legs.length >= 2 && legs.length <= MAX_LEGS;
   const effectiveMode: SlipMode = mode === "combinada" && canCombine ? "combinada" : "simples";
 
+  function commitLegs(next: SlipLeg[]) {
+    latestLegs.current = next;
+    setLegs(next);
+    if (next.length === 0 && lastRegister && !lastRegister.ok) setDismissedFailure(lastRegister);
+  }
+
   // Devolve quantas entraram, quantas já estavam e se a lista encheu (o "Seu palpite"
   // usa isso pra não dizer "adicionado" à toa).
   function addLegs(next: SlipLeg[]): { added: number; duplicates: number; full: boolean } {
-    let out = [...legs];
+    let out = [...latestLegs.current];
     let full = false;
     let added = 0;
     let duplicates = 0;
@@ -235,13 +274,36 @@ export function BetSlipProvider({
       out.push(leg);
       added++;
     }
-    setLegs(out);
+    commitLegs(out);
     setNotice(full ? slipFullNotice : null);
     return { added, duplicates, full };
   }
 
   function clear() {
-    setLegs([]);
+    commitLegs([]);
+    setNotice(null);
+    setComboOddInput("");
+    setComboStakeInput("");
+    setParseMeta(null);
+    setMode("simples");
+  }
+
+  function registerAction(formData: FormData) {
+    submitted.current = { legIds: new Set(legs.map((l) => l.id)), parseMeta };
+    dispatchRegister(formData);
+  }
+
+  // Registro ok: sai da lista só o que foi enviado (a avaliação fica na tela). Dá pra
+  // escolher outra seleção ou mandar outro texto enquanto o servidor responde, e isso
+  // não foi registrado.
+  function dropRegistered() {
+    const sent = submitted.current;
+    if (!sent) return;
+    submitted.current = null;
+    commitLegs(latestLegs.current.filter((l) => !sent.legIds.has(l.id)));
+    setNotice(null);
+    // Texto lido depois do envio: a odd da combinada na tela já é a dele.
+    if (parseMeta !== sent.parseMeta) return;
     setComboOddInput("");
     setComboStakeInput("");
     setParseMeta(null);
@@ -254,7 +316,7 @@ export function BetSlipProvider({
   }, []);
 
   // Atalho "digite sua aposta": o parse (1 chamada, validada por Zod) PREENCHE a lista.
-  const lastParse = useRef<ParseBetResult | null>(null);
+  const lastParse = useRef<ParseBetResult | ActionFailed | null>(null);
   useEffect(() => {
     if (!parseState || parseState === lastParse.current) return;
     lastParse.current = parseState;
@@ -279,7 +341,10 @@ export function BetSlipProvider({
         modelProbPct: fromGrid?.modelProbPct ?? null,
       };
     });
-    addLegs(parsedLegs);
+    const { added, duplicates, full } = addLegs(parsedLegs);
+    // Nada entrou (texto sem aposta ou lista cheia): fica tudo como estava, o texto também.
+    if (added + duplicates === 0) return;
+    if (!full) setParseFills((n) => n + 1);
     setParseMeta({ rawInput: parseState.rawInput, parseAiCallId: parseState.parseAiCallId });
     if (parseState.comboUserOdd !== null && parsedLegs.length >= 2) {
       setMode("combinada");
@@ -288,14 +353,6 @@ export function BetSlipProvider({
     // addLegs/byId/grid são estáveis o bastante pra este efeito de borda (1x por parse).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [parseState]);
-
-  // Registro ok → limpa a lista (a avaliação fica na tela).
-  const lastRegister = useRef<RegisterBetSlipResult | null>(null);
-  useEffect(() => {
-    if (!registerState || registerState === lastRegister.current) return;
-    lastRegister.current = registerState;
-    if (registerState.ok) clear();
-  }, [registerState]);
 
   const payload = JSON.stringify({
     matchId,
@@ -342,7 +399,8 @@ export function BetSlipProvider({
     setSheetOpen,
     toggle(s) {
       if (legs.some((l) => l.id === s.id)) {
-        setLegs((prev) => prev.filter((l) => l.id !== s.id));
+        commitLegs(latestLegs.current.filter((l) => l.id !== s.id));
+        setNotice(null);
         return;
       }
       // Célula decidida não é botão; a guarda repete a regra do servidor.
@@ -367,21 +425,23 @@ export function BetSlipProvider({
       return r.added > 0 ? "added" : r.full ? "full" : "duplicate";
     },
     remove(id) {
-      setLegs((prev) => prev.filter((l) => l.id !== id));
+      commitLegs(latestLegs.current.filter((l) => l.id !== id));
+      setNotice(null);
     },
     update(id, patch) {
-      setLegs((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+      commitLegs(latestLegs.current.map((l) => (l.id === id ? { ...l, ...patch } : l)));
     },
     clear,
     registerGrid,
     payload,
-    registerAction,
+    registerForm: submitKeepingFields(registerAction),
     registering,
     registerState,
-    parseAction,
+    parseForm: submitKeepingFields(parseAction),
     parsing,
     parseState,
-    explainAction,
+    parseFills,
+    explainForm: submitKeepingFields(explainAction),
     explaining,
     explainState,
   };

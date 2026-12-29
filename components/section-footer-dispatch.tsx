@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Loader2, RefreshCcw } from "lucide-react";
 
-import { analyzeMatch, type AnalyzeMatchResult } from "@/app/actions/predictions";
+import { analyzeMatch } from "@/app/actions/predictions";
 import { AnalysisResult } from "@/components/analysis-result";
 import { ModelOverrideSelect } from "@/components/model-override-select";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import {
   initialModelOverride,
   resyncModelOverride,
 } from "@/lib/ai/model-override";
+import { useFormAction } from "@/lib/client/use-form-action";
 import type { AnalysisView } from "@/lib/view/types";
 
 type Props = {
@@ -45,10 +46,9 @@ export function SectionFooterDispatch({
   selectableModels,
   defaultModelLabel,
 }: Props) {
-  const [state, formAction, pending] = useActionState(analyzeMatch, {
-    ok: true,
-    view,
-  } satisfies AnalyzeMatchResult);
+  const { state, pending, formProps } = useFormAction(analyzeMatch, {
+    hint: "A análise pode ter sido salva: atualize a página antes de repetir.",
+  });
 
   // Persistência do dropdown entre reanálises (#239), por seção. Seed inicial = o modelo
   // que rodou esta análise (modelId); a escolha viva (seededOverride) sobrevive à
@@ -71,12 +71,12 @@ export function SectionFooterDispatch({
     setModelOverride(value);
   };
 
-  const shownView = state.ok ? state.view : view;
-  const errorMsg = !state.ok ? state.error : null;
+  const shownView = state?.ok ? state.view : view;
+  const errorMsg = state && !state.ok ? state.error : null;
   const hasModelChoice = selectableModels.length > 0;
 
   return (
-    <form action={formAction} aria-busy={pending}>
+    <form {...formProps} aria-busy={pending}>
       <input type="hidden" name="matchId" value={matchId} />
       <input type="hidden" name="marketKey" value={marketKey} />
 

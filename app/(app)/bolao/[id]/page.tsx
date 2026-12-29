@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ActionForm } from "@/components/action-form";
 import { IntentLink } from "@/components/intent-link";
 import { notFound, redirect } from "next/navigation";
 import { Trophy, X } from "lucide-react";
@@ -325,7 +326,7 @@ export default async function BolaoDetailPage({ params }: PageProps) {
                     </span>
                     {hit !== null && <ResultBadge result={hit ? "won" : "lost"} />}
                     {removable && (
-                      <form action={removeFriendPoolEntry}>
+                      <ActionForm action={removeFriendPoolEntry} className="flex max-w-40 flex-col items-end" errorClassName="text-right text-meta">
                         <input type="hidden" name="poolId" value={pool.id} />
                         <input type="hidden" name="entryId" value={e.id} />
                         <Button
@@ -337,7 +338,7 @@ export default async function BolaoDetailPage({ params }: PageProps) {
                         >
                           <X className="size-3.5" />
                         </Button>
-                      </form>
+                      </ActionForm>
                     )}
                   </li>
                 );
@@ -365,7 +366,7 @@ export default async function BolaoDetailPage({ params }: PageProps) {
             <summary className="text-muted-foreground cursor-pointer text-meta uppercase tracking-label hover:text-foreground">
               fechar a mesa
             </summary>
-            <form action={closeFriendPoolBets} className="flex flex-col gap-2 pt-3">
+            <ActionForm action={closeFriendPoolBets} className="flex flex-col gap-2 pt-3">
               <input type="hidden" name="poolId" value={pool.id} />
               <p className="text-body-sm tracking-tight">
                 Fecha a mesa agora: ninguém mais entra no bolão. Dá pra reabrir enquanto o
@@ -374,7 +375,7 @@ export default async function BolaoDetailPage({ params }: PageProps) {
               <Button type="submit" variant="outline" size="sm" className="w-fit">
                 Fechar a mesa
               </Button>
-            </form>
+            </ActionForm>
           </details>
         )}
 
@@ -398,13 +399,13 @@ export default async function BolaoDetailPage({ params }: PageProps) {
             </p>
             <div className="flex flex-wrap gap-2">
               {POOL_EXTEND_PRESETS_MIN.map((minutes) => (
-                <form key={minutes} action={extendFriendPoolBets}>
+                <ActionForm key={minutes} action={extendFriendPoolBets}>
                   <input type="hidden" name="poolId" value={pool.id} />
                   <input type="hidden" name="minutes" value={minutes} />
                   <Button type="submit" variant="outline" size="sm" className="tabular-nums">
                     +{minutes} min
                   </Button>
-                </form>
+                </ActionForm>
               ))}
             </div>
           </Card>
@@ -430,7 +431,7 @@ export default async function BolaoDetailPage({ params }: PageProps) {
           <summary className="text-muted-foreground cursor-pointer text-meta uppercase tracking-label hover:text-foreground">
             excluir bolão
           </summary>
-          <form action={removeFriendPool} className="flex flex-col gap-2 pt-3">
+          <ActionForm action={removeFriendPool} className="flex flex-col gap-2 pt-3">
             <input type="hidden" name="poolId" value={pool.id} />
             <p className="text-body-sm tracking-tight">
               Apaga o bolão e todas as apostas dele. Não dá pra desfazer.
@@ -438,7 +439,7 @@ export default async function BolaoDetailPage({ params }: PageProps) {
             <Button type="submit" variant="destructive" size="sm" className="w-fit">
               Excluir bolão
             </Button>
-          </form>
+          </ActionForm>
         </details>
 
         <p className="text-meta leading-relaxed text-muted-foreground tracking-tight">

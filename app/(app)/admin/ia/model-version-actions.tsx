@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useId } from "react";
 
 import {
   confirmModelVersionPriceAction,
@@ -9,6 +9,7 @@ import {
 } from "@/app/actions/model-versions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useFormAction } from "@/lib/client/use-form-action";
 
 function Status({
   state,
@@ -43,15 +44,12 @@ export function ConfirmPriceForm({
   inputPricePerMTok: number;
   outputPricePerMTok: number;
 }) {
-  const [state, action, pending] = useActionState<
-    ModelVersionActionResult | null,
-    FormData
-  >(confirmModelVersionPriceAction, null);
+  const { state, pending, formProps } = useFormAction(confirmModelVersionPriceAction);
   const inputId = useId();
   const outputId = useId();
 
   return (
-    <form action={action} className="flex flex-col gap-2">
+    <form {...formProps} className="flex flex-col gap-2">
       <input type="hidden" name="id" value={id} />
       <div className="flex flex-wrap items-end gap-3">
         <label htmlFor={inputId} className="flex flex-col gap-1">
@@ -97,13 +95,10 @@ export function ConfirmPriceForm({
 
 /** Rejeita a versão adotada: ela vira `failed` e a família volta pra conferida. */
 export function RejectVersionButton({ id }: { id: string }) {
-  const [state, action, pending] = useActionState<
-    ModelVersionActionResult | null,
-    FormData
-  >(rejectModelVersionAction, null);
+  const { state, pending, formProps } = useFormAction(rejectModelVersionAction);
 
   return (
-    <form action={action} className="flex flex-col items-end gap-1">
+    <form {...formProps} className="flex flex-col items-end gap-1">
       <input type="hidden" name="id" value={id} />
       <Button type="submit" size="sm" variant="outline" disabled={pending}>
         {pending ? "Rejeitando…" : "Rejeitar esta versão"}

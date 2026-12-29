@@ -77,3 +77,28 @@ it("envio: mostra que o clique foi recebido, trava os botões e o erro não apag
     "Google fora do ar.",
   );
 });
+
+it("rede caiu ao pedir o link: a tela fica de pé, com o e-mail e o aviso (#691)", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  sendMagicLink.mockReset().mockRejectedValue(new TypeError("Failed to fetch"));
+  await act(async () =>
+    root.render(<SignInMethods errorMessage={null} callbackPath="/jogos" />),
+  );
+  const email = container.querySelector<HTMLInputElement>('input[type="email"]')!;
+  await act(async () => {
+    container.querySelector<HTMLButtonElement>('[role="checkbox"]')!.click();
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+      email,
+      "ana@x.com",
+    );
+    email.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () =>
+    buttons().find((b) => b.textContent === "Enviar link de acesso")!.click(),
+  );
+  expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+    "A conexão caiu antes da resposta. Confira se o link chegou no seu e-mail antes de pedir outro.",
+  );
+  expect(email.value).toBe("ana@x.com");
+  log.mockRestore();
+});

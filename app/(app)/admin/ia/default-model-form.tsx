@@ -1,14 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
-
-import {
-  updateDefaultModel,
-  type UpdateDefaultModelResult,
-} from "@/app/actions/ai-config";
+import { updateDefaultModel } from "@/app/actions/ai-config";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { SELECTABLE_MODELS, type AIModelId } from "@/lib/ai/models";
+import { useFormAction } from "@/lib/client/use-form-action";
 
 // O default global vale pra TODOS, então só um modelo `userSelectable` pode ser
 // salvo — o server revalida via isModelAllowedForAudience(false) em
@@ -33,17 +29,12 @@ type Props = {
 };
 
 export function DefaultModelForm({ current, inUsePrices = {} }: Props) {
-  const [state, action, pending] = useActionState<
-    UpdateDefaultModelResult | null,
-    FormData
-  >(updateDefaultModel, null);
+  const { state, pending, formProps } = useFormAction(updateDefaultModel);
 
   return (
-    // key = valor persistido: o React 19 reseta o <form> depois de uma action e
-    // volta os campos não controlados pro defaultValue da MONTAGEM (o do select não
-    // acompanha o prop). Remontar quando o servidor devolve o valor novo faz o reset
-    // cair no valor salvo em vez do antigo.
-    <form key={current} action={action} className="flex flex-col gap-4">
+    // key = valor persistido: remontar quando o servidor devolve o valor novo leva os
+    // campos não controlados pro valor salvo. Uma recusa não limpa nada (useFormAction).
+    <form key={current} {...formProps} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1">
         <span className="font-mono text-meta uppercase tracking-label text-muted-foreground">
           modelo padrão global

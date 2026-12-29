@@ -1,22 +1,14 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
 import { IntentLink } from "@/components/intent-link";
 import { TriangleAlert } from "lucide-react";
-import { useEffect } from "react";
 
+import { useRouteError, type RouteErrorProps } from "@/components/route-error";
 import { Button } from "@/components/ui/button";
 
-export default function DashboardError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
-  useEffect(() => {
-    Sentry.captureException(error);
-  }, [error]);
+export default function DashboardError(props: RouteErrorProps) {
+  const { error } = props;
+  const { retry, retrying, message } = useRouteError(props);
 
   return (
     <div className="bg-background text-foreground">
@@ -28,7 +20,7 @@ export default function DashboardError({
           Falha ao carregar o dashboard
         </h1>
         <p className="text-body text-muted-foreground">
-          Tente novamente em instantes.
+          <span role="status">{message}</span>
           {error.digest ? (
             <code className="block pt-1 font-mono text-meta text-muted-foreground">
               {error.digest}
@@ -36,8 +28,8 @@ export default function DashboardError({
           ) : null}
         </p>
         <div className="flex items-center gap-3 pt-2">
-          <Button onClick={reset} size="sm">
-            Tentar novamente
+          <Button onClick={retry} disabled={retrying} size="sm">
+            {retrying ? "Tentando…" : "Tentar novamente"}
           </Button>
           <IntentLink
             href="/jogos"

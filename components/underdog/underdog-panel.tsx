@@ -2,7 +2,6 @@
 
 import { ChevronDown } from "lucide-react";
 import {
-  useActionState,
   useEffect,
   useId,
   useRef,
@@ -10,13 +9,11 @@ import {
   startTransition,
 } from "react";
 
-import {
-  openUnderdogView,
-  type OpenUnderdogResult,
-} from "@/app/actions/underdog";
+import { openUnderdogView } from "@/app/actions/underdog";
 import { UnderdogFacts } from "@/components/underdog/underdog-facts";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useFormAction } from "@/lib/client/use-form-action";
 import { cn } from "@/lib/utils";
 import type { UnderdogSlotView } from "@/lib/view/underdog";
 
@@ -38,14 +35,12 @@ export function UnderdogPanel({
   matchId: string;
   slot: UnderdogSlotView;
 }) {
-  const [result, formAction, pending] = useActionState<
-    OpenUnderdogResult | null,
-    FormData
-  >(openUnderdogView, null);
+  const { state: result, dispatch, pending, formProps } = useFormAction(openUnderdogView, {
+    hint: "O texto pode ter sido salvo: atualize a página antes de pedir de novo.",
+  });
   const [open, setOpen] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const regionRef = useRef<HTMLDivElement>(null);
-  const formRef = useRef<HTMLFormElement>(null);
   const panelId = useId();
   const costId = useId();
 
@@ -64,9 +59,9 @@ export function UnderdogPanel({
   }, [result]);
 
   const submit = () => {
-    const form = formRef.current;
+    const form = formProps.ref.current;
     if (!form) return;
-    startTransition(() => formAction(new FormData(form)));
+    startTransition(() => dispatch(new FormData(form)));
   };
 
   const onHeader = () => {
@@ -84,8 +79,7 @@ export function UnderdogPanel({
 
   return (
     <form
-      ref={formRef}
-      action={formAction}
+      {...formProps}
       className="flex flex-col gap-2"
       aria-busy={pending}
       data-testid="underdog-panel"

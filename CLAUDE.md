@@ -45,7 +45,10 @@ pnpm build             # build de produção
 ### Next.js
 - Server Components por padrão; só usar `"use client"` quando necessário (state, eventos, hooks)
 - Server Actions pra mutações; evite criar API routes a menos que precise REST público
-- Loading e error states explícitos em rotas (`loading.tsx`, `error.tsx`)
+- Loading e error states explícitos em rotas (`loading.tsx`, `error.tsx`). O `error.tsx` usa `RouteError`/`useRouteError` (`components/route-error.tsx`): `reset()` sozinho não busca a página de novo
+- Form com server action usa `useFormAction` ou `<ActionForm>`, nunca `useActionState` direto; action chamada por clique passa por `guardAction` (`lib/client/`). Sem isso, rede que cai derruba a tela e recusa apaga o que foi digitado (#691)
+- `router.refresh()` que a pessoa não pediu pergunta antes a `serverReachable()`: sem servidor, o Next troca o refresh por uma navegação e a página se perde
+- Página lê a query por `firstParams(await searchParams)` (`lib/view/search-params.ts`) e valida id uuid antes do banco (`notFound()`)
 
 ### Estilo de código
 - Formatação via Prettier (config padrão do projeto)
@@ -99,6 +102,7 @@ Trabalho grande roda em **várias sessões** (ex.: o pivot multi-mercado, uma fa
 - **Settlement**: jogos podem ser anulados, adiados ou ter score corrigido após o fato. Settlement deve ser idempotente e suportar override manual
 - **Free tier de The Odds API é 500 req/mês** — cache e batching são obrigatórios; rodar em loop pode estourar em horas
 - **Neon cold start**: primeira query depois de inatividade tem latência ~1s. Não bloqueie UI esperando — use loading states
+- **Patch no Next** (`patches/`): o React embutido no 15.5 deixava transições presas (#691). Ao atualizar o Next, seguir `patches/README.md`
 - **Magic link em spam**: e-mails de Resend ocasionalmente caem em spam no Gmail; documentar pros usuários da Fase 2
 
 ## O que NÃO fazer

@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  startTransition,
-  useActionState,
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +12,7 @@ import {
   setFriendPoolScore,
   type PoolActionResult,
 } from "@/app/actions/friend-pools";
+import { useFormAction } from "@/lib/client/use-form-action";
 import { formatLine } from "@/lib/format-number";
 import type { PoolBetKind } from "@/lib/pools/pool-schema";
 
@@ -36,43 +30,6 @@ function ErrorLine({ state }: { state: PoolActionResult | null }) {
   );
 }
 
-/**
- * Envio pelo `onSubmit` em vez de `<form action>`: com `action`, o React 19 reseta o
- * form depois de QUALQUER resposta, e um erro apagaria o que a pessoa digitou. Aqui o
- * reset é explícito e só no sucesso (`onSuccess` roda junto).
- */
-function usePoolAction(
-  fn: (prev: PoolActionResult | null, formData: FormData) => Promise<PoolActionResult>,
-  onSuccess?: () => void,
-) {
-  const formRef = useRef<HTMLFormElement>(null);
-  const onSuccessRef = useRef(onSuccess);
-  onSuccessRef.current = onSuccess;
-  const [state, action, pending] = useActionState<PoolActionResult | null, FormData>(
-    fn,
-    null,
-  );
-
-  useEffect(() => {
-    if (!state?.ok) return;
-    formRef.current?.reset();
-    onSuccessRef.current?.();
-  }, [state]);
-
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    // O botão clicado (ex.: intent=clear) não entra no FormData montado à mão.
-    const submitter = (e.nativeEvent as SubmitEvent).submitter;
-    if (submitter instanceof HTMLButtonElement && submitter.name) {
-      formData.set(submitter.name, submitter.value);
-    }
-    startTransition(() => action(formData));
-  };
-
-  return { state, pending, formProps: { ref: formRef, onSubmit } };
-}
-
 export type PoolMatchOption = { id: string; label: string };
 
 export function NewPoolForm({
@@ -82,7 +39,10 @@ export function NewPoolForm({
   options: readonly PoolMatchOption[];
   defaultMatchId: string | null;
 }) {
-  const { state, pending, formProps } = usePoolAction(createFriendPool);
+  const { state, pending, formProps } = useFormAction(createFriendPool, {
+    hint: "Confira na lista abaixo se o bolão já foi criado antes de repetir.",
+    resetOnSuccess: true,
+  });
 
   if (options.length === 0) {
     return (
@@ -183,12 +143,14 @@ export function AddEntryForm({
   const [kind, setKind] = useState<PoolBetKind>("exact_score");
   // O select de tipo é não-controlado (o reset do form volta ele pro padrão); o estado
   // só decide quais campos aparecem e volta junto no sucesso.
-  const { state, pending, formProps } = usePoolAction(addFriendPoolEntry, () =>
-    setKind("exact_score"),
-  );
+  const { state, pending, formProps } = useFormAction(addFriendPoolEntry, {
+    hint: "Atualize a página e confira se o chute já entrou antes de repetir.",
+    resetOnSuccess: true,
+    onSuccess: () => setKind("exact_score"),
+  });
   const nameRef = useRef<HTMLInputElement>(null);
 
-  // Depois de gravar, o React reseta o form; o foco volta pro nome pro próximo amigo.
+  // Depois de gravar, o form volta ao padrão; o foco volta pro nome pro próximo amigo.
   useEffect(() => {
     if (state?.ok) nameRef.current?.focus();
   }, [state]);
@@ -316,7 +278,7 @@ export function ManualScoreForm({
   awayTeam: string;
   manual: { home: number; away: number } | null;
 }) {
-  const { state, pending, formProps } = usePoolAction(setFriendPoolScore);
+  const { state, pending, formProps } = useFormAction(setFriendPoolScore);
   return (
     <form
       key={manual ? `${manual.home}-${manual.away}` : "none"}
@@ -354,7 +316,7 @@ export function ManualScoreForm({
  * aparecer, não sumir num clique morto.
  */
 export function ReopenBetsForm({ poolId, note }: { poolId: string; note: string }) {
-  const { state, pending, formProps } = usePoolAction(reopenFriendPoolBets);
+  const { state, pending, formProps } = useFormAction(reopenFriendPoolBets);
   return (
     <form {...formProps} className="mb-8 flex flex-col gap-2">
       <input type="hidden" name="poolId" value={poolId} />

@@ -1,13 +1,13 @@
 "use client";
 
 import {
-  startTransition,
   useActionState,
   useEffect,
   useId,
   useMemo,
   useRef,
   useState,
+  useTransition,
   type RefObject,
 } from "react";
 import {
@@ -45,6 +45,7 @@ import {
   type HeroRunOutcome,
   type RunSnapshot,
 } from "@/lib/ai/progress/protocol";
+import { guardAction } from "@/lib/client/guard-action";
 import { MAX_CONTEXT_CHARS } from "@/lib/user-palpite/types";
 import { cn } from "@/lib/utils";
 import {
@@ -172,7 +173,15 @@ export function PalpiteHero({
 }: Props) {
   // Dois caminhos pro mesmo run (ADR 0064): com JS, a rota de streaming mostra as etapas
   // ao vivo; sem JS (ou se a rota não atender), a server action do form, como antes.
-  const [actionState, formAction, actionPending] = useActionState(runPalpiteHero, null);
+  const [nativeState, formAction, nativePending] = useActionState(runPalpiteHero, null);
+  // A reserva com JS chama a action por fora do `useActionState`, com `guardAction`: rede
+  // que cai vira aviso no cartão em vez de derrubar a página.
+  const [fallbackState, setFallbackState] = useState<Awaited<
+    ReturnType<typeof runPalpiteHero>
+  > | null>(null);
+  const [fallbackPending, startFallback] = useTransition();
+  const actionState = fallbackState ?? nativeState;
+  const actionPending = nativePending || fallbackPending;
   const run = usePalpiteRun(matchId, activeRun, setId);
   // Envio sem JS (ou antes da hidratação) volta com o resultado da action já no estado
   // inicial: ele vale até o próximo envio.
@@ -257,7 +266,12 @@ export function PalpiteHero({
         void run.start(formData, { intent: chosen, live, baseSetId: setId }).then((mode) => {
           if (mode !== "fallback") return;
           setSource("action");
-          startTransition(() => formAction(formData));
+          startFallback(async () => {
+            const result = await guardAction(() => runPalpiteHero(null, formData), {
+              hint: "A análise pode ter sido salva: atualize a página antes de repetir.",
+            });
+            setFallbackState(result);
+          });
         });
       }}
       aria-busy={pending}
@@ -643,7 +657,7 @@ function ShareButton({
     }
     setBusy(true);
     try {
-      const r = await shareSet(setId);
+      const r = await guardAction(() => shareSet(setId));
       if (r.ok) {
         setShared(true);
         await copyLink(r.path);
@@ -659,7 +673,7 @@ function ShareButton({
     setError(null);
     setBusy(true);
     try {
-      const r = await unshareSet(setId);
+      const r = await guardAction(() => unshareSet(setId));
       if (r.ok) {
         setShared(false);
         setCopied(false);

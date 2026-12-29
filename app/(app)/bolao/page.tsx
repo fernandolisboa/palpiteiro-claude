@@ -32,6 +32,7 @@ import {
 } from "@/lib/view/friend-pool";
 import { cn } from "@/lib/utils";
 import { displayMatchTeams } from "@/lib/view/team";
+import { firstParams, type RawSearchParams } from "@/lib/view/search-params";
 import { RevisitRefresh } from "@/components/revisit-refresh";
 
 export const dynamic = "force-dynamic";
@@ -44,14 +45,14 @@ export const metadata: Metadata = { title: "Bolão" };
 const PICKER_DAYS = 14;
 const PICKER_LIMIT = 300;
 
-type PageProps = { searchParams: Promise<{ jogo?: string }> };
+type PageProps = { searchParams: Promise<RawSearchParams<"jogo">> };
 
 export default async function BolaoPage({ searchParams }: PageProps) {
   const session = await auth();
   if (!session?.user?.id) redirect("/signin");
   const userId = session.user.id;
 
-  const { jogo } = await searchParams;
+  const { jogo } = firstParams(await searchParams);
   const now = new Date();
   const [leagues, liveMode] = await Promise.all([
     getActiveLeaguesForRequest(),

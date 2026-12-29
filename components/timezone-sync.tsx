@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
+import { serverReachable } from "@/lib/client/server-reachable";
 import { DEFAULT_TIME_ZONE } from "@/lib/view/timezone";
 
 function readCookie(name: string): string | null {
@@ -39,7 +40,9 @@ export function TimezoneSync() {
     document.cookie = `tz=${tz}; path=/; max-age=31536000; samesite=lax`;
     // 1ª visita + fuso == default: o server já renderizou nesse fuso → sem refresh.
     if (existing === null && tz === DEFAULT_TIME_ZONE) return;
-    router.refresh();
+    void serverReachable().then((reachable) => {
+      if (reachable) router.refresh();
+    });
   }, [router]);
   return null;
 }
