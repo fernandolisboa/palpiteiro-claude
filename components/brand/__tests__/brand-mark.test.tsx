@@ -2,7 +2,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { AppIconMark, BRAND_BLUE } from "@/components/brand/app-icon-mark";
+import { AppIconMark } from "@/components/brand/app-icon-mark";
+import { BRAND_BLUE } from "@/lib/brand/colors";
 import {
   BrandSymbol,
   MARK_BALL,

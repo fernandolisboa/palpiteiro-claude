@@ -1,42 +1,25 @@
 import type { NextRequest } from "next/server";
 
 import { handlers } from "@/auth";
-import {
-  isMagicLinkSendAllowed,
-  normalizeMagicLinkEmail,
-} from "@/lib/auth/magic-link-guard";
 
 export const { GET } = handlers;
 
-// Envio de magic link pelo endpoint cru do Auth.js. `/api/` fica fora do middleware,
-// então sem este guard um script pegava o token de /api/auth/csrf e postava aqui em
-// loop, pulando os tetos da action `sendMagicLink` (auditoria de segurança 2026-11-01).
-const MAGIC_LINK_SEND_PATH = /\/signin\/resend\/?$/;
-
-async function emailFromBody(req: NextRequest): Promise<string> {
-  try {
-    const type = req.headers.get("content-type") ?? "";
-    if (type.includes("application/json")) {
-      const body: unknown = await req.clone().json();
-      return normalizeMagicLinkEmail(
-        body && typeof body === "object" && "email" in body ? body.email : "",
-      );
-    }
-    return normalizeMagicLinkEmail((await req.clone().formData()).get("email"));
-  } catch {
-    return "";
-  }
+/**
+ * O envio de magic link pelo endpoint cru do Auth.js fica FECHADO (#689). O app só envia
+ * pela action `sendMagicLink`, que chama o Auth.js em processo, sem passar por aqui. Este
+ * POST só servia pra script: `/api/` fica fora do middleware, e guardá-lo exigia reler o
+ * corpo exatamente como o Auth.js lê (campo repetido, content-type, vírgula no domínio),
+ * com cada diferença virando um jeito de pular o teto por e-mail.
+ */
+function isMagicLinkSend(pathname: string): boolean {
+  // Segmentos, como o Auth.js faz: ele ignora barras repetidas.
+  const [provider, action] = pathname.split("/").filter(Boolean).reverse();
+  return action === "signin" && provider === "resend";
 }
 
 export async function POST(req: NextRequest) {
-  if (MAGIC_LINK_SEND_PATH.test(req.nextUrl.pathname)) {
-    const email = await emailFromBody(req);
-    if (!(await isMagicLinkSendAllowed(email, req.headers))) {
-      return Response.redirect(
-        new URL("/signin?error=RateLimited", req.nextUrl.origin),
-        303,
-      );
-    }
+  if (isMagicLinkSend(req.nextUrl.pathname)) {
+    return new Response(null, { status: 404 });
   }
   return handlers.POST(req);
 }

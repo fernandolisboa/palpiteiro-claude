@@ -34,10 +34,12 @@ import { Button } from "@/components/ui/button";
  */
 export function PasskeySignInButton({
   email,
+  callbackPath,
   enabled = true,
   describedBy,
 }: {
   email: string;
+  callbackPath: string;
   enabled?: boolean;
   describedBy?: string;
 }) {
@@ -55,7 +57,7 @@ export function PasskeySignInButton({
       const res = await signIn("passkey", {
         email: email.trim().toLowerCase(),
         redirect: false,
-        redirectTo: "/jogos",
+        redirectTo: callbackPath,
       });
       // `redirect: false` devolve { ok, error, url }. O ramo de sucesso depende de
       // a lib ANULAR `url` em caso de erro client-safe (ex.: AccessDenied retorna

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { BRAND_BLUE } from "@/components/brand/app-icon-mark";
+import { BRAND_BLUE } from "@/lib/brand/colors";
 
 /**
  * `/manifest.webmanifest` (#440, report 06 rec. 2): deixa o app instalável na tela inicial.
