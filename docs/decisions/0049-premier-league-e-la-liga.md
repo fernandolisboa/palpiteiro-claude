@@ -31,8 +31,8 @@ O id do Racing no football-data não foi confirmado, então ficou fora do mapa, 
 Custo por fonte, lido do código:
 
 - **Prewarm** (`lib/odds/prewarm-odds.ts`, cron a cada 6h = 4 runs/dia): uma liga só gasta num run se tem jogo nas próximas `ODDS_PREWARM_WINDOW_HOURS`. Nesse caso são 2 chamadas featured (totals + h2h, região `eu`) = **2 créditos por liga por run**. Teto: 4 × 30 × 2 = 240/mês por liga.
-- **Página do jogo**: um snapshot com mais de 30 minutos refaz as 2 chamadas featured da liga (2 créditos). O gasto acompanha o uso, não o número de ligas.
-- **Análise e CLV** (`capture-closing-odds`, a cada 30min, só jogos com predição non-pass em KO ≤ 90min): também acompanham o uso.
+- **Página do jogo**: um snapshot com mais de 30 minutos refaz as 2 chamadas featured da liga (2 créditos). O gasto acompanha o uso, não o número de ligas. Jogo a mais de 7 dias não busca (#699): o batch só grava os próximos 7 dias.
+- **Análise e CLV** (`capture-closing-odds`, a cada 30min, só jogos com predição non-pass em KO ≤ 90min): também acompanham o uso. Até 2 buscas por jogo e mercado: uma antes da janela de fechamento e uma dentro dela (#699).
 
 Estimativa mensal do prewarm com janela de 24h, contando os runs com jogo nas próximas 24h numa semana típica:
 
