@@ -7,15 +7,25 @@ import { Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { guardAction } from "@/lib/client/guard-action";
 import { cn } from "@/lib/utils";
 
 import { canSubmit } from "./can-submit";
-import { sendMagicLink, signInWithGoogle } from "./actions";
+import { sendMagicLink, signInWithGoogle, type SignInState } from "./actions";
 import { GoogleMark } from "./google-mark";
 import { PasskeySignInButton } from "./passkey-signin-button";
 
 const GATE_HINT_ID = "signin-gate-hint";
 const PENDING_CLASS = "aria-disabled:pointer-events-none aria-disabled:opacity-50";
+
+/** Sem resposta do servidor (rede, deploy), o aviso sai no form em vez de a tela cair. */
+const guarded =
+  (action: typeof sendMagicLink, hint?: string) =>
+  (prev: SignInState, formData: FormData) =>
+    guardAction(() => action(prev, formData), {
+      hint,
+      onFailure: (message): SignInState => message,
+    });
 
 /**
  * Wrapper CLIENT do /signin (#282, ADR 0047): detém o estado do checkbox obrigatório
@@ -51,11 +61,14 @@ export function SignInMethods({
   const [email, setEmail] = useState("");
   const [lastAttempt, setLastAttempt] = useState<"google" | "link" | "url">("url");
   const [googleError, googleAction, googlePending] = useActionState(
-    signInWithGoogle,
+    guarded(signInWithGoogle),
     null,
   );
   const [linkError, linkAction, linkPending] = useActionState(
-    sendMagicLink,
+    guarded(
+      sendMagicLink,
+      "Confira se o link chegou no seu e-mail antes de pedir outro.",
+    ),
     null,
   );
   // Durante uma tentativa os submits travam por `aria-disabled` + `preventDefault`, não por

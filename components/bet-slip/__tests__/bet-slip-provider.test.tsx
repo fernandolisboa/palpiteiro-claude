@@ -6,9 +6,11 @@ vi.mock("@/app/actions/bet-slip", () => ({ registerBetSlip: vi.fn() }));
 vi.mock("@/app/actions/bet-slip-explain", () => ({ explainBetSlip: vi.fn() }));
 vi.mock("@/app/actions/bets", () => ({ parseBet: vi.fn() }));
 
-import { registerBetSlip } from "@/app/actions/bet-slip";
+import { registerBetSlip, type RegisterBetSlipResult } from "@/app/actions/bet-slip";
+import { parseBet, type ParseBetResult } from "@/app/actions/bets";
 import { BetSlipProvider } from "@/components/bet-slip/bet-slip-provider";
 import { MarketTable } from "@/components/bet-slip/market-table";
+import { SlipMobileBar } from "@/components/bet-slip/slip-mobile-bar";
 import { SlipPanel } from "@/components/bet-slip/slip-panel";
 import { MAX_SLIP_SELECTIONS } from "@/lib/bets/slip-markets";
 import { scorelineMatrix } from "@/lib/quant/scoreline-model";
@@ -43,6 +45,8 @@ afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
   vi.mocked(registerBetSlip).mockReset();
+  vi.mocked(parseBet).mockReset();
+  vi.restoreAllMocks();
 });
 
 // Duas instâncias do painel (a coluna do desktop e a folha do celular) no mesmo provider.
@@ -56,6 +60,9 @@ async function mountPage(g = grid) {
         </div>
         <div data-testid="panel-b">
           <SlipPanel />
+        </div>
+        <div data-testid="bar">
+          <SlipMobileBar />
         </div>
       </BetSlipProvider>,
     ),
@@ -74,6 +81,25 @@ function cell(label: RegExp): HTMLButtonElement {
 }
 
 const click = (el: HTMLElement) => act(async () => el.click());
+
+const REGISTERED: RegisterBetSlipResult = {
+  ok: true,
+  registered: 1,
+  evaluation: {
+    mode: "simples",
+    legs: [],
+    combo: null,
+    stakeRuleNote: "Stake sugerido pelas bandas.",
+    modelCaveat: "Leia o edge como opinião do modelo.",
+  },
+  slipIds: ["slip-1"],
+  explainable: false,
+};
+const bar = () => container.querySelector('[data-testid="bar"]')!.textContent ?? "";
+const submitSlip = () =>
+  act(async () =>
+    container.querySelector<HTMLFormElement>('[data-testid="panel-a"] form')!.requestSubmit(),
+  );
 
 describe("BetSlipProvider", () => {
   it("uma seleção por mercado: trocar o lado substitui", async () => {
@@ -127,19 +153,7 @@ describe("BetSlipProvider", () => {
   });
 
   it("registrar com sucesso limpa a lista e mostra a avaliação", async () => {
-    vi.mocked(registerBetSlip).mockResolvedValue({
-      ok: true,
-      registered: 1,
-      evaluation: {
-        mode: "simples",
-        legs: [],
-        combo: null,
-        stakeRuleNote: "Stake sugerido pelas bandas.",
-        modelCaveat: "Leia o edge como opinião do modelo.",
-      },
-      slipIds: ["slip-1"],
-      explainable: false,
-    });
+    vi.mocked(registerBetSlip).mockResolvedValue(REGISTERED);
     await mountPage();
     await click(cell(/^Empate/));
     const form = container.querySelector<HTMLFormElement>('[data-testid="panel-a"] form')!;
@@ -172,5 +186,97 @@ describe("BetSlipProvider", () => {
     const sent = JSON.parse(String(fd.get("slip")));
     expect(sent.gridLive).toBe(true);
     expect(sent.legs[0].userOdd).toBeUndefined();
+  });
+
+  it("seleção tocada enquanto registra não foi junto: continua na lista (#691)", async () => {
+    let finish = (_: RegisterBetSlipResult) => {};
+    vi.mocked(registerBetSlip).mockImplementation(
+      () => new Promise((resolve) => (finish = resolve)),
+    );
+    await mountPage();
+    await click(cell(/^Empate/));
+    await submitSlip();
+    await click(cell(/^Mais de 2,5/));
+    expect(panel("a")).toContain("suas apostas (2)");
+    await act(async () => finish(REGISTERED));
+    expect(panel("a")).toContain("suas apostas (1)");
+    expect(panel("a")).toContain("Mais de 2,5");
+    expect(panel("a")).not.toContain("Empate");
+  });
+
+  it("rede caiu ao registrar: a lista e a odd digitada ficam, com o aviso (#691)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(registerBetSlip).mockRejectedValue(new TypeError("Failed to fetch"));
+    await mountPage();
+    await click(cell(/^Empate/));
+    await submitSlip();
+    expect(panel("a")).toContain("suas apostas (1)");
+    expect(panel("a")).toContain("A conexão caiu antes da resposta.");
+    // No celular o painel está numa folha fechada: a barra também diz.
+    expect(bar()).toContain("A conexão caiu antes da resposta.");
+  });
+
+  it("celular: o aviso de lista cheia aparece na barra e sai ao abrir vaga (#691)", async () => {
+    await mountPage();
+    const all = Array.from(
+      container.querySelectorAll<HTMLButtonElement>("button[aria-pressed]"),
+    );
+    const scores = all.filter((b) => /^\d × \d/.test(b.textContent ?? ""));
+    const picks = [
+      ...grid.groups.map((g) => all.find((b) => b.textContent?.startsWith(g.selections[0].label))!),
+      ...scores,
+    ];
+    for (const b of picks) await click(b);
+    const notice = `No máximo ${MAX_SLIP_SELECTIONS} seleções por vez.`;
+    expect(bar()).toContain(notice);
+    await click(scores[0]);
+    expect(bar()).not.toContain(notice);
+  });
+
+  describe("texto livre (#691)", () => {
+    const textarea = () => container.querySelector<HTMLTextAreaElement>("textarea")!;
+    async function sendText(result: () => Promise<ParseBetResult>) {
+      vi.mocked(parseBet).mockImplementation(result);
+      await mountPage();
+      textarea().value = "Empate, odd 3,20";
+      await act(async () => textarea().form!.requestSubmit());
+      expect(parseBet).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(parseBet).mock.calls[0][1].get("text")).toBe("Empate, odd 3,20");
+    }
+
+    it("recusa mantém o texto", async () => {
+      await sendText(async () => ({ ok: false, error: "Não entendi a aposta." }));
+      expect(container.textContent).toContain("Não entendi a aposta.");
+      expect(textarea().value).toBe("Empate, odd 3,20");
+    });
+
+    it("rede caiu mantém o texto", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      await sendText(async () => {
+        throw new TypeError("Failed to fetch");
+      });
+      expect(container.textContent).toContain("A conexão caiu antes da resposta.");
+      expect(textarea().value).toBe("Empate, odd 3,20");
+    });
+
+    it("virou seleção: o texto sai", async () => {
+      await sendText(async () => ({
+        ok: true,
+        rawInput: "Empate, odd 3,20",
+        parseAiCallId: null,
+        comboUserOdd: null,
+        warnings: [],
+        legs: [
+          {
+            kind: "match_result",
+            params: { selection: "draw" },
+            selectionLabel: "Empate",
+            userOdd: 3.2,
+          },
+        ],
+      }) as unknown as ParseBetResult);
+      expect(panel("a")).toContain("suas apostas (1)");
+      expect(textarea().value).toBe("");
+    });
   });
 });

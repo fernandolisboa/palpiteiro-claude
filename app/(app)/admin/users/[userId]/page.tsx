@@ -22,17 +22,14 @@ import { getUserManagement } from "@/lib/db/queries/users";
 import { getRequestTimeZone } from "@/lib/server/request-timezone";
 
 import { UserAdminControls } from "./user-admin-controls";
+import { firstParams, type RawSearchParams } from "@/lib/view/search-params";
 import { RevisitRefresh } from "@/components/revisit-refresh";
 
 export const dynamic = "force-dynamic";
 
 type PageProps = {
   params: Promise<{ userId: string }>;
-  searchParams: Promise<{
-    status?: string;
-    league?: string;
-    market?: string;
-  }>;
+  searchParams: Promise<RawSearchParams<"status" | "league" | "market">>;
 };
 
 // Gateado por app/admin/layout.tsx (role === "admin" → notFound pra outros).
@@ -41,7 +38,7 @@ export default async function AdminUserTrackingPage({
   searchParams,
 }: PageProps) {
   const { userId } = await params;
-  const { status, league, market } = await searchParams;
+  const { status, league, market } = firstParams(await searchParams);
 
   // Re-check defensivo: lê predições de OUTRO usuário (cross-user). Defense-in-depth
   // — NÃO confiar só no gate do layout. Espelha costs.

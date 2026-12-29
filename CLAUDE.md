@@ -45,7 +45,10 @@ pnpm build             # build de produção
 ### Next.js
 - Server Components por padrão; só usar `"use client"` quando necessário (state, eventos, hooks)
 - Server Actions pra mutações; evite criar API routes a menos que precise REST público
-- Loading e error states explícitos em rotas (`loading.tsx`, `error.tsx`)
+- Loading e error states explícitos em rotas (`loading.tsx`, `error.tsx`). O `error.tsx` usa `RouteError`/`useRouteError` (`components/route-error.tsx`): `reset()` sozinho não busca a página de novo
+- Form com server action usa `useFormAction` ou `<ActionForm>`, nunca `useActionState` direto; action chamada por clique passa por `guardAction` (`lib/client/`). Sem isso, rede que cai derruba a tela e recusa apaga o que foi digitado (#691)
+- `router.refresh()` que a pessoa não pediu pergunta antes a `serverReachable()`: sem servidor, o Next troca o refresh por uma navegação e a página se perde
+- Página lê a query por `firstParams(await searchParams)` (`lib/view/search-params.ts`) e valida id uuid antes do banco (`notFound()`)
 
 ### Estilo de código
 - Formatação via Prettier (config padrão do projeto)
