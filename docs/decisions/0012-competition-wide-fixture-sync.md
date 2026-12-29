@@ -178,5 +178,5 @@ assim que chega (uma gravação por vez), e o cron tem `maxDuration=300`.
 
 O resultado sai por liga. Falha de parte das ligas mantém o lock e o cron responde 200
 com `ok: false` (as copas falham em toda rodada enquanto o plano da API-Football estiver
-vencido, porque não têm reserva). Se nenhuma liga entrar, o sync lança, solta o lock e o
-cron responde 500; antes respondia `ok: true`.
+vencido, porque não têm reserva). Se nenhuma liga entrar, o sync lança, encurta o lock
+pra 10 min e o cron responde 500; antes respondia `ok: true`.

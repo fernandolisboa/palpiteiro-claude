@@ -3,7 +3,11 @@
 //
 // Backoff: baseDelayMs * factor^(attempt-1), with ±jitterRatio*100% noise.
 // If the thrown error exposes `retryAfterSeconds`, that overrides the
-// computed backoff (used to honor 429 `Retry-After` headers).
+// computed backoff (used to honor 429 `Retry-After` headers). Past
+// MAX_RETRY_AFTER_SECONDS it gives up instead of sleeping: the caller holds a
+// concurrency slot, and the fallback provider can answer now.
+
+export const MAX_RETRY_AFTER_SECONDS = 30;
 
 export type RetryOptions = {
   maxAttempts: number;
@@ -62,6 +66,9 @@ export async function withRetry<T>(
       }
       const retryAfter =
         err instanceof RetryableHttpError ? err.retryAfterSeconds : undefined;
+      if (retryAfter !== undefined && retryAfter > MAX_RETRY_AFTER_SECONDS) {
+        throw err;
+      }
       const delay =
         retryAfter !== undefined && Number.isFinite(retryAfter)
           ? Math.max(0, retryAfter * 1000)

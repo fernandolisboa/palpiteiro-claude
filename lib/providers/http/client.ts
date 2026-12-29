@@ -68,6 +68,10 @@ export type ProviderRequest = {
   endpoint: string;
   url: string;
   init?: RequestInit;
+  // Roda quando a chamada sai da fila de concorrência e de novo depois da do throttle:
+  // se lança, ela não vai à rede. Quem chama já pode ter descoberto, com a resposta de
+  // outra chamada, que esta seria recusada.
+  beforeSend?: () => void;
 };
 
 export type ProviderResponse = {
@@ -134,9 +138,11 @@ export function createProviderClient(
   };
 
   const send = (req: ProviderRequest): Promise<ProviderResponse> => {
-    return concurrency(() =>
-      throttle(() =>
-        withRetry(async (attempt) => {
+    return concurrency(async () => {
+      req.beforeSend?.();
+      return throttle(async () => {
+        req.beforeSend?.();
+        return withRetry(async (attempt) => {
           const controller = new AbortController();
           const timer = setTimeout(() => controller.abort(), timeoutMs);
           const start = Date.now();
@@ -246,9 +252,9 @@ export function createProviderClient(
           } finally {
             clearTimeout(timer);
           }
-        }, retryOpts),
-      ),
-    );
+        }, retryOpts);
+      });
+    });
   };
 
   const logCacheHit = (endpoint: string, latencyMs: number): void => {

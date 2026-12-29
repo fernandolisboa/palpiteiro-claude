@@ -345,7 +345,7 @@ describe("ensureUpcomingFixturesSynced", () => {
     errorSpy.mockRestore();
   });
 
-  it("todas as ligas falham: lança e libera o lock, em vez de dizer que deu certo (achado 5)", async () => {
+  it("todas as ligas falham: lança e encurta o lock, em vez de dizer que deu certo (achado 5)", async () => {
     const getFixturesBySeason = vi
       .fn()
       .mockRejectedValue(new Error("provider boom"));
@@ -356,7 +356,9 @@ describe("ensureUpcomingFixturesSynced", () => {
 
     expect(upsertSpy).not.toHaveBeenCalled();
     expect(invalidateSpy).not.toHaveBeenCalled();
-    expect(releaseMock).toHaveBeenCalledTimes(1);
+    // Nem 7 h travado nem um sync inteiro por visita enquanto os provedores estão fora.
+    expect(releaseMock).not.toHaveBeenCalled();
+    expect(acquireMock).toHaveBeenLastCalledWith({ force: true, ttlMs: 10 * 60_000 });
     errorSpy.mockRestore();
   });
 
@@ -382,6 +384,23 @@ describe("ensureUpcomingFixturesSynced", () => {
     releaseSlow([]);
     await run;
     expect(refreshSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("erro do Drizzle: guarda o motivo do banco, não o SQL com os parâmetros", async () => {
+    __setSportsDataProviderForTesting(makeProvider());
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    upsertSpy.mockImplementationOnce(() => {
+      throw new Error(`Failed query: insert\nparams: ${"x".repeat(100_000)}`, {
+        cause: Object.assign(new Error("connection refused"), { code: "08006" }),
+      });
+    });
+
+    const results = await ensureUpcomingFixturesSynced({
+      leagues: ["la_liga", "brasileirao_a"],
+    });
+
+    expect(results?.[0]).toMatchObject({ stage: "write", message: "connection refused" });
+    errorSpy.mockRestore();
   });
 
   it("falha de gravação de uma liga não perde as outras", async () => {

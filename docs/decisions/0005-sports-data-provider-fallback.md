@@ -187,5 +187,8 @@ pra todas as chamadas, inclusive a perna de odds e o placar ao vivo; recusa de p
 (`plan`) vale pro mesmo endpoint, parâmetros e temporada. Passado o prazo uma chamada
 volta a sair, então plano renovado entra sozinho. `rateLimit` (por minuto) não bloqueia.
 
-O bloqueio é por processo, não no KV: cada instância nova gasta uma chamada pra
-descobrir, o que custa menos que uma leitura do KV em toda chamada.
+O bloqueio é por processo, não no KV: cada instância nova gasta poucas chamadas pra
+descobrir (as que já estavam em voo; quem está na fila desiste), o que custa menos que
+uma leitura do KV em toda chamada.
+
+`Retry-After` acima de 30 s não é esperado: a chamada falha e a reserva assume.

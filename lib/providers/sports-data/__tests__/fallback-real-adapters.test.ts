@@ -160,14 +160,6 @@ describe("a reserva assume quando a API-Football não atende", () => {
     expect(calls.reserve).toHaveLength(0);
   });
 
-  it("erro de programação continua subindo, sem virar falha do provedor", async () => {
-    stubFetch(() => json({ response: null, errors: [] }));
-    const provider = await loadProvider();
-    await expect(
-      settle(provider.getFixturesBySeason("liga-que-nao-existe" as never)),
-    ).rejects.not.toMatchObject({ name: "SportsDataTransientError" });
-  });
-
   it("com as duas fora, o erro diz provedor indisponível (desfalques degradam em vez de derrubar a análise)", async () => {
     const { getAbsencesProvider } = await import("@/lib/providers/absences");
     stubFetch(() => json({}, 403));
@@ -186,6 +178,31 @@ describe("plano ou conta sem acesso: não insiste (achado 5)", () => {
     await settle(provider.getFixturesBySeason("la_liga"));
     expect(calls.primary).toHaveLength(1);
     expect(calls.reserve).toHaveLength(3);
+  });
+
+  it("em paralelo, como no sync: quem está na fila desiste assim que a recusa chega", async () => {
+    stubFetch(() => json(PLAN_ERROR));
+    const provider = await loadProvider();
+    const leagues = [
+      "brasileirao_a",
+      "champions_league",
+      "serie_a",
+      "bundesliga",
+      "ligue_1",
+      "premier_league",
+      "la_liga",
+      "copa_libertadores",
+      "copa_sudamericana",
+      "world_cup",
+    ] as const;
+    const start = Date.now();
+    await settle(
+      Promise.allSettled(leagues.map((l) => provider.getFixturesBySeason(l, 2026))),
+    );
+    // Concorrência 2: só saem as que já estavam em voo, e ninguém espera a janela de 60 s.
+    expect(calls.primary.length).toBeLessThanOrEqual(4);
+    expect(calls.reserve).toHaveLength(8); // as copas não têm reserva
+    expect(Date.now() - start).toBeLessThan(5_000);
   });
 
   it("bloqueio do plano é por temporada: a que o plano cobre segue na API-Football", async () => {

@@ -540,6 +540,11 @@ describe("wrapFootballDataOrgError", () => {
   });
 });
 
+it("wrapFootballDataOrgError: erro de programação sobe igual, sem virar provedor fora", () => {
+  const bug = new TypeError("x is not a function");
+  expect(() => wrapFootballDataOrgError(bug, "getStandings", {})).toThrow(bug);
+});
+
 describe("resolveTeamId (football-data-org)", () => {
   it("resolves a known canonical name", () => {
     expect(resolveTeamId("SE Palmeiras", "brasileirao_a", "getH2H")).toBe(

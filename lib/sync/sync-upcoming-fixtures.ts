@@ -1,5 +1,6 @@
 import { upsertMatchesFromProvider } from "@/lib/db/queries/matches";
 import { getActiveLeagues } from "@/lib/db/queries/league-settings";
+import { extractDbCause } from "@/lib/db/pg-error";
 import { getSportsDataProvider } from "@/lib/providers/sports-data";
 import type { SupportedLeague } from "@/lib/providers/sports-data/leagues";
 import type { NormalizedFixture } from "@/lib/providers/sports-data/types";
@@ -18,6 +19,13 @@ import { reconcileRescheduledFixtures } from "@/lib/sync/rescheduled-fixtures";
 // rápido, exceto num DB/KV genuinamente fresco. 7h cobre o gap de 6h com folga.
 const SYNC_LOCK_TTL_MS = 7 * 60 * 60 * 1000; // 7h
 
+// Nenhuma liga entrou: tenta de novo logo, mas não a cada visita à lista de jogos (o
+// `after()` da home ocuparia a fila do provedor de reserva junto com as análises).
+const FAILED_SYNC_LOCK_TTL_MS = 10 * 60 * 1000;
+
+// O erro do Drizzle traz o SQL e todos os parâmetros (~150 KB por liga).
+const MAX_ERROR_CHARS = 300;
+
 /**
  * Sync das fixtures das ligas ativas (`league_settings`, lidas no início do run —
  * ADR 0050; `opts.leagues` injeta a lista em teste). Para cada liga ativa
@@ -32,8 +40,9 @@ const SYNC_LOCK_TTL_MS = 7 * 60 * 60 * 1000; // 7h
  *   - Se o lock não é adquirido (outro já segura) retorna cedo (no-op).
  *   - `force: true` (usado pelo cron) bypassa o lock e sempre roda, refrescando
  *     o TTL.
- *   - Nenhuma liga sincronizada (ou erro ao ler as ligas) libera o lock pra retry
- *     imediato. Falha de parte das ligas mantém o lock: a próxima rodada do cron cobre.
+ *   - Erro ao ler as ligas libera o lock pra retry imediato; nenhuma liga
+ *     sincronizada o encurta (FAILED_SYNC_LOCK_TTL_MS). Falha de parte das ligas
+ *     mantém o lock: a próxima rodada do cron cobre.
  *
  * Devolve o resultado por liga, ou `null` quando o lock não foi adquirido.
  *
@@ -54,7 +63,11 @@ export async function ensureUpcomingFixturesSynced(
       opts.leagues ?? (await getActiveLeagues())
     );
   } catch (err) {
-    await releaseSyncLock();
+    if (err instanceof FixtureSyncFailedError) {
+      await acquireSyncLock({ force: true, ttlMs: FAILED_SYNC_LOCK_TTL_MS });
+    } else {
+      await releaseSyncLock();
+    }
     throw err;
   }
 }
@@ -103,7 +116,8 @@ export async function syncFixturesForLeagues(
     stage: "fetch" | "write",
     err: unknown
   ): LeagueSyncResult => {
-    const message = err instanceof Error ? err.message : String(err);
+    // `extractDbCause`: na gravação, o motivo real está no `cause` do Drizzle.
+    const message = extractDbCause(err).message.slice(0, MAX_ERROR_CHARS);
     console.error(
       JSON.stringify({
         scope: "sync-upcoming-fixtures",

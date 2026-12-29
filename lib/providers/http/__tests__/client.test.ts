@@ -58,6 +58,17 @@ describe("espera entre tentativas (achado 6)", () => {
   });
 });
 
+describe("Retry-After longo demais", () => {
+  it("desiste na hora em vez de segurar a fila, pra reserva assumir", async () => {
+    stubFetch(() => new Response("", { status: 429, headers: { "retry-after": "3600" } }));
+    const p = client().send(REQ);
+    p.catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(100);
+    await expect(p).rejects.toMatchObject({ statusCode: 429 });
+    expect(sentAt).toEqual([0]);
+  });
+});
+
 describe("parseRetryAfterSeconds", () => {
   const now = Date.parse("2026-12-29T12:00:00Z");
   it.each([

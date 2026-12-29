@@ -260,6 +260,7 @@ async function fetchAndParseUnguarded<S extends z.ZodTypeAny>(
     const r = await opts.client.send({
       endpoint: opts.endpoint,
       url,
+      beforeSend: () => assertApiFootballAvailable(opts.endpoint, params),
       init: {
         method: "GET",
         headers: { "x-apisports-key": key, Accept: "application/json" },
