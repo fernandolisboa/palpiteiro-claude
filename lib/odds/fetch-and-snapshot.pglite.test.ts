@@ -555,3 +555,75 @@ describe("ensureOddsSnapshotsFresh — gate de pré-jogo (quota)", () => {
     expectNoProviderCall();
   });
 });
+
+// O batch da liga só grava jogos dos próximos 7 dias. Buscar por um jogo mais distante
+// pagava 2 créditos por visita sem gravar nada, então a captura nunca ficava fresca.
+describe("ensureOddsSnapshotsFresh — jogo além da janela gravada (quota)", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+
+  async function farMatch(kickoffAt: Date) {
+    await realDb
+      .delete(schema.matches)
+      .where(eq(schema.matches.externalId, "ext-far"));
+    const [m] = await realDb
+      .insert(schema.matches)
+      .values({
+        externalId: "ext-far",
+        league: "brasileirao_a",
+        homeTeam: "CR Flamengo",
+        awayTeam: "Fluminense FC",
+        kickoffAt,
+      })
+      .returning();
+    return m;
+  }
+
+  function at(event: OddsApiEventOdds, kickoffAt: Date): OddsApiEventOdds {
+    return { ...event, commence_time: kickoffAt.toISOString() };
+  }
+
+  it("mais de 7 dias: mercados featured não chamam o provider", async () => {
+    const now = new Date();
+    const kickoffAt = new Date(now.getTime() + 7 * DAY + 1000);
+    const match = await farMatch(kickoffAt);
+    getOddsForSport.mockResolvedValue([at(totalsEvent(), kickoffAt)]);
+
+    const result = await ensureOddsSnapshotsFresh(match, {
+      now,
+      markets: [OVER_UNDER, MATCH_RESULT],
+    });
+
+    expect(getOddsForSport).not.toHaveBeenCalled();
+    expect(result).toBeNull();
+  });
+
+  it("exatamente 7 dias: busca, grava, e a 2ª visita reusa", async () => {
+    const now = new Date();
+    const kickoffAt = new Date(now.getTime() + 7 * DAY);
+    const match = await farMatch(kickoffAt);
+    getOddsForSport.mockResolvedValue([at(totalsEvent(), kickoffAt)]);
+
+    expect(await ensureOddsSnapshotsFresh(match, { now })).not.toBeNull();
+    await ensureOddsSnapshotsFresh(match, { now: new Date(now.getTime() + 60_000) });
+
+    expect(getOddsForSport).toHaveBeenCalledTimes(1);
+  });
+
+  it("mais de 7 dias, mercado por evento: segue buscando, porque grava o próprio jogo", async () => {
+    const now = new Date();
+    const kickoffAt = new Date(now.getTime() + 10 * DAY);
+    const match = await farMatch(kickoffAt);
+    getEventsForSport.mockResolvedValue([
+      { ...bttsEventListItem(), commence_time: kickoffAt.toISOString() },
+    ]);
+    getOddsForEvent.mockResolvedValue(at(bttsEvent(), kickoffAt));
+
+    await ensureOddsSnapshotsFresh(match, { now, markets: [BTTS] });
+    await ensureOddsSnapshotsFresh(match, {
+      now: new Date(now.getTime() + 60_000),
+      markets: [BTTS],
+    });
+
+    expect(getOddsForEvent).toHaveBeenCalledTimes(1);
+  });
+});

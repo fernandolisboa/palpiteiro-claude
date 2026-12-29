@@ -1,6 +1,9 @@
 import { getEnableClvCapture } from "@/lib/db/queries/ai-config";
 import { getNonPassPredictionsNearKickoff } from "@/lib/db/queries/predictions";
-import { CLV_CAPTURE_LOOKAHEAD_MS } from "@/lib/odds/clv-window";
+import {
+  CLV_CAPTURE_LOOKAHEAD_MS,
+  closingCaptureFreshnessMs,
+} from "@/lib/odds/clv-window";
 import { ensureOddsSnapshotsFresh } from "@/lib/odds/fetch-and-snapshot";
 import {
   getDescriptor,
@@ -35,7 +38,10 @@ export type CaptureClosingLinesSummary = {
 /**
  * Captura a closing line dos jogos com KO em ≤90min que têm predição non-pass.
  *
- * SEQUENCIAL de propósito: o gate de frescor de 30min do `ensureOddsSnapshotsFresh`
+ * Até 2 buscas por jogo e mercado quando a captura grava: uma cedo e uma no último run
+ * antes do apito (`closingCaptureFreshnessMs`).
+ *
+ * SEQUENCIAL de propósito: o gate de frescor do `ensureOddsSnapshotsFresh`
  * faz o 1º jogo stale de uma liga buscar a liga INTEIRA (featured) e gravar snapshots
  * pra TODOS os jogos da janela; os próximos da mesma liga acham fresco e pulam (0
  * créditos). Paralelo arriscaria 2 jogos stale da mesma liga buscarem antes de
@@ -102,7 +108,11 @@ export async function captureClosingLines(
       continue;
     }
     try {
-      await ensureOddsSnapshotsFresh(c.match, { markets: descriptors, now });
+      await ensureOddsSnapshotsFresh(c.match, {
+        markets: descriptors,
+        now,
+        freshnessMs: closingCaptureFreshnessMs(c.match.kickoffAt, now),
+      });
       capturedMatches++;
     } catch (err) {
       errors++;
