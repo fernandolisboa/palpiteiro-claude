@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 
 import {
   slipFullNotice,
@@ -11,10 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import {
-  analyzeUserPalpite,
-  type AnalyzeUserPalpiteResult,
-} from "@/app/actions/user-palpite";
+import { analyzeUserPalpite } from "@/app/actions/user-palpite";
 import {
   isPastScore,
   palpiteToLeg,
@@ -30,6 +27,7 @@ import {
   type PalpiteResult,
   type UserPalpite,
 } from "@/lib/user-palpite/types";
+import { useFormAction, type FormActionProps } from "@/lib/client/use-form-action";
 import { markRouterCacheStale } from "@/lib/nav/router-cache";
 import { cn } from "@/lib/utils";
 import {
@@ -72,6 +70,15 @@ const CHIP_GOALS = [0, 1, 2, 3, 4, 5];
 const ALL_GOALS = Array.from({ length: MAX_PALPITE_GOALS + 1 }, (_, i) => i);
 
 type Mode = "score" | "result";
+
+// A action não revalida (a tela mostra o retorno): a página do jogo guardada no cache do
+// roteador é relida quando reaberta (#639). Aqui e não no `onSuccess`, que não roda se a
+// pessoa sai da página antes da resposta.
+const analyzeAndMarkStale: typeof analyzeUserPalpite = async (prev, formData) => {
+  const result = await analyzeUserPalpite(prev, formData);
+  if (result.ok) markRouterCacheStale();
+  return result;
+};
 
 export function SeuPalpite({
   matchId,
@@ -132,16 +139,13 @@ export function SeuPalpite({
     setResult(r);
   }
 
-  const [state, analyzeAction, analyzing] = useActionState<
-    AnalyzeUserPalpiteResult | null,
-    FormData
-  >(async (prev, formData) => {
-    const result = await analyzeUserPalpite(prev, formData);
-    // A action não revalida (a tela mostra o retorno): a página do jogo guardada no
-    // cache do roteador é relida quando reaberta (#639).
-    if (result.ok) markRouterCacheStale();
-    return result;
-  }, null);
+  const {
+    state,
+    formProps: analyzeFormProps,
+    pending: analyzing,
+  } = useFormAction(analyzeAndMarkStale, {
+    hint: "A análise pode ter sido salva: atualize a página antes de pedir de novo.",
+  });
   const analysis = state?.ok ? state.analysis : latest;
 
   const picker = model && (
@@ -291,7 +295,7 @@ export function SeuPalpite({
                   matchId={matchId}
                   palpite={past ? null : palpite}
                   live={inPlay !== null}
-                  action={analyzeAction}
+                  formProps={analyzeFormProps}
                   pending={analyzing}
                   error={state && !state.ok ? state.error : null}
                 />
@@ -418,7 +422,7 @@ function AnalyzeForm({
   matchId,
   palpite,
   live,
-  action,
+  formProps,
   pending,
   error,
 }: {
@@ -427,7 +431,7 @@ function AnalyzeForm({
   // A página foi montada com o jogo rolando: o servidor recusa o pedido ao vivo vindo de
   // uma página de pré-jogo (pede para atualizar).
   live: boolean;
-  action: (fd: FormData) => void;
+  formProps: FormActionProps;
   pending: boolean;
   error: string | null;
 }) {
@@ -436,7 +440,7 @@ function AnalyzeForm({
   const hintId = useId();
   const ready = palpite !== null && reason.trim().length >= MIN_REASON_CHARS;
   return (
-    <form action={action} className="flex flex-col gap-2">
+    <form {...formProps} className="flex flex-col gap-2">
       <input type="hidden" name="matchId" value={matchId} />
       <input type="hidden" name="palpite" value={palpite ? JSON.stringify(palpite) : ""} />
       <input type="hidden" name="pageLive" value={live ? "1" : "0"} />

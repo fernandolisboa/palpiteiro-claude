@@ -83,6 +83,7 @@ import type {
   MatchListRowView,
   RecentMatchView,
 } from "@/lib/view/types";
+import { firstParams, type RawSearchParams } from "@/lib/view/search-params";
 import type { SupportedLeague } from "@/lib/providers/sports-data/leagues";
 import { RevisitRefresh } from "@/components/revisit-refresh";
 
@@ -105,18 +106,20 @@ const UPCOMING_LIMIT = 100;
 const RANGE_LIMIT = 200;
 
 type PageProps = {
-  searchParams: Promise<{
-    league?: string;
-    preset?: string;
-    from?: string;
-    to?: string;
-    // Busca e filtros da lista (#643): texto, time (escudo) e analisados.
-    q?: string;
-    team?: string;
-    analyzed?: string;
-    // "rever o tour" (/como-usar) — força o tour guiado mesmo já concluído/pulado.
-    [TOUR_FORCE_PARAM]?: string;
-  }>;
+  searchParams: Promise<
+    RawSearchParams<
+      | "league"
+      | "preset"
+      | "from"
+      | "to"
+      // Busca e filtros da lista (#643): texto, time (escudo) e analisados.
+      | "q"
+      | "team"
+      | "analyzed"
+      // "rever o tour" (/como-usar) — força o tour guiado mesmo já concluído/pulado.
+      | typeof TOUR_FORCE_PARAM
+    >
+  >;
 };
 
 // "Todos" = só as ligas ATIVAS (nunca o histórico de uma liga inativa, ex.: a
@@ -138,7 +141,7 @@ export default async function JogosPage({ searchParams }: PageProps) {
     team: teamParam,
     analyzed: analyzedParam,
     [TOUR_FORCE_PARAM]: tourParam,
-  } = await searchParams;
+  } = firstParams(await searchParams);
   // Ligas ativas por request (league_settings, ADR 0050 — toggle no admin vale sem
   // deploy; nunca vazia, cai no fallback em código) e sessão em paralelo: as duas
   // são idas ao banco independentes. A ordem dos redirects abaixo não muda.

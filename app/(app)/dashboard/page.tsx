@@ -28,6 +28,7 @@ import { enrichDashboardRowsWithClosing } from "@/lib/dashboard/clv-enrich";
 import { getRequestTimeZone } from "@/lib/server/request-timezone";
 import { getUserDashboardRows } from "@/lib/db/queries/dashboard";
 import { paginate } from "@/lib/view/paginate";
+import { firstParams, type RawSearchParams } from "@/lib/view/search-params";
 import { RevisitRefresh } from "@/components/revisit-refresh";
 
 // Análises por página na tabela (#577). Só na página do usuário: o admin vê tudo.
@@ -38,16 +39,13 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Desempenho" };
 
 type PageProps = {
-  searchParams: Promise<{
-    status?: string;
-    league?: string;
-    market?: string;
-    page?: string;
-  }>;
+  searchParams: Promise<RawSearchParams<"status" | "league" | "market" | "page">>;
 };
 
 export default async function DashboardPage({ searchParams }: PageProps) {
-  const { status, league, market, page: rawPage } = await searchParams;
+  const { status, league, market, page: rawPage } = firstParams(
+    await searchParams,
+  );
 
   // Middleware garante sessão; redirect defensivo caso o matcher mude.
   const session = await auth();

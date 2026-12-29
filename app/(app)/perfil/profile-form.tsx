@@ -1,11 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
-
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-import { updateProfile, type UpdateProfileResult } from "@/app/actions/profile";
+import { updateProfile } from "@/app/actions/profile";
+import { useFormAction } from "@/lib/client/use-form-action";
 
 type Props = {
   email: string;
@@ -14,19 +13,14 @@ type Props = {
 };
 
 export function ProfileForm({ email, initialName, initialImage }: Props) {
-  const [state, action, pending] = useActionState<
-    UpdateProfileResult | null,
-    FormData
-  >(updateProfile, null);
+  const { state, pending, formProps } = useFormAction(updateProfile);
 
   return (
-    // key = valor persistido: o React 19 reseta o <form> depois de uma action e
-    // volta os campos não controlados pro defaultValue da MONTAGEM (o do select não
-    // acompanha o prop). Remontar quando o servidor devolve o valor novo faz o reset
-    // cair no valor salvo em vez do antigo.
+    // key = valor persistido: remontar quando o servidor devolve o valor novo leva os
+    // campos não controlados pro valor salvo. Uma recusa não limpa nada (useFormAction).
     <form
       key={`${initialName}|${initialImage}`}
-      action={action}
+      {...formProps}
       className="flex flex-col gap-4"
     >
       <label className="flex flex-col gap-1">

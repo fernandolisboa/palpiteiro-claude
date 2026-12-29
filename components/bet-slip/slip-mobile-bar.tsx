@@ -56,10 +56,21 @@ export function SlipMobileBar() {
 
   if (!slip) return null;
   const count = slip.legs.length;
-  const visible = count > 0 || slip.registerState !== null;
+  // Com a folha fechada, o painel não está à vista: o leitor de tela ouve daqui o aviso
+  // ("no máximo 8 seleções") e a falha de um registro que terminou depois de fechar.
+  const failure =
+    !slip.registering && slip.registerState && !slip.registerState.ok
+      ? slip.registerState.error
+      : null;
+  const message = slip.notice ?? failure;
+  const visible = count > 0 || slip.registerState?.ok === true;
 
   return (
     <>
+      {/* Sempre montada: região viva que nasce junto com o texto não é anunciada. */}
+      <p role="status" className="sr-only lg:hidden">
+        {message}
+      </p>
       {visible && (
         <div className={BAR}>
           <Button className="w-full" onClick={() => slip.setSheetOpen(true)}>
@@ -73,7 +84,10 @@ export function SlipMobileBar() {
           lista ganhar uma seleção. */}
       {visible &&
         mounted &&
-        createPortal(<div aria-hidden className={BAR_CLEARANCE} />, document.body)}
+        createPortal(
+          <div aria-hidden className={BAR_CLEARANCE} />,
+          document.body,
+        )}
       <Sheet open={slip.sheetOpen} onOpenChange={slip.setSheetOpen}>
         <SheetContent side="bottom" className="max-h-[88vh] overflow-y-auto p-0">
           <SheetHeader className="pb-0">

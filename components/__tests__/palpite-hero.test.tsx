@@ -5,6 +5,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 // O HERO roda pela rota de streaming (ADR 0064) e faz router.refresh() no fim.
 const nav = vi.hoisted(() => ({ refresh: vi.fn() }));
+// Com a rede de volta (o refresh do fim do run só sai se o servidor responde).
+vi.mock("@/lib/client/server-reachable", () => ({ serverReachable: async () => true }));
+
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: nav.refresh }) }));
 
 // PalpiteHero usa useActionState(runPalpiteHero) — mock leve pra não puxar o server

@@ -1,13 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
-
 import {
   setUserAccess,
   setUserRole,
   type AdminUserResult,
 } from "@/app/actions/admin-users";
 import { Button } from "@/components/ui/button";
+import { useFormAction } from "@/lib/client/use-form-action";
 
 type Props = {
   userId: string;
@@ -38,14 +37,8 @@ function Status({ state }: { state: AdminUserResult | null }) {
 }
 
 export function UserAdminControls({ userId, role, allowed, isSelf }: Props) {
-  const [roleState, roleAction, rolePending] = useActionState<
-    AdminUserResult | null,
-    FormData
-  >(setUserRole, null);
-  const [accessState, accessAction, accessPending] = useActionState<
-    AdminUserResult | null,
-    FormData
-  >(setUserAccess, null);
+  const roleForm = useFormAction(setUserRole);
+  const accessForm = useFormAction(setUserAccess);
 
   const nextRole = role === "admin" ? "user" : "admin";
 
@@ -71,15 +64,15 @@ export function UserAdminControls({ userId, role, allowed, isSelf }: Props) {
           </span>
         </div>
         <div className="flex items-center gap-3">
-          <Status state={roleState} />
-          <form action={roleAction}>
+          <Status state={roleForm.state} />
+          <form {...roleForm.formProps}>
             <input type="hidden" name="userId" value={userId} />
             <input type="hidden" name="role" value={nextRole} />
             <Button
               type="submit"
               variant="outline"
               size="sm"
-              disabled={rolePending || isSelf}
+              disabled={roleForm.pending || isSelf}
             >
               {role === "admin" ? "Rebaixar p/ usuário" : "Tornar admin"}
             </Button>
@@ -95,15 +88,15 @@ export function UserAdminControls({ userId, role, allowed, isSelf }: Props) {
           </span>
         </div>
         <div className="flex items-center gap-3">
-          <Status state={accessState} />
-          <form action={accessAction}>
+          <Status state={accessForm.state} />
+          <form {...accessForm.formProps}>
             <input type="hidden" name="userId" value={userId} />
             <input type="hidden" name="allowed" value={String(!allowed)} />
             <Button
               type="submit"
               variant="outline"
               size="sm"
-              disabled={accessPending || (isSelf && allowed)}
+              disabled={accessForm.pending || (isSelf && allowed)}
             >
               {allowed ? "Revogar acesso" : "Conceder acesso"}
             </Button>

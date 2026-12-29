@@ -22,6 +22,7 @@ import { displayTeamName } from "@/lib/view/team-labels";
 import { loadListInPlayStates } from "@/lib/live/list-states";
 import { toMatchRowView } from "@/lib/view/match";
 import type { MatchRowView } from "@/lib/view/types";
+import { decodeSegment } from "@/lib/view/search-params";
 import { RevisitRefresh } from "@/components/revisit-refresh";
 
 // Render dinâmico explícito: lê o cookie de fuso (#1) por-request via
@@ -38,7 +39,8 @@ const loadTeamMatches = cache(getMatchesByTeam);
 
 // Título da aba com o nome do time (#441), o mesmo nome de exibição do cabeçalho.
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const canonical = decodeURIComponent((await params).team);
+  const canonical = decodeSegment((await params).team);
+  if (canonical === null) return { title: "Time" };
   const { past, future } = await loadTeamMatches(canonical);
   const sample = future[0] ?? past[0];
   if (!sample) return { title: "Time" };
@@ -49,7 +51,8 @@ export default async function TeamHistoryPage({ params }: PageProps) {
   const { team } = await params;
   // Route key = nome CANÔNICO do time, URL-encoded (não slug, não id — #407).
   // Round-trip lossless: o canonical tem espaços/acentos/barras.
-  const canonical = decodeURIComponent(team);
+  const canonical = decodeSegment(team);
+  if (canonical === null) notFound();
 
   // Middleware garante sessão; redirect defensivo caso o matcher mude.
   const session = await auth();

@@ -67,7 +67,7 @@ function SlipExplainContent({ slipIds }: { slipIds: string[] }) {
 
   return (
     <form
-      action={slip.explainAction}
+      {...slip.explainForm}
       className="flex flex-col gap-1.5 px-4 pb-3"
     >
       <input type="hidden" name="slipIds" value={JSON.stringify(slipIds)} />

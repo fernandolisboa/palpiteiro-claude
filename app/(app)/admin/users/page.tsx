@@ -5,17 +5,18 @@ import { ChevronRight } from "lucide-react";
 import { PageHeading } from "@/components/admin/page-heading";
 import { auth } from "@/auth";
 import { searchUsers } from "@/lib/db/queries/users";
+import { firstParams, type RawSearchParams } from "@/lib/view/search-params";
 import { RevisitRefresh } from "@/components/revisit-refresh";
 
 export const dynamic = "force-dynamic";
 
 type PageProps = {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<RawSearchParams<"q">>;
 };
 
 // Gateado por app/admin/layout.tsx (role === "admin" → notFound pra outros).
 export default async function AdminUsersPage({ searchParams }: PageProps) {
-  const { q } = await searchParams;
+  const { q } = firstParams(await searchParams);
 
   // Re-check defensivo: estes dados cruzam usuários (predições/payloads alheios).
   // Defense-in-depth — NÃO confiar só no gate do layout. Espelha costs.

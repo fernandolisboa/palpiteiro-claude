@@ -13,6 +13,7 @@ import { resolveSlipFilter, summarizeSlipLedger } from "@/lib/bets/slip-ledger";
 import { getUserBetSlipLedger, getUserBetSlipsPage } from "@/lib/db/queries/user-bets";
 import { getRequestTimeZone } from "@/lib/server/request-timezone";
 import { RevisitRefresh } from "@/components/revisit-refresh";
+import { firstParams, type RawSearchParams } from "@/lib/view/search-params";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,7 @@ const PAGER_LINK =
   "text-meta uppercase tracking-label text-muted-foreground hover:text-foreground";
 
 type PageProps = {
-  searchParams: Promise<{ cursor?: string; status?: string }>;
+  searchParams: Promise<RawSearchParams<"cursor" | "status">>;
 };
 
 export default async function ApostasPage({ searchParams }: PageProps) {
@@ -44,7 +45,7 @@ export default async function ApostasPage({ searchParams }: PageProps) {
   if (!session?.user?.id) redirect("/signin");
   const userId = session.user.id;
 
-  const { cursor, status } = await searchParams;
+  const { cursor, status } = firstParams(await searchParams);
   const now = new Date();
   const [ledger, timeZone] = await Promise.all([
     getUserBetSlipLedger(userId, now),

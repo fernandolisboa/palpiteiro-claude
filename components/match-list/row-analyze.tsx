@@ -15,6 +15,7 @@ import {
   toHeroRunOutcome,
   type HeroRunOutcome,
 } from "@/lib/ai/progress/protocol";
+import { serverReachable } from "@/lib/client/server-reachable";
 import { markRouterCacheStale } from "@/lib/nav/router-cache";
 import { useOptionalRouter } from "@/lib/nav/use-optional-router";
 import { cn } from "@/lib/utils";
@@ -126,7 +127,15 @@ export function useRowAnalysis(
     // `hasPrediction`; "analisado" só quando o run disse que deu certo.
     if (finished.outcome?.ok) setRowState(matchId, { kind: "done" });
     consumeRun(matchId);
-    if (finished.refresh) router?.refresh();
+    if (!finished.refresh) return;
+    if (finished.outcome?.ok) {
+      router?.refresh();
+      return;
+    }
+    // Sem o desfecho, o acompanhamento desistiu, e pode ter sido por falta de rede.
+    void serverReachable().then((reachable) => {
+      if (reachable) router?.refresh();
+    });
   }, [finished, matchId, router]);
 
   const start = useCallback(() => {

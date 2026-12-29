@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Sparkles, TriangleAlert } from "lucide-react";
 
 import { useBetSlip, type BetSlipContextValue } from "@/components/bet-slip/bet-slip-provider";
@@ -334,12 +334,21 @@ function ExactScoreRow({ grid, slip }: { grid: BetGridView; slip: BetSlipContext
 }
 
 function FreeText({ slip }: { slip: BetSlipContextValue }) {
-  const { parseState } = slip;
+  const { parseState, parseFills } = slip;
+  // O texto só some quando virou seleção na lista: recusa, rede que caiu, lista cheia ou
+  // nenhuma perna aproveitada deixam o campo como estava, pra corrigir e mandar de novo.
+  const formRef = useRef<HTMLFormElement>(null);
+  const seen = useRef(parseFills);
+  useEffect(() => {
+    if (parseFills === seen.current) return;
+    seen.current = parseFills;
+    formRef.current?.reset();
+  }, [parseFills]);
   const parseError = parseState && !parseState.ok ? parseState.error : null;
   const parseWarnings = parseState?.ok ? parseState.warnings : [];
   return (
     <div className="flex flex-col gap-2 px-4 py-3">
-      <form action={slip.parseAction} className="flex flex-col gap-2">
+      <form ref={formRef} {...slip.parseForm} className="flex flex-col gap-2">
         <input type="hidden" name="matchId" value={slip.matchId} />
         {/* Tabela ao vivo? O parse recusa (sem LLM) o que o registro recusaria. */}
         <input type="hidden" name="gridLive" value={slip.grid?.live ? "1" : "0"} />

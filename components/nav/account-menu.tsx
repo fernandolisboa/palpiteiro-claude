@@ -4,6 +4,7 @@ import { IntentLink } from "@/components/intent-link";
 import { ChevronDown } from "lucide-react";
 
 import { signOutAction } from "@/app/actions/auth";
+import { ActionForm } from "@/components/action-form";
 import { UserAvatar } from "@/components/user-avatar";
 import {
   DropdownMenu,
@@ -62,13 +63,13 @@ export function AccountMenu({ viewer }: { viewer: Viewer }) {
         {/* Sair é server action. `preventDefault` no select segura o menu aberto: fechar
             desmontaria o <form> do portal antes do dispatch da action. O redirect pra
             /signin desmonta tudo em seguida. */}
-        <form action={signOutAction}>
+        <ActionForm action={signOutAction} errorClassName="max-w-48 px-2 py-1.5 text-meta">
           <DropdownMenuItem asChild onSelect={(event) => event.preventDefault()}>
             <button type="submit" className="w-full text-left">
               sair
             </button>
           </DropdownMenuItem>
-        </form>
+        </ActionForm>
       </DropdownMenuContent>
     </DropdownMenu>
   );

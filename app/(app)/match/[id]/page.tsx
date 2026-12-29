@@ -100,6 +100,7 @@ import type {
   MatchHeroView,
   PreviousAnalysisItem,
 } from "@/lib/view/types";
+import { firstParams, type RawSearchParams } from "@/lib/view/search-params";
 import { cn } from "@/lib/utils";
 import { RevisitRefresh } from "@/components/revisit-refresh";
 
@@ -118,7 +119,7 @@ export const dynamic = "force-dynamic";
 
 type PageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ back?: string; aba?: string | string[] }>;
+  searchParams: Promise<RawSearchParams<"back" | "aba">>;
 };
 
 // Uma leitura do jogo por request, compartilhada entre a metadata e a página.
@@ -145,7 +146,7 @@ export default async function MatchPage({ params, searchParams }: PageProps) {
   // param `back` (validado anti open-redirect; fallback /jogos). Um jogo pode ser
   // aberto da lista /jogos OU do histórico de um time (/time/[team], #408) — ambas
   // as bases são aceitas; fallback = /jogos (origem default).
-  const query = await searchParams;
+  const query = firstParams(await searchParams);
   const backHref = resolveBackHref(query.back, ["/jogos", "/time"]);
   // Aba aberta (#576): o SSR já sai com ela visível (sem pulo); depois a troca é local.
   const initialTab = parseMatchTab(query.aba);

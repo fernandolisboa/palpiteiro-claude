@@ -1,11 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
-
 import { Button } from "@/components/ui/button";
+import { useFormAction } from "@/lib/client/use-form-action";
 import type { SupportedLeague } from "@/lib/providers/sports-data/leagues";
 
-import { toggleLeague, type ToggleLeagueResult } from "./actions";
+import { toggleLeague } from "./actions";
 
 type Props = {
   league: SupportedLeague;
@@ -15,13 +14,10 @@ type Props = {
 
 /** Botão de ligar/desligar uma liga no /admin/leagues (Server Action). */
 export function LeagueToggle({ league, label, active }: Props) {
-  const [state, action, pending] = useActionState<
-    ToggleLeagueResult | null,
-    FormData
-  >(toggleLeague, null);
+  const { state, pending, formProps } = useFormAction(toggleLeague);
 
   return (
-    <form action={action} className="flex flex-col items-end gap-1">
+    <form {...formProps} className="flex flex-col items-end gap-1">
       <input type="hidden" name="league" value={league} />
       <input type="hidden" name="active" value={active ? "false" : "true"} />
       <Button

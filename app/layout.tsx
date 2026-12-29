@@ -1,22 +1,12 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { BODY_CLASS } from "@/app/fonts";
 import { SiteFooter } from "@/components/site-footer";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeScript } from "@/components/theme-script";
 import { TimezoneSync } from "@/components/timezone-sync";
 import { THEME_PROVIDER_PROPS } from "@/lib/theme";
 import { VersionChecker } from "@/components/version-checker";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://palpiteiro.live"),
@@ -54,9 +44,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR" suppressHydrationWarning>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+      <body className={BODY_CLASS}>
         <ThemeScript />
         <ThemeProvider {...THEME_PROVIDER_PROPS}>
           {children}
