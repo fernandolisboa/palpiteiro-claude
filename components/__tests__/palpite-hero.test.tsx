@@ -1089,6 +1089,77 @@ describe("PalpiteHero — progresso ao vivo do run (ADR 0064)", () => {
     await h.cleanup();
   });
 
+  it("outra aba já roda este jogo: acompanha o run de lá em vez de mostrar erro (#701)", async () => {
+    const s = controlledFetch();
+    vi.stubGlobal("fetch", s.fetchMock);
+    // O marcador ainda é o desfecho do run anterior: não vale como resultado deste.
+    s.state.marker = {
+      ...snapshot("run-velho"),
+      status: "done",
+      outcome: { ok: false, error: "Erro velho." },
+    };
+    const h = await mountHero();
+    await h.submit();
+    s.push({ t: "run", id: "run-recusado" });
+    s.push({ t: "result", outcome: { ok: false, error: "Já está rodando.", busy: true } });
+    s.state.marker = {
+      ...snapshot("run-da-outra-aba"),
+      intent: "palpite",
+      steps: [{ id: "jev", status: "active", label: "Consultando o JEV" }],
+    };
+    s.close();
+    await h.flush();
+    expect(rows(h.container)).toEqual(["active:Consultando o JEV"]);
+    expect(h.container.textContent).not.toContain("Já está rodando.");
+
+    s.state.marker = {
+      ...s.state.marker,
+      status: "done",
+      outcome: { ok: true, analysis: false },
+    };
+    await h.flush();
+    expect(nav.refresh).toHaveBeenCalledTimes(1);
+    expect(h.container.textContent).not.toContain("Já está rodando.");
+    await h.cleanup();
+  });
+
+  it("outra aba roda, mas o marcador só tem o run anterior: espera antes de aceitar", async () => {
+    const s = controlledFetch();
+    vi.stubGlobal("fetch", s.fetchMock);
+    s.state.marker = { ...snapshot("velho"), status: "done", outcome: { ok: false, error: "Erro velho." } };
+    const h = await mountHero();
+    await h.submit();
+    let reads = 0;
+    const get = s.fetchMock.getMockImplementation()!;
+    s.fetchMock.mockImplementation(async (url, init) => {
+      if (init?.method !== "POST" && ++reads === 3) {
+        s.state.marker = { ...snapshot("novo"), status: "done", outcome: { ok: true, analysis: true } };
+      }
+      return get(url, init);
+    });
+    s.push({ t: "result", outcome: { ok: false, error: "Já está rodando.", busy: true } });
+    s.close();
+    await h.flush();
+    await h.flush();
+    expect(h.container.textContent).not.toContain("Erro velho.");
+    expect(nav.refresh).toHaveBeenCalledTimes(1);
+    await h.cleanup();
+  });
+
+  it("outra aba roda e não dá pra acompanhar: mostra o aviso e relê a página", async () => {
+    const s = controlledFetch();
+    vi.stubGlobal("fetch", s.fetchMock);
+    const h = await mountHero();
+    await h.submit();
+    s.push({ t: "result", outcome: { ok: false, error: "Já está rodando.", busy: true } });
+    s.close();
+    await h.flush();
+    await h.flush();
+    expect(h.container.textContent).toContain("Já está rodando.");
+    expect(nav.refresh).toHaveBeenCalledTimes(1);
+    await h.cleanup();
+  });
+
   it("rota ausente (deploy antigo) → cai na server action, sem cobrar duas vezes", async () => {
     vi.stubGlobal(
       "fetch",

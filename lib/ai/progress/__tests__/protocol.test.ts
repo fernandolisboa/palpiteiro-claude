@@ -84,6 +84,13 @@ describe("protocolo NDJSON", () => {
     ]);
   });
 
+  it("busy (#701) sobrevive à ida e volta e à conversão da action", () => {
+    const outcome = toHeroRunOutcome({ ok: false, error: "rodando", busy: true });
+    expect(outcome).toEqual({ ok: false, error: "rodando", busy: true });
+    const msg = { t: "result", outcome } as const;
+    expect(parseStreamLine(encodeStreamMessage(msg).trim())).toEqual(msg);
+  });
+
   it("toHeroRunOutcome: run completo, só o palpite e falha", () => {
     expect(
       toHeroRunOutcome({

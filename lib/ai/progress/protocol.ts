@@ -42,7 +42,9 @@ export type HeroRunOutcome =
       palpiteError?: string;
       contextNotice?: string;
     }
-  | { ok: false; error: string };
+  // busy = outro run deste jogo já está em voo (outra aba ou aparelho): quem pediu passa
+  // a acompanhar aquele.
+  | { ok: false; error: string; busy?: true };
 
 export type StreamMessage =
   | ProgressEvent
@@ -195,7 +197,7 @@ function toOutcome(raw: unknown): HeroRunOutcome | null {
   if (typeof raw !== "object" || raw === null) return null;
   const o = raw as Record<string, unknown>;
   if (o.ok === false && typeof o.error === "string") {
-    return { ok: false, error: o.error };
+    return { ok: false, error: o.error, ...(o.busy === true ? { busy: true } : {}) };
   }
   if (o.ok !== true || typeof o.analysis !== "boolean") return null;
   return {
@@ -209,7 +211,13 @@ function toOutcome(raw: unknown): HeroRunOutcome | null {
 // Resultado da action → o que o HERO usa (a mesma forma pelos dois caminhos: stream ou
 // a server action de reserva). A view do painel fica de fora: a página relê do banco.
 export function toHeroRunOutcome(result: PalpiteHeroResult): HeroRunOutcome {
-  if (!result.ok) return { ok: false, error: result.error };
+  if (!result.ok) {
+    return {
+      ok: false,
+      error: result.error,
+      ...("busy" in result ? { busy: true } : {}),
+    };
+  }
   const contextNotice = "contextNotice" in result ? result.contextNotice : undefined;
   return {
     ok: true,
