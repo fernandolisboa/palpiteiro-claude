@@ -172,6 +172,14 @@ describe("SeuPalpite — leitura grátis pelos botões", () => {
     );
   });
 
+  it("os dois lados do resultado nunca são cortados (viravam \"Vitória do…\" iguais)", async () => {
+    await mount(<SeuPalpite {...props()} />);
+    await click(button("Resultado"));
+    for (const name of ["Vitória do Flamengo", "Vitória do Palmeiras"]) {
+      expect(button(name).innerHTML).not.toMatch(/line-clamp|truncate/);
+    }
+  });
+
   it("outro placar: os selects + Usar placar escolhem 7 × 1", async () => {
     await mount(<SeuPalpite {...props()} />);
     const [home, away] = Array.from(container.querySelectorAll("select"));

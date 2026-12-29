@@ -211,4 +211,42 @@ describe("jogo remarcado no sync", () => {
       .where(eq(schema.matches.externalId, compositeFixtureKey(fixture(OLD))));
     expect(kickoffAt).toEqual(new Date(OLD));
   });
+
+  it("troca de provider muda a grafia: uma row só, com o bolão, o nome e o placar novos", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const over = { league: "champions_league", status: "finished" } as const;
+    const api = fixture(OLD, { ...over, homeTeam: "Lille", awayTeam: "Feyenoord" });
+    const fdo = fixture(OLD, {
+      ...over,
+      homeTeam: "Lille OSC",
+      awayTeam: "Feyenoord Rotterdam",
+      score: { home: 2, away: 1 },
+    });
+    // Estado de produção: o reserva já gravou a cópia dele.
+    await upsertMatchesFromProvider([api, fdo]);
+    const oldId = await matchIdByKey(compositeFixtureKey(api));
+    await addPool(oldId);
+
+    await syncRound([fdo]);
+
+    const listed = await getMatchesInRange({ from: null, to: null });
+    expect(listed).toHaveLength(1);
+    expect(listed[0]).toMatchObject({
+      id: oldId,
+      homeTeam: "Lille OSC",
+      awayTeam: "Feyenoord Rotterdam",
+      status: "finished",
+      homeScore: 2,
+      awayScore: 1,
+    });
+  });
+
+  it("troca de grafia num jogo do começo da temporada (mais de 120 dias)", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const early = "2026-06-15T19:00:00.000Z";
+    const over = { league: "copa_libertadores", status: "finished", score: { home: 1, away: 0 } } as const;
+    await upsertMatchesFromProvider([fixture(early, { ...over, homeTeam: "Cerro" })]);
+    await syncRound([fixture(early, { ...over, homeTeam: "Cerro Porteño" })]);
+    expect((await allMatches()).filter((r) => r.status === "finished")).toHaveLength(1);
+  });
 });

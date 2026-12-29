@@ -33,6 +33,9 @@ export const API_FOOTBALL_TEAM_IDS: Record<SupportedLeague, Readonly<Record<stri
     "Mirassol FC": 7848,
   },
   champions_league: {
+    "Manchester United FC": 33,
+    "Aston Villa FC": 66,
+    "Real Betis Balompié": 543,
     "Newcastle United FC": 34,
     "Liverpool FC": 40,
     "Arsenal FC": 42,

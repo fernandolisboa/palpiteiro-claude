@@ -97,6 +97,7 @@ const TEAM_NAME_ALIASES: Partial<
     Benfica: "Sport Lisboa e Benfica",
     "Sporting CP": "Sporting Clube de Portugal",
     Tottenham: "Tottenham Hotspur FC",
+    "Real Betis": "Real Betis Balompié",
   },
   world_cup: {
     Czechia: "Czech Republic",

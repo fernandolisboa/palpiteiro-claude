@@ -145,6 +145,16 @@ describe("toPalpiteHeadlineView", () => {
     expect(v.sources).toEqual(sources);
   });
 
+  it("narrativa gravada com casa de apostas perde só a frase", () => {
+    const narrative = "Mandante embalado. É a rodada do Brasileirão Betano! Visitante cansado.";
+    const v = toPalpiteHeadlineView(source({ headline: { ...headline, narrative } }));
+    expect(v.narrative).toBe("Mandante embalado. Visitante cansado.");
+    const old = { id: "x", verdict: "Vitória no Brasileirão Betano", confidence: null };
+    const row = toListPalpiteView({ ...old, narrative, probableScore: null });
+    expect(row.narrative).toBe("Mandante embalado. Visitante cansado.");
+    expect(row.verdict).toBe("Vitória no Brasileirão");
+  });
+
   it("#701: fonte gravada com casa de apostas no título ou no link não aparece", () => {
     const ok = { title: "Pedro volta", url: "https://ge.globo.com/a" };
     const bad = [

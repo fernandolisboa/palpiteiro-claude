@@ -338,13 +338,15 @@ function ToggleButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "flex min-h-10 items-center justify-center rounded-md border px-2 py-1.5 text-center text-body-sm tracking-tight transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40",
+        "flex min-h-10 min-w-0 items-center justify-center rounded-md border px-2 py-1.5 text-center text-body-sm tracking-tight transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40",
         pressed
           ? "border-foreground bg-foreground text-background"
           : "border-border hover:border-foreground/40",
       )}
     >
-      <span className="line-clamp-1">{children}</span>
+      {/* Quebra em vez de cortar: "Vitória do Flamengo" e "Vitória do Palmeiras" cortados
+          viram a mesma opção (igual à grade de mercados). */}
+      <span className="min-w-0 max-w-full text-balance break-words leading-snug">{children}</span>
     </button>
   );
 }

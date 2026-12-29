@@ -1,5 +1,5 @@
 import type { PalpiteHeadline } from "@/db/schema";
-import { namesBookmaker } from "@/lib/ai/language-guards";
+import { namesBookmaker, withoutBookmakerNames } from "@/lib/ai/language-guards";
 import { ExactScoreParamsSchema } from "@/lib/ai/palpites/cartridges/cartridge";
 import { parseReasoning, type ReasoningStep } from "@/lib/ai/progress/protocol";
 import type {
@@ -111,13 +111,13 @@ export function toPalpiteHeadlineView(
 ): PalpiteHeadlineView {
   const note = source.outcome ? voidNote(source.outcome.voidReason) : null;
   return {
-    verdict: source.headline.verdict,
+    verdict: verdictWithoutBookmaker(source.headline.verdict),
     probableScore: {
       home: source.probableScore.home,
       away: source.probableScore.away,
     },
     confidence: source.headline.confidence,
-    narrative: source.headline.narrative,
+    narrative: withoutBookmakers(source.headline.narrative),
     citedMarkets: source.headline.citedMarkets,
     badge: source.outcome ? settledResultState(source.outcome) : null,
     ...(note ? { voidNote: note } : {}),
@@ -132,6 +132,20 @@ export function toPalpiteHeadlineView(
     ...reasoningField(source.headline.reasoning),
     ...weighedField(source),
   };
+}
+
+// Sets gravados antes do #701 podem citar o patrocínio no texto: sai a frase, fica o resto.
+function withoutBookmakers(text: string): string {
+  if (!namesBookmaker(text)) return text;
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => !namesBookmaker(sentence))
+    .join(" ");
+}
+
+// O veredito é uma frase só: sai o nome da casa, não a frase. Sobrou outro nome (raro): some.
+function verdictWithoutBookmaker(verdict: string): string {
+  return withoutBookmakerNames(verdict) ?? "Palpite da IA";
 }
 
 // Sets gravados antes do #701 podem ter "Brasileirão Betano" no título da fonte.
@@ -235,9 +249,9 @@ export function toListPalpiteView(source: {
       : null;
   return {
     id: source.id,
-    verdict: source.verdict,
+    verdict: verdictWithoutBookmaker(source.verdict),
     probableScore: score.success ? { home: score.data.home, away: score.data.away } : null,
     confidence,
-    narrative: source.narrative,
+    narrative: withoutBookmakers(source.narrative),
   };
 }
