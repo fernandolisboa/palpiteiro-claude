@@ -7,6 +7,11 @@ import { describe, expect, it, vi } from "vitest";
 // /como-funciona renderiza o AppShell, que lê a sessão (`@/auth` → next-auth, que não
 // carrega no vitest). Só o `metadata` interessa aqui.
 vi.mock("@/auth", () => ({ auth: vi.fn(), signOut: vi.fn() }));
+// Idem pras actions do /signin, que importam o `AuthError` do next-auth.
+vi.mock("@/app/signin/actions", () => ({
+  sendMagicLink: vi.fn(),
+  signInWithGoogle: vi.fn(),
+}));
 
 import { metadata as comoFuncionaMetadata } from "@/app/como-funciona/page";
 import { metadata as landingMetadata } from "@/app/page";

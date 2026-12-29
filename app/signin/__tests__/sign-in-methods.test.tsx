@@ -43,7 +43,7 @@ import { SignInMethods } from "../sign-in-methods";
 describe("SignInMethods — gate de maioridade no estado inicial (#282)", () => {
   it("no estado inicial (checkbox não-marcado) os 3 métodos saem DESABILITADOS", () => {
     const markup = renderToStaticMarkup(
-      <SignInMethods errorMessage={null} />,
+      <SignInMethods errorMessage={null} callbackPath="/match/m1" />,
     );
 
     // Conta os botões desabilitados: Google, magic link e o passkey mock — os
@@ -61,7 +61,7 @@ describe("SignInMethods — gate de maioridade no estado inicial (#282)", () => 
 
   it("o checkbox é clickwrap explícito dos Termos, com links legais ao lado (ADR 0047)", () => {
     const markup = renderToStaticMarkup(
-      <SignInMethods errorMessage={null} />,
+      <SignInMethods errorMessage={null} callbackPath="/match/m1" />,
     );
     expect(markup).toContain(
       "Declaro ter 18 anos ou mais e aceito os Termos de Uso.",
@@ -76,26 +76,32 @@ describe("SignInMethods — gate de maioridade no estado inicial (#282)", () => 
 
   it("renderiza a mensagem de erro mapeada quando recebida via prop", () => {
     const markup = renderToStaticMarkup(
-      <SignInMethods errorMessage="Informe um e-mail." />,
+      <SignInMethods errorMessage="Informe um e-mail." callbackPath="/match/m1" />,
     );
     expect(markup).toContain("Informe um e-mail.");
   });
 
   it("não renderiza bloco de erro quando errorMessage é null", () => {
     const markup = renderToStaticMarkup(
-      <SignInMethods errorMessage={null} />,
+      <SignInMethods errorMessage={null} callbackPath="/match/m1" />,
     );
     expect(markup).not.toContain("text-destructive");
   });
 });
 
 describe("SignInMethods — um campo de e-mail, frase do bloqueio e o \"G\" (#579)", () => {
-  const markup = renderToStaticMarkup(<SignInMethods errorMessage={null} />);
+  const markup = renderToStaticMarkup(<SignInMethods errorMessage={null} callbackPath="/match/m1" />);
 
   it("tem um campo de e-mail só, o do link, com name=\"email\"", () => {
     expect((markup.match(/type="email"/g) ?? []).length).toBe(1);
     expect(markup).toMatch(/<input[^>]*type="email"[^>]*name="email"/);
     expect(markup).toContain('data-email=""');
+  });
+
+  it("os dois forms levam a página pedida pras actions (#689)", () => {
+    expect(
+      (markup.match(/<input type="hidden" name="callbackUrl" value="\/match\/m1"\/>/g) ?? []).length,
+    ).toBe(2);
   });
 
   it("a passkey fica DENTRO do form do link, depois do submit, e não submete", () => {

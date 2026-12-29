@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
 import { Wordmark } from "@/components/wordmark";
+import { safeCallbackPath, signInHref } from "@/lib/auth/callback-path";
 
+import { signInErrorMessage } from "./error-message";
+import { LinkSent } from "./link-sent";
 import { SignInMethods } from "./sign-in-methods";
 
 // Fora do índice (#441): a página só serve pra entrar. O robots.txt NÃO a bloqueia
@@ -13,25 +17,40 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-type PageProps = {
-  searchParams: Promise<{ error?: string; sent?: string }>;
+type SearchParams = {
+  error?: string;
+  callbackUrl?: string | string[];
+  type?: string;
 };
 
-export default async function SignInPage({ searchParams }: PageProps) {
-  const session = await auth();
-  if (session?.user) redirect("/jogos");
+type PageProps = { searchParams: Promise<SearchParams> };
 
-  const { error } = await searchParams;
-  const message =
-    error === "AccessDenied"
-      ? "Não foi possível entrar com este e-mail. Se o problema persistir, fale com o admin."
-      : error === "RateLimited"
-        ? "Muitos pedidos de link. Aguarde alguns minutos e tente de novo."
-        : error === "MissingEmail"
-          ? "Informe um e-mail."
-          : error
-            ? "Não foi possível enviar o link. Tente novamente."
-            : null;
+/**
+ * Página pedida antes do login. Quando é o Auth.js que devolve o usuário pra cá (link
+ * enviado, link vencido, Google cancelado), a query vem sem o `callbackUrl`; a tentativa
+ * que acabou de acontecer o deixou no cookie dele. Só nesses casos: numa visita comum o
+ * cookie pode ser de um login antigo.
+ */
+async function requestedPath({ callbackUrl, error, type }: SearchParams) {
+  if (callbackUrl || !(error || type)) return safeCallbackPath(callbackUrl);
+  const jar = await cookies();
+  return safeCallbackPath(
+    (
+      jar.get("__Secure-authjs.callback-url") ?? jar.get("authjs.callback-url")
+    )?.value,
+  );
+}
+
+export default async function SignInPage({ searchParams }: PageProps) {
+  const params = await searchParams;
+  const callbackPath = await requestedPath(params);
+
+  const session = await auth();
+  if (session?.user) redirect(callbackPath);
+
+  const errorMessage = signInErrorMessage(params.error);
+  // Da action (`linkSentHref`) ou do `pages.verifyRequest` do Auth.js.
+  const linkSent = !errorMessage && params.type === "email";
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-5 text-foreground">
@@ -39,16 +58,25 @@ export default async function SignInPage({ searchParams }: PageProps) {
       <div className="flex w-full max-w-form flex-col gap-6" data-page-width="form">
         <div className="flex flex-col gap-1.5">
           <Wordmark />
-          <p className="text-body text-muted-foreground tracking-tight">
-            Entre com sua conta Google, com uma passkey ou com um link por
-            e-mail.
-          </p>
+          {!linkSent && (
+            <p className="text-body text-muted-foreground tracking-tight">
+              Entre com sua conta Google, com uma passkey ou com um link por
+              e-mail.
+            </p>
+          )}
         </div>
 
         {/* O checkbox obrigatório 18+ e o gating dos 3 métodos vivem no wrapper
             CLIENT (#282). A leitura de searchParams e o mapeamento de erro PT
             ficam aqui no Server Component; a mensagem já-mapeada desce como prop. */}
-        <SignInMethods errorMessage={message} />
+        {linkSent ? (
+          <LinkSent retryHref={signInHref(callbackPath)} />
+        ) : (
+          <SignInMethods
+            errorMessage={errorMessage}
+            callbackPath={callbackPath}
+          />
+        )}
       </div>
     </div>
   );

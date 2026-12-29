@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 
 import { markGlyph } from "@/components/brand/brand-mark";
+import { BRAND_BLUE } from "@/lib/brand/colors";
 
 // Marca do ícone do app (favicon, apple-touch-icon, ícones do manifest — #440). É o subtree
 // que entra no `new ImageResponse(...)` de app/icon*.tsx e app/apple-icon.tsx, então segue
@@ -8,9 +9,6 @@ import { markGlyph } from "@/components/brand/brand-mark";
 //
 // O símbolo (trave + bola no ângulo, ADR 0067) é SVG. A geometria mora em brand-mark.tsx, a
 // mesma do símbolo no header; os gomos da bola são vazados na cor do fundo (BRAND_BLUE).
-
-// `--primary` do tema claro (oklch(0.48 0.18 258), app/globals.css) convertido pra sRGB.
-export const BRAND_BLUE = "#0057c0";
 
 export function AppIconMark({
   size,

@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { AppIconMark, BRAND_BLUE } from "@/components/brand/app-icon-mark";
+import { AppIconMark } from "@/components/brand/app-icon-mark";
+import { BRAND_BLUE } from "@/lib/brand/colors";
 import { markGlyph } from "@/components/brand/brand-mark";
 
 // Arquivos da marca pra uso FORA do app (ADR 0067): tela de consentimento do Google, perfil

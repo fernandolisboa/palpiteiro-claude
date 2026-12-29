@@ -4,13 +4,13 @@
  * Com o self-provision aberto, a whitelist deixa de barrar quem dispara o envio,
  * então qualquer um poderia pedir N links a um e-mail arbitrário — cada um é um
  * e-mail PAGO via Resend (e um 4xx do Resend NÃO é free de quota). Este teto
- * roda em `sendMagicLink` (`app/signin/page.tsx`) ANTES de chamar
+ * roda em `sendMagicLink` (`app/signin/actions.ts`) ANTES de chamar
  * `signIn("resend", ...)`, recusando o estouro sem nunca gerar e-mail/token.
  *
  * Espelha o padrão canônico de `lib/rate-limit.ts` (singleton lazy, construção
  * explícita `new Redis({ url, token })`, NÃO Redis.fromEnv() — o Vercel KV expõe
- * KV_REST_API_URL/TOKEN), mas é PRÉ-AUTH (sem userId/role) → a chave é o e-mail
- * normalizado. Distinto de `checkAnalysisRateLimit` (userId-keyed, fail-CLOSED
+ * KV_REST_API_URL/TOKEN), mas é PRÉ-AUTH (sem userId/role) → a chave é a
+ * caixa de entrada (`inboxKey`, em `magic-link-guard.ts`). Distinto de `checkAnalysisRateLimit` (userId-keyed, fail-CLOSED
  * pra não-admin): aqui não há role pra discriminar, então sem KV cai no
  * fail-OPEN warn-once de `lib/sync/lock.ts` — o dono roda `pnpm dev` sem KV e o
  * caminho de login não pode travar (OAuth/passkey também não custam e-mail). Em
@@ -122,9 +122,8 @@ async function allowed(spec: LimiterSpec, key: string): Promise<boolean> {
  * Verifica (e incrementa) o teto de envios de magic link pro e-mail. Retorna
  * `true` quando o envio é permitido, `false` quando o teto foi estourado.
  *
- * Sem KV configurado: fail-OPEN (`true`) — ver nota do módulo. O e-mail é
- * normalizado (trim+lowercase) pra a chave casar com a normalização que a action
- * já faz no input.
+ * Sem KV configurado: fail-OPEN (`true`) — ver nota do módulo. Recebe a chave
+ * da caixa de entrada (`inboxKey`), não o e-mail como digitado.
  */
 export async function checkMagicLinkRateLimit(email: string): Promise<boolean> {
   return allowed(EMAIL_SPEC, email.trim().toLowerCase());

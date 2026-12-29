@@ -55,7 +55,8 @@ não custa nada.
 5. **Gate de auth reescrito no handler.** Passar um handler pro `auth()` do Auth.js v5
    desliga o redirect default de não-autenticado (o `authorized` só manda quando retorna
    uma `Response`). `gatedResponse` refaz o 307 → `/signin?callbackUrl=<href>` idêntico
-   ao do Auth.js, com teste.
+   ao do Auth.js, com teste. *(2026-12-29, #689: o `callbackUrl` passou a levar só
+   caminho + query, e o `/signin` a usá-lo na volta do login.)*
 
 ## Promoção a enforce
 
