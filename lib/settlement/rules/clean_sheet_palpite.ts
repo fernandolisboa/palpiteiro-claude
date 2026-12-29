@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { PalpiteResultData } from "@/db/schema";
-import { SettlementError } from "@/lib/settlement/schemas";
+import { MissingDataError, SettlementError } from "@/lib/settlement/schemas";
 
 // Clean sheet de PALPITE (#354): "o lado `side` NÃO sofre gol" — i.e. o ADVERSÁRIO
 // marca 0 no placar de 90'. side="home" → awayScore === 0. Liquida só do regulationScore.
@@ -25,7 +25,7 @@ export function settleCleanSheetPalpite(
     });
   }
   if (resultData.homeScore === null || resultData.awayScore === null) {
-    throw new SettlementError("missing 90' split for clean_sheet palpite");
+    throw new MissingDataError("missing 90' split for clean_sheet palpite");
   }
   // side="home" mantém clean sheet sse o VISITANTE (adversário) marcou 0, e vice-versa.
   const opponentScore =

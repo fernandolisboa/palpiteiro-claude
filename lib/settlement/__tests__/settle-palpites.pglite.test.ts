@@ -345,7 +345,7 @@ describe("settlePendingPalpites — placar exato", () => {
     const s = await settlePendingPalpites(NOW);
     expect(s.considered).toBe(1);
     expect(s.settled).toBe(1);
-    expect(s.byResult).toEqual({ won: 1, lost: 0 });
+    expect(s.byResult).toEqual({ won: 1, lost: 0, void: 0 });
 
     const out = (await outcomesByPalpite()).get(id)!;
     expect(out.result).toBe("won");
@@ -362,7 +362,7 @@ describe("settlePendingPalpites — placar exato", () => {
 
     const s = await settlePendingPalpites(NOW);
     expect(s.settled).toBe(1);
-    expect(s.byResult).toEqual({ won: 0, lost: 1 });
+    expect(s.byResult).toEqual({ won: 0, lost: 1, void: 0 });
 
     const out = (await outcomesByPalpite()).get(id)!;
     expect(out.result).toBe("lost");
@@ -370,6 +370,7 @@ describe("settlePendingPalpites — placar exato", () => {
       homeScore: 0,
       awayScore: 0,
       totalGoals: 0,
+      firstToScore: "none",
     });
   });
 
@@ -379,7 +380,7 @@ describe("settlePendingPalpites — placar exato", () => {
 
     const s = await settlePendingPalpites(NOW);
     expect(s.settled).toBe(1);
-    expect(s.byResult).toEqual({ won: 1, lost: 0 });
+    expect(s.byResult).toEqual({ won: 1, lost: 0, void: 0 });
     expect((await outcomesByPalpite()).get(id)!.result).toBe("won");
   });
 
@@ -390,7 +391,7 @@ describe("settlePendingPalpites — placar exato", () => {
     const s = await settlePendingPalpites(NOW);
     expect(s.settled).toBe(1);
     expect(s.skipped).toBe(0);
-    expect(s.byResult).toEqual({ won: 0, lost: 1 });
+    expect(s.byResult).toEqual({ won: 0, lost: 1, void: 0 });
     expect((await outcomesByPalpite()).get(id)!.result).toBe("lost");
   });
 });
@@ -488,7 +489,7 @@ describe("settlePendingPalpites — multi-dimensão goal-derived (#354)", () => 
     const s = await settlePendingPalpites(NOW);
     expect(s.considered).toBe(5);
     expect(s.settled).toBe(5);
-    expect(s.byResult).toEqual({ won: 5, lost: 0 });
+    expect(s.byResult).toEqual({ won: 5, lost: 0, void: 0 });
 
     const out = await outcomesByPalpite();
     expect(out.get(lineIds.exact_score)!.result).toBe("won"); // 2-0 == 2-0
@@ -497,9 +498,8 @@ describe("settlePendingPalpites — multi-dimensão goal-derived (#354)", () => 
     expect(out.get(lineIds.first_half_score)!.result).toBe("won"); // HT 1-0 == 1-0
     expect(out.get(lineIds.first_to_score)!.result).toBe("won"); // home marca 1º
 
-    // Gate de quota: o set TEM uma row first_to_score (event-backed) → /fixtures/events
-    // é buscado EXATAMENTE 1x (memoizado por match).
-    expect(getFixtureEvents).toHaveBeenCalledTimes(1);
+    // Só um lado marcou: o placar responde, sem gastar a chamada de eventos (#690).
+    expect(getFixtureEvents).not.toHaveBeenCalled();
   });
 
   it("set SEM row event-backed (sem first_to_score) → getFixtureEvents NUNCA é chamado (gate de quota)", async () => {
@@ -515,7 +515,7 @@ describe("settlePendingPalpites — multi-dimensão goal-derived (#354)", () => 
     const s = await settlePendingPalpites(NOW);
     expect(s.considered).toBe(4);
     expect(s.settled).toBe(4);
-    expect(s.byResult).toEqual({ won: 4, lost: 0 });
+    expect(s.byResult).toEqual({ won: 4, lost: 0, void: 0 });
 
     const out = await outcomesByPalpite();
     expect(out.get(lineIds.exact_score)!.result).toBe("won");
@@ -578,7 +578,7 @@ describe("settlePendingPalpites — multi-dimensão goal-derived (#354)", () => 
     const s = await settlePendingPalpites(NOW);
     expect(s.considered).toBe(5);
     expect(s.settled).toBe(5);
-    expect(s.byResult).toEqual({ won: 2, lost: 3 });
+    expect(s.byResult).toEqual({ won: 2, lost: 3, void: 0 });
 
     const out = await outcomesByPalpite();
     expect(out.get(lineIds.margin)!.result).toBe("lost"); // home por 1 < 2
@@ -605,9 +605,22 @@ describe("settlePendingPalpites — multi-dimensão goal-derived (#354)", () => 
     expect(out.get(lineIds.first_to_score)!.result).toBe("won");
   });
 
-  it("eventos Unsupported (provider football-data-org-like) → first_to_score PENDING; match NÃO erra inteiro", async () => {
-    const { ids: lineIds } = await seedFiveDimensions("ext-no-events");
+  it("2-0 sem eventos (football-data.org) → first_to_score sai do placar (#690)", async () => {
+    const { ids: lineIds } = await seedFiveDimensions("ext-no-events-score");
     installProvider(() => finished(2, 0, { home: 1, away: 0 }), {
+      eventsUnsupported: true,
+    });
+
+    const s = await settlePendingPalpites(NOW);
+    expect(s.settled).toBe(5);
+    expect((await outcomesByPalpite()).get(lineIds.first_to_score)!.result).toBe(
+      "won",
+    );
+  });
+
+  it("eventos Unsupported com os dois marcando no 1º tempo → first_to_score PENDING; match NÃO erra inteiro", async () => {
+    const { ids: lineIds } = await seedFiveDimensions("ext-no-events");
+    installProvider(() => finished(2, 1, { home: 1, away: 1 }), {
       eventsUnsupported: true,
     });
 
@@ -618,10 +631,7 @@ describe("settlePendingPalpites — multi-dimensão goal-derived (#354)", () => 
 
     const out = await outcomesByPalpite();
     expect(out.has(lineIds.first_to_score)).toBe(false);
-    expect(out.get(lineIds.exact_score)!.result).toBe("won");
-    expect(out.get(lineIds.margin)!.result).toBe("won");
-    expect(out.get(lineIds.clean_sheet)!.result).toBe("won");
-    expect(out.get(lineIds.first_half_score)!.result).toBe("won");
+    expect(out.size).toBe(4);
   });
 
   it("idempotência multi-row: 2ª run = no-op (alreadySettled) pras 5 rows", async () => {

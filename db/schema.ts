@@ -290,6 +290,14 @@ export const authenticators = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.credentialID] })],
 );
 
+// Motivo de uma anulação automática (#690, ADR 0075).
+export type VoidReason =
+  | "walkover"
+  | "cancelled"
+  | "no_result"
+  | "no_data"
+  | "no_entry_odd";
+
 export const matches = pgTable(
   "matches",
   {
@@ -310,6 +318,15 @@ export const matches = pgTable(
     // (upsertMatchesFromProvider). Só exibição; null = sem escudo (a UI mostra as iniciais).
     homeTeamCrestUrl: text(),
     awayTeamCrestUrl: text(),
+    // Decidido por W.O. (#690, ADR 0075): o placar é administrativo (3-0), não foi jogado.
+    // Nada liquida por ele; a liquidação anula o que houver no jogo.
+    awarded: boolean().notNull().default(false),
+    // Última vez que a liquidação perguntou o resultado de um jogo antigo ao provider
+    // (#690), com ou sem resposta. Ordena o rodízio dos atrasados. Null = ainda não.
+    resultCheckedAt: timestamp({ withTimezone: true }),
+    // Primeira vez que o provider RESPONDEU por ele. Anular por falta de dado exige outra
+    // resposta, de outro dia: consulta que falhou não conta.
+    resultAnsweredAt: timestamp({ withTimezone: true }),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("matches_kickoff_at_idx").on(t.kickoffAt)],
@@ -499,6 +516,8 @@ export const predictionOutcomes = pgTable("prediction_outcomes", {
   }>(),
   result: outcomeResultEnum().notNull(),
   profitUnits: numeric({ precision: 8, scale: 2 }).notNull(),
+  // Por que foi anulado sozinho (#690, ADR 0075). Null = não anulado, `pass` ou override.
+  voidReason: text().$type<VoidReason>(),
   overrideByUserId: uuid().references(() => users.id, { onDelete: "set null" }),
   settledAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
@@ -666,8 +685,8 @@ export type PalpiteResultData = {
 // `profitUnits` (palpite não tem stake/profit — ADR 0028 §1) e referenciando
 // `palpites.id`. `palpiteId` UNIQUE → 1:1 idempotente (mesmo contrato de
 // `prediction_outcomes.predictionId`). `resultData` usa a forma estreita
-// `PalpiteResultData`. `result` reusa `outcomeResultEnum` restrito a won/lost no
-// app (void/push não se aplicam a placar — ADR 0028; ver PLAN §1.4).
+// `PalpiteResultData`. `result` reusa `outcomeResultEnum`: won/lost pela regra, `void`
+// quando o jogo não permite conferir (W.O., cancelado, dado que nunca chegou — ADR 0075).
 export const palpiteOutcomes = pgTable("palpite_outcomes", {
   id: uuid().primaryKey().defaultRandom(),
   palpiteId: uuid()
@@ -676,6 +695,8 @@ export const palpiteOutcomes = pgTable("palpite_outcomes", {
     .references(() => palpites.id, { onDelete: "cascade" }),
   resultData: jsonb().$type<PalpiteResultData>(),
   result: outcomeResultEnum().notNull(),
+  // Por que foi anulado sozinho (#690, ADR 0075). Null = não anulado, `pass` ou override.
+  voidReason: text().$type<VoidReason>(),
   overrideByUserId: uuid().references(() => users.id, { onDelete: "set null" }),
   settledAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
@@ -845,8 +866,8 @@ export const betLegs = pgTable(
 );
 
 // Outcome de uma perna SETTLEABLE — espelho FIEL de palpite_outcomes: won/lost via
-// outcomeResultEnum (void/push não se aplicam — linha garantida k+0.5, placar é
-// binário), legId UNIQUE → 1:1 idempotente, overrideByUserId pro override manual
+// outcomeResultEnum (push não se aplica: linha garantida k+0.5; `void` só pelos motivos
+// da ADR 0075), legId UNIQUE → 1:1 idempotente, overrideByUserId pro override manual
 // que o CLAUDE.md exige. resultData usa a MESMA forma estreita PalpiteResultData.
 export const betLegOutcomes = pgTable("bet_leg_outcomes", {
   id: uuid().primaryKey().defaultRandom(),
@@ -856,6 +877,8 @@ export const betLegOutcomes = pgTable("bet_leg_outcomes", {
     .references(() => betLegs.id, { onDelete: "cascade" }),
   result: outcomeResultEnum().notNull(),
   resultData: jsonb().$type<PalpiteResultData>(),
+  // Por que foi anulado sozinho (#690, ADR 0075). Null = não anulado, `pass` ou override.
+  voidReason: text().$type<VoidReason>(),
   overrideByUserId: uuid().references(() => users.id, { onDelete: "set null" }),
   settledAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });

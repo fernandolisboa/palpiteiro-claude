@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-10-13). Issue #567, pedido direto do dono. Emenda o ADR 0046 (exclusão de conta ganha um passo) e se apoia no ADR 0048 (envelope regulatório). **Decisão 3 emendada pela [ADR 0060](./0060-modo-ao-vivo-estado-do-jogo-modelo-em-jogo-registros-marcados.md)** (2026-10-15): com o modo ao vivo ligado, as apostas fecham aos 15 minutos de jogo; tirar aposta continua bloqueado a partir do apito.
+Accepted (2026-10-13). Issue #567, pedido direto do dono. Emenda o ADR 0046 (exclusão de conta ganha um passo) e se apoia no ADR 0048 (envelope regulatório). **Decisão 3 emendada pela [ADR 0060](./0060-modo-ao-vivo-estado-do-jogo-modelo-em-jogo-registros-marcados.md)** (2026-10-15): com o modo ao vivo ligado, as apostas fecham aos 15 minutos de jogo; tirar aposta continua bloqueado a partir do apito. **Emendado pela [ADR 0075](./0075-anulacao-automatica-e-liquidacao-por-jogo.md) (2026-12-29)**: jogo decidido por W.O. não dá resultado automático ao bolão, e o placar do jogo nunca inclui pênaltis.
 
 ## Contexto
 

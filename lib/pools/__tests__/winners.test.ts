@@ -9,7 +9,7 @@ import {
 } from "@/lib/pools/winners";
 
 const noManual = { manualHomeScore: null, manualAwayScore: null };
-const finished = { status: "finished", homeScore: 2, awayScore: 1 };
+const finished = { status: "finished", homeScore: 2, awayScore: 1, awarded: false };
 
 describe("resolvePoolScore", () => {
   it("placar manual vence o do jogo", () => {
@@ -24,7 +24,15 @@ describe("resolvePoolScore", () => {
 
   it("jogo não encerrado ou sem placar → null", () => {
     expect(resolvePoolScore(noManual, { ...finished, status: "live" })).toBeNull();
-    expect(resolvePoolScore(noManual, { status: "finished", homeScore: null, awayScore: null })).toBeNull();
+    expect(resolvePoolScore(noManual, { ...finished, homeScore: null, awayScore: null })).toBeNull();
+  });
+
+  it("W.O.: o 3–0 de tabela não decide; o placar combinado decide", () => {
+    const walkover = { ...finished, homeScore: 3, awayScore: 0, awarded: true };
+    expect(resolvePoolScore(noManual, walkover)).toBeNull();
+    expect(
+      resolvePoolScore({ manualHomeScore: 1, manualAwayScore: 0 }, walkover),
+    ).toEqual({ home: 1, away: 0, source: "manual" });
   });
 
   it("meio placar manual não conta", () => {

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { PalpiteResultData } from "@/db/schema";
-import { SettlementError } from "@/lib/settlement/schemas";
+import { MissingDataError, SettlementError } from "@/lib/settlement/schemas";
 
 // Regras puras de settlement dos kinds de MERCADO da aposta livre (ADR 0036, Decisão
 // 6a/6b) + first_half_over_under. Mesma forma das regras de palpite: `(params, resultData)
@@ -11,7 +11,7 @@ import { SettlementError } from "@/lib/settlement/schemas";
 //
 // Diferença-chave vs o domínio de PREDIÇÕES (lib/settlement/rules/over_under.ts): a
 // linha do slip é GARANTIDA k+0.5 (o boundary do parse exclui linha inteira), então
-// over/under é BINÁRIO sem push. Void/push não existem nas pernas de usuário.
+// over/under é BINÁRIO sem push. A REGRA nunca dá void: quem anula é a política (ADR 0075).
 
 // Linha de total k+0.5: n·2 é inteiro ÍMPAR (2.5→5 ok; 2.0→4 rejeita; 2.25→4.5 rejeita).
 export const HalfLineSchema = z
@@ -28,7 +28,7 @@ function requireRegulation(resultData: PalpiteResultData): {
   away: number;
 } {
   if (resultData.homeScore === null || resultData.awayScore === null) {
-    throw new SettlementError("missing 90' score for user bet leg");
+    throw new MissingDataError("missing 90' score for user bet leg");
   }
   return { home: resultData.homeScore, away: resultData.awayScore };
 }
@@ -139,7 +139,7 @@ export const settleFirstHalfOverUnderLeg: Rule = (params, resultData) => {
     resultData.halftimeAwayScore === null ||
     resultData.halftimeAwayScore === undefined
   ) {
-    throw new SettlementError("missing halftime score for first_half_over_under");
+    throw new MissingDataError("missing halftime score for first_half_over_under");
   }
   const htTotal = resultData.halftimeHomeScore + resultData.halftimeAwayScore;
   const over = htTotal > parsed.data.line;

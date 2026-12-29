@@ -92,6 +92,7 @@ async function insertSettled(args: {
   result: { home: number; away: number } | null;
   createdAt: Date;
   isLive?: boolean;
+  voided?: boolean;
 }): Promise<void> {
   const [set] = await realDb
     .insert(schema.palpiteSets)
@@ -118,6 +119,14 @@ async function insertSettled(args: {
       settleable: true,
     })
     .returning({ id: schema.palpites.id });
+  if (args.voided) {
+    await realDb.insert(schema.palpiteOutcomes).values({
+      palpiteId: line.id,
+      result: "void",
+      resultData: null,
+      voidReason: "walkover",
+    });
+  }
   if (args.result) {
     await realDb.insert(schema.palpiteOutcomes).values({
       palpiteId: line.id,
@@ -144,6 +153,18 @@ describe("getPalpiteConfidenceRows", () => {
     expect(rows).toEqual([
       { matchId: ids.matchA, era: "motor", level: "baixa", probPct: 30, hit: true },
     ]);
+  });
+
+  it("anulada (ADR 0075) não entra nem conta como pulada", async () => {
+    await insertSettled({
+      matchId: ids.matchA,
+      headline: motorHeadline("alta", 60),
+      probable: { home: 1, away: 0 },
+      result: null,
+      voided: true,
+      createdAt: new Date("2026-10-23T20:00:00Z"),
+    });
+    expect(await getPalpiteConfidenceRows()).toEqual({ rows: [], skipped: 0 });
   });
 
   it("só o set de pré-jogo mais novo de cada jogo: o antigo liquidado não volta", async () => {

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { PalpiteResultData } from "@/db/schema";
-import { SettlementError } from "@/lib/settlement/schemas";
+import { MissingDataError, SettlementError } from "@/lib/settlement/schemas";
 
 // Cartões de PALPITE (#419 emite a linha fun-only; #394 a liquida): total de AMARELOS
 // do jogo `>= line`, com line ∈ {4, 6} (as rungs FIXAS do projeto CARDS_LINE,
@@ -33,7 +33,7 @@ export function settleCardsPalpite(
     });
   }
   if (resultData.yellowCardsTotal === undefined) {
-    throw new SettlementError(
+    throw new MissingDataError(
       "cards settlement needs yellowCardsTotal → leave pending",
     );
   }

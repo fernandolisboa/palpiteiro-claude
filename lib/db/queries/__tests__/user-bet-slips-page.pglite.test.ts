@@ -165,8 +165,8 @@ beforeEach(async () => {
 });
 
 describe("deriveSlipStatus — precedência PINADA (lost domina)", () => {
-  const won = { settleable: true, outcome: { result: "won" } };
-  const lost = { settleable: true, outcome: { result: "lost" } };
+  const won = { settleable: true, outcome: { result: "won" as const } };
+  const lost = { settleable: true, outcome: { result: "lost" as const } };
   const pending = { settleable: true, outcome: null };
   const naoConferivel = { settleable: false, outcome: null };
 
@@ -407,7 +407,7 @@ describe("getUserBetSlipLedger (#577)", () => {
     expect(Number(row.comboUserOdd)).toBeCloseTo(4.26, 9);
     expect(row.matchStatus).toBe("scheduled");
     expect(row.matchOver).toBe(false);
-    expect(row.legs.map((l) => l.outcome)).toEqual([{ result: "won" }, null]);
+    expect(row.legs.map((l) => l.outcome)).toEqual([{ result: "won", voidReason: null }, null]);
     expect(row.legs.every((l) => l.settleable)).toBe(true);
   });
 

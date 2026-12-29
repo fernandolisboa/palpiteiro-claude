@@ -100,6 +100,7 @@ type PoolStatusRow = {
     kickoffAt: Date;
     homeScore: number | null;
     awayScore: number | null;
+    awarded: boolean;
   };
 };
 
@@ -155,7 +156,7 @@ export function poolBetsDeadlineLabel(
 /**
  * Selo do bolão na lista (#577). Aberto em destaque; com prazo perto (últimas 3h antes
  * do apito, ou ao vivo), âmbar com o prazo. Sem a data no selo: a linha do bolão já
- * mostra data e hora do jogo. Placar, adiado, cancelado, "fechadas por você" (a lista
+ * mostra data e hora do jogo. Placar, adiado, cancelado, W.O., "fechadas por você" (a lista
  * é só do dono) e "esperando o placar" ficam neutros.
  */
 export function poolStatusView(
@@ -167,6 +168,7 @@ export function poolStatusView(
   if (score) return { label: `placar ${score.home} × ${score.away}`, tone: "neutral" };
   if (row.match.status === "postponed") return { label: "jogo adiado", tone: "neutral" };
   if (row.match.status === "cancelled") return { label: "jogo cancelado", tone: "neutral" };
+  if (row.match.awarded) return { label: "decidido por W.O.", tone: "neutral" };
   if (poolClosedByOwner(row.pool, now)) return { label: "mesa fechada por você", tone: "neutral" };
   const live = { liveMode: opts.liveMode ?? false };
   if (poolBetsOpen(row.pool, row.match, opts.state ?? null, now, live)) {

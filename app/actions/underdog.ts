@@ -170,7 +170,7 @@ async function gateAndCharge(
   // A mesma porta da página (coerência com o palpite na tela; sem run aqui).
   const latestSet = (await getPalpiteSetsForMatch(matchId, userId))[0];
   const heroPalpite = latestSet
-    ? toPalpiteHeadlineViewFromSet(latestSet)
+    ? toPalpiteHeadlineViewFromSet(latestSet, { league: match.league })
     : null;
   const block = underdogTeaserBlock({
     flag: true,

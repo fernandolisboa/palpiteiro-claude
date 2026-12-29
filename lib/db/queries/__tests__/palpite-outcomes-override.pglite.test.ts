@@ -123,6 +123,7 @@ describe("upsertPalpiteOutcomeOverride", () => {
     // Auto-settle (cron) marcou lost.
     await insertPalpiteOutcomeIfAbsent({
       palpiteId,
+      voidReason: null,
       result: "lost",
       resultData: { homeScore: null, awayScore: null, totalGoals: 0 },
     });
@@ -158,6 +159,7 @@ describe("upsertPalpiteOutcomeOverride", () => {
     // O cron tentaria liquidar lost — mas a row já existe → no-op.
     const inserted = await insertPalpiteOutcomeIfAbsent({
       palpiteId,
+      voidReason: null,
       result: "lost",
       resultData: { homeScore: null, awayScore: null, totalGoals: 0 },
     });

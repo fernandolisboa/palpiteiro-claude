@@ -7,6 +7,7 @@ import {
   matches,
   type BetLegParams,
   type PalpiteResultData,
+  type VoidReason,
 } from "@/db/schema";
 import { db } from "@/lib/db";
 import type { LiveStamp } from "@/lib/live/stamp";
@@ -125,9 +126,11 @@ export async function insertBetSlipsBatch(
 
 export type InsertBetLegOutcomeArgs = {
   legId: string;
-  resultData: PalpiteResultData;
-  // won/lost só (linha garantida k+0.5, placar binário — void/push não se aplicam).
-  result: "won" | "lost";
+  // Null = anulada sem placar que valha (ADR 0075).
+  resultData: PalpiteResultData | null;
+  // Sem push: linha garantida k+0.5, placar binário.
+  result: "won" | "lost" | "void";
+  voidReason: VoidReason | null;
 };
 
 /**
@@ -144,6 +147,7 @@ export async function insertBetLegOutcomeIfAbsent(
       legId: args.legId,
       resultData: args.resultData,
       result: args.result,
+      voidReason: args.voidReason,
     })
     .onConflictDoNothing({ target: betLegOutcomes.legId })
     .returning({ id: betLegOutcomes.id });
@@ -162,6 +166,8 @@ export type PendingUserBetLeg = {
   kickoffAt: Date;
   homeTeam: string;
   awayTeam: string;
+  resultCheckedAt: Date | null;
+  resultAnsweredAt: Date | null;
 };
 
 const SETTLEABLE_KIND_SET: ReadonlySet<BetLegKind> = new Set(
@@ -196,6 +202,8 @@ export async function getPendingUserBetLegSettlements(
       kickoffAt: matches.kickoffAt,
       homeTeam: matches.homeTeam,
       awayTeam: matches.awayTeam,
+      resultCheckedAt: matches.resultCheckedAt,
+      resultAnsweredAt: matches.resultAnsweredAt,
     })
     .from(betLegs)
     .innerJoin(betSlips, eq(betLegs.slipId, betSlips.id))
@@ -308,6 +316,7 @@ export async function getUserBetSlipLedger(
       userOdd: betLegs.userOdd,
       legStake: betLegs.stakeUnits,
       result: betLegOutcomes.result,
+      voidReason: betLegOutcomes.voidReason,
     })
     .from(betSlips)
     .innerJoin(matches, eq(betSlips.matchId, matches.id))
@@ -341,7 +350,10 @@ export async function getUserBetSlipLedger(
         settleable: r.settleable,
         userOdd: r.userOdd,
         stakeUnits: r.legStake,
-        outcome: r.result === null ? null : { result: r.result },
+        outcome:
+          r.result === null
+            ? null
+            : { result: r.result, voidReason: r.voidReason },
       });
     }
   }

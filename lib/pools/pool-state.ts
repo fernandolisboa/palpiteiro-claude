@@ -40,6 +40,7 @@ export type PoolMatch = {
   kickoffAt: Date;
   homeScore?: number | null;
   awayScore?: number | null;
+  awarded?: boolean;
 };
 /** Os controles do dono e do admin e o placar manual (colunas de `friend_pools`). */
 export type PoolControls = {
@@ -141,6 +142,7 @@ export function poolHasResult(pool: PoolControls, match: PoolMatch): boolean {
         status: match.status,
         homeScore: match.homeScore ?? null,
         awayScore: match.awayScore ?? null,
+        awarded: match.awarded ?? false,
       },
     ) !== null
   );

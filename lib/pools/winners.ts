@@ -31,16 +31,27 @@ export type PoolScore = {
 
 /**
  * Placar que fecha o bolão: o digitado à mão vence; senão o do jogo encerrado. O do
- * jogo vem do sync (`goals` do provider), que inclui a prorrogação quando houve.
+ * jogo vem do sync: inclui a prorrogação quando houve, nunca os pênaltis. No W.O.
+ * (`awarded`) o 3–0 é de tabela, ninguém jogou: só o digitado à mão decide (ADR 0075).
  */
 export function resolvePoolScore(
   pool: { manualHomeScore: number | null; manualAwayScore: number | null },
-  match: { status: string; homeScore: number | null; awayScore: number | null },
+  match: {
+    status: string;
+    homeScore: number | null;
+    awayScore: number | null;
+    awarded: boolean;
+  },
 ): PoolScore | null {
   if (pool.manualHomeScore !== null && pool.manualAwayScore !== null) {
     return { home: pool.manualHomeScore, away: pool.manualAwayScore, source: "manual" };
   }
-  if (match.status === "finished" && match.homeScore !== null && match.awayScore !== null) {
+  if (
+    match.status === "finished" &&
+    !match.awarded &&
+    match.homeScore !== null &&
+    match.awayScore !== null
+  ) {
     return { home: match.homeScore, away: match.awayScore, source: "jogo" };
   }
   return null;

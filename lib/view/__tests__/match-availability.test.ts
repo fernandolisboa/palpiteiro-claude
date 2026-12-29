@@ -235,7 +235,7 @@ describe("matchPhase", () => {
     [
       "ABD",
       { statusShort: "ABD" },
-      { kind: "cancelled", reason: "cancelled", actionable: false },
+      { kind: "postponed", reason: "postponed", actionable: false },
     ],
     [
       "desconhecido",

@@ -8,6 +8,7 @@ import {
   isNotNull,
   isNull,
   lt,
+  ne,
   notExists,
   or,
   sql,
@@ -21,6 +22,7 @@ import {
   palpiteOutcomes,
   palpiteSets,
   palpites,
+  type VoidReason,
 } from "@/db/schema";
 import {
   SETTLEABLE_PALPITE_TYPES,
@@ -32,6 +34,7 @@ import {
   type DbAiCall,
   type DbMatch,
 } from "@/lib/db/queries/predictions";
+import { CARDS_COVERED_LEAGUES } from "@/lib/settlement/cards-coverage";
 
 export type DbPalpiteSet = typeof palpiteSets.$inferSelect;
 export type DbPalpite = typeof palpites.$inferSelect;
@@ -63,12 +66,14 @@ export type PalpiteSetWithLines = {
   // pesavam em cada render da página do jogo.
   aiCall: Pick<DbAiCall, "costUsd"> | null;
   // Linhas do set + outcome estreito. `outcome` é null quando a linha não é
-  // settleable (red_card/corners) OU ainda não foi liquidada (exact_score
-  // pendente). O literal "won" | "lost" é a forma ESTREITA (PLAN §1.4) — void/push
-  // nunca alcançam palpite.
-  palpites: (DbPalpite & {
-    outcome: { result: "won" | "lost" } | null;
-  })[];
+  // settleable (red_card/corners) OU ainda não foi liquidada. `void` (ADR 0075) leva o
+  // motivo; `push` nunca alcança palpite.
+  palpites: (DbPalpite & { outcome: PalpiteLineOutcome | null })[];
+};
+
+export type PalpiteLineOutcome = {
+  result: "won" | "lost" | "void";
+  voidReason: VoidReason | null;
 };
 
 // Linhas + outcome de TODOS os sets numa query BATCHEADA (inArray) — evita N+1
@@ -78,12 +83,18 @@ export type PalpiteSetWithLines = {
 // `[]` em entrada vazia (o caller já guarda emptiness antes de chamar, mas a guarda
 // torna o helper seguro isolado). orderBy(asc(palpiteSetId), asc(createdAt),
 // asc(id)): palpiteSetId agrupa cada set num bloco contíguo; createdAt+id dão ordem
-// canônica e determinística DENTRO do bloco. outcomeResult vem do LEFT join (null em
+// canônica e determinística DENTRO do bloco. O outcome vem do LEFT join (null em
 // settleable=false ou ainda-pendente).
-async function getPalpiteLinesForSetIds(setIds: string[]) {
+async function getPalpiteLinesForSetIds(
+  setIds: string[],
+): Promise<PalpiteSetWithLines["palpites"]> {
   if (setIds.length === 0) return [];
-  return db
-    .select({ palpite: palpites, outcomeResult: palpiteOutcomes.result })
+  const rows = await db
+    .select({
+      palpite: palpites,
+      result: palpiteOutcomes.result,
+      voidReason: palpiteOutcomes.voidReason,
+    })
     .from(palpites)
     .leftJoin(palpiteOutcomes, eq(palpiteOutcomes.palpiteId, palpites.id))
     .where(inArray(palpites.palpiteSetId, setIds))
@@ -92,6 +103,15 @@ async function getPalpiteLinesForSetIds(setIds: string[]) {
       asc(palpites.createdAt),
       asc(palpites.id)
     );
+  // O enum do banco é amplo (tem push); palpite só emite won/lost/void. Narrow em
+  // runtime, não cast: qualquer outra coisa (inclusive null) é linha sem outcome.
+  return rows.map(({ palpite, result, voidReason }) => ({
+    ...palpite,
+    outcome:
+      result === "won" || result === "lost" || result === "void"
+        ? { result, voidReason }
+        : null,
+  }));
 }
 
 /**
@@ -129,22 +149,11 @@ export async function getPalpiteSetsForMatch(
   const setIds = sets.map((s) => s.palpiteSet.id);
   const lines = await getPalpiteLinesForSetIds(setIds);
 
-  // Agrupa as linhas por palpiteSetId (mesmo padrão de selByPrediction em
-  // predictions.ts). `result` da coluna é o pgEnum amplo (won/lost/void/push); o
-  // caminho de palpite só EMITE won/lost (PLAN §1.4). Afunilamos por NARROW
-  // explícito em runtime (não cast): qualquer coisa fora de won/lost — incluindo
-  // null, ou um void/push hipotético de mau-uso futuro do enum — vira outcome null.
   const linesBySet = new Map<string, PalpiteSetWithLines["palpites"]>();
-  for (const l of lines) {
-    const list = linesBySet.get(l.palpite.palpiteSetId) ?? [];
-    list.push({
-      ...l.palpite,
-      outcome:
-        l.outcomeResult === "won" || l.outcomeResult === "lost"
-          ? { result: l.outcomeResult }
-          : null,
-    });
-    linesBySet.set(l.palpite.palpiteSetId, list);
+  for (const line of lines) {
+    const list = linesBySet.get(line.palpiteSetId) ?? [];
+    list.push(line);
+    linesBySet.set(line.palpiteSetId, list);
   }
 
   return sets.map((s) => ({
@@ -186,21 +195,11 @@ export async function getSharedPalpiteSet(
   // Query 2 (mesmo helper batcheado): as linhas + outcome do set.
   const lines = await getPalpiteLinesForSetIds([row.palpiteSet.id]);
 
-  // NARROW-not-cast won/lost (VERBATIM de getPalpiteSetsForMatch :115-126): só won/lost
-  // alcançam palpite; null/void/push → outcome null.
-  const palpitesWithOutcome: PalpiteSetWithLines["palpites"] = lines.map((l) => ({
-    ...l.palpite,
-    outcome:
-      l.outcomeResult === "won" || l.outcomeResult === "lost"
-        ? { result: l.outcomeResult }
-        : null,
-  }));
-
   return {
     palpiteSetWithLines: {
       palpiteSet: row.palpiteSet,
       aiCall: row.aiCall,
-      palpites: palpitesWithOutcome,
+      palpites: lines,
     },
     match: row.match,
   };
@@ -257,6 +256,8 @@ export type PendingPalpiteSettlement = {
   kickoffAt: Date;
   homeTeam: string;
   awayTeam: string;
+  resultCheckedAt: Date | null;
+  resultAnsweredAt: Date | null;
 };
 
 const SETTLEABLE_TYPE_SET: ReadonlySet<DbPalpite["type"]> = new Set(
@@ -323,9 +324,8 @@ export function isNewestPalpiteSetOfSide(): SQL {
  * grava um `palpite_set` novo (semântica de regen, sets imutáveis newest-first), então
  * um jogo pode ter N sets/usuário. Liquida SÓ o set mais novo de cada lado, pré-jogo
  * (`is_live = false`) e ao vivo (`is_live = true`), por (matchId,userId,isLive):
- * `notExists` de um set mais novo do mesmo (match,user,isLive). Então liquidam no
- * máximo DOIS sets por jogo/usuário: o pré-jogo mais novo e o ao vivo mais novo; os
- * regens mais velhos de cada lado nunca liquidam. O palpite ao vivo NÃO apaga o de
+ * `notExists` de um set mais novo do mesmo (match,user,isLive). Os regens mais velhos de
+ * cada lado não liquidam, a menos que tenham sido compartilhados (ADR 0075). O palpite ao vivo NÃO apaga o de
  * pré-jogo: são dois palpites diferentes. Antes do #594 (só pré-jogo) isso era a
  * paridade exata com o HERO, que mostra `sets[0]` (o mais novo de todos); com um set
  * ao vivo, o HERO mostra o ao vivo e o de pré-jogo mais novo liquida sem estar no HERO.
@@ -345,6 +345,8 @@ export async function getPendingPalpiteSettlements(
       kickoffAt: matches.kickoffAt,
       homeTeam: matches.homeTeam,
       awayTeam: matches.awayTeam,
+      resultCheckedAt: matches.resultCheckedAt,
+      resultAnsweredAt: matches.resultAnsweredAt,
     })
     .from(palpites)
     .innerJoin(palpiteSets, eq(palpites.palpiteSetId, palpiteSets.id))
@@ -354,9 +356,17 @@ export async function getPendingPalpiteSettlements(
       and(
         inArray(palpites.type, SETTLEABLE_PALPITE_TYPES),
         eq(palpites.settleable, true),
+        // Cartões só se conferem em liga com fonte provada (ADR 0033; hoje nenhuma). Fora
+        // delas a linha nunca teria resultado, e a tela já diz "só por diversão".
+        or(
+          ne(palpites.type, "cards"),
+          inArray(matches.league, [...CARDS_COVERED_LEAGUES]),
+        ),
         isNull(palpiteOutcomes.id),
         lt(matches.kickoffAt, cutoff),
-        isNewestPalpiteSetOfSide(),
+        // O compartilhado também: o link público continua abrindo depois de um regen, e
+        // não pode ficar "Em aberto" pra sempre (ADR 0075).
+        or(isNewestPalpiteSetOfSide(), isNotNull(palpiteSets.sharedAt)),
       )
     )
     .orderBy(desc(matches.kickoffAt));

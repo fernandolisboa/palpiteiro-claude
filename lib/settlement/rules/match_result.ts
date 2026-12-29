@@ -1,5 +1,5 @@
 import type { SettlementRule } from "@/lib/settlement/registry";
-import { SettlementError } from "@/lib/settlement/schemas";
+import { MissingDataError } from "@/lib/settlement/schemas";
 
 /**
  * Regra pura de 1X2 (match_result). Lê o placar de 90' (homeScore/awayScore) e
@@ -25,7 +25,7 @@ export const matchResultRule: SettlementRule = (
 ) => {
   const { homeScore, awayScore } = resultData;
   if (homeScore === null || awayScore === null) {
-    throw new SettlementError(
+    throw new MissingDataError(
       "match_result needs a 90' score split; null score cannot settle",
       { homeScore, awayScore },
     );

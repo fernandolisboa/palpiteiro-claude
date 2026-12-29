@@ -269,6 +269,10 @@ describe("toMatchRowView com etiquetas", () => {
     expect(row({ status: "finished", homeScore: 0, awayScore: 3, kickoffAt }, { modelSnapshot: old }).tags?.map((t) => t.key)).toEqual(["chocolate"]);
     // Encerrado não ganha azarão (a base é de antes do jogo, a etiqueta é pré-jogo).
     expect(row({ status: "finished", homeScore: 1, awayScore: 0, kickoffAt }, { modelSnapshot: fresh }).tags).toBeUndefined();
+    // W.O. (ADR 0075): o placar aparece, marcado, e o 0–3 não vira zebra nem chocolate.
+    const walkover = row({ status: "finished", homeScore: 0, awayScore: 3, awarded: true, kickoffAt }, { modelSnapshot: fresh });
+    expect(walkover).toMatchObject({ homeScore: 0, awayScore: 3, awarded: true });
+    expect(walkover.tags).toBeUndefined();
   });
 
   it("adiado ou cancelado com placar no banco: nenhuma etiqueta de resultado", () => {

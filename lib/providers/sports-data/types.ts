@@ -34,6 +34,9 @@ export const NormalizedFixtureSchema = z.object({
     home: z.number().int().nullable(),
     away: z.number().int().nullable(),
   }),
+  // Decidido por W.O. (#690): o placar é administrativo, ninguém jogou. Só presente
+  // quando true (cache antigo e jogo normal seguem sem o campo).
+  awarded: z.boolean().optional(),
   venue: z.string().min(1).optional(),
   // Fase do torneio, crua do provider ("Final", "Semi-finals", "Regular Season -
   // 12"; football-data.org: "FINAL", "REGULAR_SEASON"). Hoje só alimenta a
@@ -72,12 +75,13 @@ export const NormalizedFixtureResultSchema = z.object({
     .object({ home: z.number().int(), away: z.number().int() })
     .nullable(),
   // #354: placar do INTERVALO (1º tempo), separado do regulationScore de 90'.
-  // OPCIONAL (additive — football-data-org não expõe o split → omite). null quando
-  // o split não existe. first_half_score liquida disto; null/ausente → PENDING.
+  // OPCIONAL (additive). null quando o split não existe. first_half_score liquida disto; null/ausente → PENDING.
   halftimeScore: z
     .object({ home: z.number().int(), away: z.number().int() })
     .nullable()
     .optional(),
+  // Decidido por W.O. (#690): nada liquida por este placar.
+  awarded: z.boolean().optional(),
 });
 export type NormalizedFixtureResult = z.infer<
   typeof NormalizedFixtureResultSchema

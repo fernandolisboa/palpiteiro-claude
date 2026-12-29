@@ -357,11 +357,22 @@ export async function upsertMatchesFromProvider(
     status: STATUS_MAP[f.status],
     homeScore: f.score.home,
     awayScore: f.score.away,
+    awarded: f.awarded === true,
     neutralVenue: isNeutralFinalFixture(f),
     homeTeamCrestUrl: f.homeCrestUrl ?? null,
     awayTeamCrestUrl: f.awayCrestUrl ?? null,
     updatedAt: new Date(),
   }));
+  const keepPlayedScore = sql`(
+    ${matches.status} = 'finished' and not ${matches.awarded}
+    and ${matches.homeScore} is not null and ${matches.awayScore} is not null
+    and excluded.status = 'finished'
+    and (
+      excluded.home_score is null or excluded.away_score is null
+      or (excluded.awarded and (excluded.home_score, excluded.away_score)
+        is distinct from (${matches.homeScore}, ${matches.awayScore}))
+    )
+  )`;
   await db
     .insert(matches)
     .values(rows)
@@ -373,8 +384,13 @@ export async function upsertMatchesFromProvider(
         awayTeam: sql`excluded.away_team`,
         kickoffAt: sql`excluded.kickoff_at`,
         status: sql`excluded.status`,
-        homeScore: sql`excluded.home_score`,
-        awayScore: sql`excluded.away_score`,
+        // Placar jogado não some nem vira W.O. depois (#690): se o jogo já acabou com
+        // placar e o provider manda um W.O. (decisão de tribunal) ou um placar vazio,
+        // fica o que foi jogado. Correção normal de placar passa, e W.O. com o MESMO
+        // placar também: é o 3-0 de tabela gravado antes de o app conhecer o W.O.
+        homeScore: sql`case when ${keepPlayedScore} then ${matches.homeScore} else excluded.home_score end`,
+        awayScore: sql`case when ${keepPlayedScore} then ${matches.awayScore} else excluded.away_score end`,
+        awarded: sql`excluded.awarded and not ${keepPlayedScore}`,
         neutralVenue: sql`excluded.neutral_venue`,
         // Escudo (#578): nunca apaga o que já existe quando o provider da vez não
         // mandou (fallback sem crest, cache antigo). Sem `excluded.` = linha existente.
@@ -450,9 +466,22 @@ export async function rekeyMatch(args: {
     .set({
       externalId: args.externalId,
       kickoffAt: args.kickoffAt,
+      // As consultas de resultado foram no horário velho (#690).
+      resultCheckedAt: null,
+      resultAnsweredAt: null,
       updatedAt: new Date(),
     })
     .where(eq(matches.id, args.id));
+}
+
+/** Marca a consulta de resultado de um jogo atrasado (rodízio da liquidação, #690). */
+export async function markMatchResultChecked(id: string, at: Date): Promise<void> {
+  await db.update(matches).set({ resultCheckedAt: at }).where(eq(matches.id, id));
+}
+
+/** Marca que o provider respondeu por um jogo atrasado, com ou sem resultado (#690). */
+export async function markMatchResultAnswered(id: string, at: Date): Promise<void> {
+  await db.update(matches).set({ resultAnsweredAt: at }).where(eq(matches.id, id));
 }
 
 /**

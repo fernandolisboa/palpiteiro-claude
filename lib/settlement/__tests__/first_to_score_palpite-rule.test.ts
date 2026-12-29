@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { PalpiteResultData } from "@/db/schema";
 import { settleFirstToScorePalpite } from "@/lib/settlement/rules/first_to_score_palpite";
-import { SettlementError } from "@/lib/settlement/schemas";
+import { MissingDataError, SettlementError } from "@/lib/settlement/schemas";
 
 // rd já com firstToScore derivado + eventsAvailable. A regra NÃO deriva — só compara.
 function rd(
@@ -40,16 +40,16 @@ describe("settleFirstToScorePalpite — primeiro a marcar", () => {
 });
 
 describe("settleFirstToScorePalpite — prefer skip", () => {
-  it("eventsAvailable !== true → throw → PENDING", () => {
-    expect(() =>
+  it("lado apurado pelo placar vale mesmo sem eventos (#690)", () => {
+    expect(
       settleFirstToScorePalpite({ firstToScore: "home" }, rd("home", false)),
-    ).toThrow(SettlementError);
+    ).toBe("won");
   });
 
   it("firstToScore undefined (ambíguo: OG-primeiro / minuto null / empate) → throw → PENDING", () => {
     expect(() =>
       settleFirstToScorePalpite({ firstToScore: "home" }, rd(undefined, true)),
-    ).toThrow(SettlementError);
+    ).toThrow(MissingDataError);
   });
 
   it("params inválidos → throw", () => {

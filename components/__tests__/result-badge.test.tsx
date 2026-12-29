@@ -9,6 +9,7 @@ const CASES: [ResultState, string, string | null][] = [
   ["lost", "Errou", "bg-form-loss-bg"],
   ["push", "Devolvida", "bg-form-draw-bg"],
   ["void", "Anulada", "bg-form-draw-bg"],
+  ["unchecked", "Não conferida", null],
   ["pending", "Em aberto", null],
 ];
 

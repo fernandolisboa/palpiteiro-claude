@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-06-12) — detalha o **ADR 0015** (pivot multi-mercado) no eixo de settlement
+Accepted (2026-06-12) — detalha o **ADR 0015** (pivot multi-mercado) no eixo de settlement. **Emendado pela [ADR 0075](./0075-anulacao-automatica-e-liquidacao-por-jogo.md) (2026-12-29)**: `void` também é gravado pelo cron, com `void_reason`, e a rodada anda jogo a jogo.
 
 ## Contexto
 

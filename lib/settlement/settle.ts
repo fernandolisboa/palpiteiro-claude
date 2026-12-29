@@ -1,41 +1,37 @@
-import { getSportsDataProvider } from "@/lib/providers/sports-data";
-import type {
-  FixtureRef,
-  NormalizedFixtureEvents,
-  NormalizedFixtureResult,
-} from "@/lib/providers/sports-data/types";
-import { getPendingSettlementPredictions } from "@/lib/db/queries/predictions";
+import type { VoidReason } from "@/db/schema";
 import { insertOutcomeIfAbsent } from "@/lib/db/queries/prediction-outcomes";
 import {
-  computeSettlement,
-  type OutcomeResult,
-  type Settlement,
-} from "@/lib/settlement/compute";
+  getPendingSettlementPredictions,
+  type PendingSettlement,
+} from "@/lib/db/queries/predictions";
+import type { NormalizedFixtureEvents } from "@/lib/providers/sports-data/types";
 import {
+  createSettler,
+  settleByMatch,
+  type FinalMatch,
+  type Settler,
+  type SettlerSummary,
+} from "@/lib/settlement/by-match";
+import { computeSettlement, type OutcomeResult } from "@/lib/settlement/compute";
+import {
+  MissingDataError,
   resultDataFromRegulationScore,
-  SettlementError,
   type ResultData,
   type ResultScorer,
 } from "@/lib/settlement/schemas";
 
-// rule_keys que exigem o fetch extra de /fixtures/events (#290). Data-driven (não
-// `if (market === X)` fora deste set): uma predição pendente com rule_key aqui
-// dispara o 2º fetch per-match; matches só-partition mantêm SÓ getFixtureResult
-// (byte-idêntico, sem egress extra).
+// rule_keys que exigem o fetch extra de /fixtures/events (#290). As outras liquidam só
+// com o placar, sem chamada a mais.
 const EVENT_BACKED_RULE_KEYS = new Set(["anytime_scorer", "assist"]);
 
-export type SettlementSummary = {
-  considered: number;
-  settled: number; // newly written outcome rows
-  alreadySettled: number; // idempotent no-op (conflict on re-run)
-  skipped: number; // match not final, or non-pass bet missing entry odd
-  errors: number; // provider lookup failed OR a per-row settlement computation threw
-  byResult: Record<OutcomeResult, number>;
-};
+export type SettlementSummary = SettlerSummary<OutcomeResult>;
 
-function log(event: string, data: Record<string, unknown>): void {
-  console.log(JSON.stringify({ scope: "settlement", event, ...data }));
-}
+type PredictionOutcome = {
+  result: OutcomeResult;
+  profitUnits: number;
+  resultData: ResultData | null;
+  voidReason: VoidReason | null;
+};
 
 // Spread (SEM re-parse, C8) dos artilheiros/assistentes de 90' creditados + o flag
 // eventsAvailable sobre o resultData base. Filtra REGULATION-90 + EXCLUI own goals
@@ -72,178 +68,74 @@ function mergeFixtureEvents(
   return { ...base, eventsAvailable: true, scorers, assisters };
 }
 
-/**
- * Settles every pending prediction whose match has a 90' result. Idempotent
- * (insertOutcomeIfAbsent + UNIQUE predictionId), so safe to re-run. Fetches the
- * fixture result once per distinct match (cached at the provider), reads the
- * regulation 90' score, and writes won/lost/void. Matches that are postponed,
- * cancelled, or not yet finished are left pending; a non-pass prediction with
- * no recorded entry odd is skipped rather than settled with a bogus profit.
- */
-export async function settlePendingPredictions(
-  now: Date = new Date(),
-): Promise<SettlementSummary> {
-  const pending = await getPendingSettlementPredictions(now);
+async function computeOutcome(
+  p: PendingSettlement,
+  match: FinalMatch,
+): Promise<PredictionOutcome> {
+  if (p.recommendation !== "pass" && p.oddAtRecommendation === null) {
+    // Sem a odd de entrada não existe lucro nem prejuízo pra calcular, e ela não vai
+    // aparecer depois (ADR 0075).
+    return voidedOutcome("no_entry_odd");
+  }
+  let resultData = resultDataFromRegulationScore(match.regulationScore);
+  if (
+    p.settlementRuleKey !== null &&
+    EVENT_BACKED_RULE_KEYS.has(p.settlementRuleKey)
+  ) {
+    // SPREAD, nunca re-parse: o z.object tiraria os scorers do objeto.
+    resultData = mergeFixtureEvents(resultData, await match.events());
+  }
+  const settlement = computeSettlement({
+    recommendation: p.recommendation,
+    settlementRuleKey: p.settlementRuleKey,
+    selectionKey: p.selectionKey,
+    marketParams: p.marketParams,
+    oddAtRecommendation:
+      p.oddAtRecommendation !== null ? Number(p.oddAtRecommendation) : null,
+    stakeUnits: Number(p.stakeUnits),
+    resultData,
+  });
+  if (settlement === null) {
+    throw new MissingDataError("prediction has no market or selection");
+  }
+  return { ...settlement, resultData, voidReason: null };
+}
+
+function voidedOutcome(voidReason: VoidReason): PredictionOutcome {
+  return { result: "void", profitUnits: 0, resultData: null, voidReason };
+}
+
+/** Recomendações sem resultado de jogos que já deram tempo de acabar. */
+export async function loadPredictionSettler(
+  now: Date,
+): Promise<{ settler: Settler; summary: SettlementSummary }> {
+  const rows = await getPendingSettlementPredictions(now);
   const summary: SettlementSummary = {
-    considered: pending.length,
+    considered: rows.length,
     settled: 0,
     alreadySettled: 0,
     skipped: 0,
     errors: 0,
     byResult: { won: 0, lost: 0, void: 0, push: 0 },
   };
-  if (pending.length === 0) {
-    log("noop", { reason: "no_pending" });
-    return summary;
-  }
+  const settler = createSettler({
+    scope: "settlement",
+    rows,
+    summary,
+    rowId: (p) => p.predictionId,
+    compute: computeOutcome,
+    voided: (_p, reason) => voidedOutcome(reason),
+    insert: (p, outcome) =>
+      insertOutcomeIfAbsent({ predictionId: p.predictionId, ...outcome }),
+  });
+  return { settler, summary };
+}
 
-  const provider = getSportsDataProvider();
-
-  // Resolve each distinct match once. undefined = lookup failed (record so the
-  // predictions on that match are counted as errors, not silently skipped).
-  const resultByMatch = new Map<
-    string,
-    NormalizedFixtureResult | undefined | null
-  >();
-  for (const p of pending) {
-    if (resultByMatch.has(p.matchId)) continue;
-    const ref: FixtureRef = {
-      league: p.league,
-      kickoffAt: p.kickoffAt.toISOString(),
-      homeTeam: p.homeTeam,
-      awayTeam: p.awayTeam,
-    };
-    try {
-      resultByMatch.set(p.matchId, await provider.getFixtureResult(ref));
-    } catch (err) {
-      log("provider_error", {
-        matchId: p.matchId,
-        message: err instanceof Error ? err.message : String(err),
-      });
-      resultByMatch.set(p.matchId, null);
-    }
-  }
-
-  // Fetch extra de /fixtures/events (#290): SÓ pros matches com ≥1 predição
-  // pendente de scorer/assist. Memoizado per-match. undefined = fetch falhou ou
-  // não-encontrado → a regra de settlement deixa PENDING (eventsAvailable !== true).
-  const eventsByMatch = new Map<
-    string,
-    NormalizedFixtureEvents | undefined | null
-  >();
-  for (const p of pending) {
-    if (
-      p.settlementRuleKey === null ||
-      !EVENT_BACKED_RULE_KEYS.has(p.settlementRuleKey)
-    ) {
-      continue;
-    }
-    if (eventsByMatch.has(p.matchId)) continue;
-    const ref: FixtureRef = {
-      league: p.league,
-      kickoffAt: p.kickoffAt.toISOString(),
-      homeTeam: p.homeTeam,
-      awayTeam: p.awayTeam,
-    };
-    try {
-      eventsByMatch.set(p.matchId, await provider.getFixtureEvents(ref));
-    } catch (err) {
-      log("provider_error", {
-        matchId: p.matchId,
-        method: "getFixtureEvents",
-        message: err instanceof Error ? err.message : String(err),
-      });
-      eventsByMatch.set(p.matchId, null);
-    }
-  }
-
-  for (const p of pending) {
-    const result = resultByMatch.get(p.matchId);
-    if (result === null) {
-      summary.errors += 1;
-      continue;
-    }
-    // Only settle on a finished 90' score. postponed/cancelled/live/scheduled
-    // or a missing fixture → leave pending (may reschedule or resolve later).
-    if (!result || result.status !== "finished" || !result.regulationScore) {
-      summary.skipped += 1;
-      continue;
-    }
-
-    // A construção do result_data (Zod, sobre o regulationScore ao vivo — o fato
-    // canônico, split sempre confiável) e o computeSettlement ficam DENTRO do try
-    // (I4): uma row ruim — score 90' não-inteiro, params/rule_key inválidos —
-    // bucketa em errors e os irmãos do mesmo batch ainda liquidam, nunca aborta.
-    let resultData: ResultData;
-    let settlement: Settlement | null;
-    try {
-      resultData = resultDataFromRegulationScore(result.regulationScore);
-      // #290: pra predições event-backed (scorer/assist), MERGE os artilheiros/
-      // assistentes + eventsAvailable no MESMO objeto resultData via SPREAD (C8:
-      // NUNCA re-parsear o objeto merged contra um sub-schema — z.object faria
-      // strip e os scorers sumiriam → PENDING eterno). O objeto entregue a
-      // computeSettlement E a insertOutcomeIfAbsent é o MESMO e contém as chaves.
-      if (
-        p.settlementRuleKey !== null &&
-        EVENT_BACKED_RULE_KEYS.has(p.settlementRuleKey)
-      ) {
-        const events = eventsByMatch.get(p.matchId);
-        resultData = mergeFixtureEvents(resultData, events ?? undefined);
-      }
-      settlement = computeSettlement({
-        recommendation: p.recommendation,
-        settlementRuleKey: p.settlementRuleKey,
-        selectionKey: p.selectionKey,
-        marketParams: p.marketParams,
-        oddAtRecommendation:
-          p.oddAtRecommendation !== null
-            ? Number(p.oddAtRecommendation)
-            : null,
-        stakeUnits: Number(p.stakeUnits),
-        resultData,
-      });
-    } catch (err) {
-      // I4: uma row ruim (score malformado, params inválidos, rule_key
-      // desconhecido) bucketa em errors e os irmãos do batch ainda liquidam.
-      const ctx = err instanceof SettlementError ? err.context : undefined;
-      const message = err instanceof Error ? err.message : String(err);
-      summary.errors += 1;
-      log("settle_compute_error", {
-        predictionId: p.predictionId,
-        message,
-        context: ctx,
-      });
-      continue;
-    }
-    if (settlement === null) {
-      // Non-pass bet with no entry odd, or a row with no market/selection to
-      // dispatch: can't compute profit, leave pending.
-      log("skip_no_entry_odd", { predictionId: p.predictionId });
-      summary.skipped += 1;
-      continue;
-    }
-
-    const inserted = await insertOutcomeIfAbsent({
-      predictionId: p.predictionId,
-      resultData,
-      result: settlement.result,
-      profitUnits: settlement.profitUnits,
-    });
-    if (inserted) {
-      summary.settled += 1;
-      summary.byResult[settlement.result] += 1;
-      log("settled", {
-        predictionId: p.predictionId,
-        matchId: p.matchId,
-        result: settlement.result,
-        totalGoals: resultData.totalGoals,
-        profitUnits: settlement.profitUnits,
-      });
-    } else {
-      summary.alreadySettled += 1;
-    }
-  }
-
-  log("done", { ...summary });
+/** Só as recomendações. O cron roda os três tipos juntos (lib/settlement/run.ts). */
+export async function settlePendingPredictions(
+  now: Date = new Date(),
+): Promise<SettlementSummary> {
+  const { settler, summary } = await loadPredictionSettler(now);
+  await settleByMatch([settler], { now });
   return summary;
 }
