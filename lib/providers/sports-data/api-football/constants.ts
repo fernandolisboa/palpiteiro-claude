@@ -26,8 +26,9 @@ const LIVE_CODES = new Set([
   "SUSP",
 ]);
 const FINISHED_CODES = new Set(["FT", "AET", "PEN", "AWD", "WO"]);
-const POSTPONED_CODES = new Set(["PST"]);
-const CANCELLED_CODES = new Set(["CANC", "ABD"]);
+// ABD = interrompido no meio: a liga pode mandar completar em outra data (#690).
+const POSTPONED_CODES = new Set(["PST", "ABD"]);
+const CANCELLED_CODES = new Set(["CANC"]);
 
 export function mapApiFootballStatus(short: string): MatchStatus {
   if (SCHEDULED_CODES.has(short)) return "scheduled";
@@ -38,6 +39,13 @@ export function mapApiFootballStatus(short: string): MatchStatus {
   // Unknown code — treat as scheduled so the downstream sync keeps the fixture
   // available; the next refresh will get an updated status.
   return "scheduled";
+}
+
+// W.O. (WO) ou vitória dada por decisão técnica (AWD): o placar é administrativo.
+const AWARDED_CODES = new Set(["AWD", "WO"]);
+
+export function isAwardedStatus(short: string): boolean {
+  return AWARDED_CODES.has(short);
 }
 
 export function isFinishedStatus(short: string): boolean {

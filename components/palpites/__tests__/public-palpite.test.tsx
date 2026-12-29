@@ -152,6 +152,24 @@ describe("PublicPalpite — placar gateado por settled (ADR §5)", () => {
   });
 });
 
+describe("PublicPalpite — anulada (ADR 0075)", () => {
+  it("diz o motivo e não mostra o placar do W.O. como 'placar real'", () => {
+    const html = render(
+      { badge: "void", voidNote: "Decidido por W.O." },
+      { finalScore: { home: 3, away: 0 } },
+    );
+    expect(html).toContain("Anulada");
+    expect(html).toContain("Decidido por W.O.");
+    expect(html).not.toContain("placar real");
+  });
+
+  it("cartões em liga sem cobertura: 'só por diversão'", () => {
+    const html = render({ dimensions: [{ label: "Mais de 4 amarelos", badge: "fun" }] });
+    expect(html).toContain("só por diversão");
+    expect(html).not.toContain("Em aberto");
+  });
+});
+
 describe("PublicPalpite — fontes endurecidas (ADR §8)", () => {
   it("fontes https limpas → hostname + rel nofollow; query strippada", () => {
     const html = render({

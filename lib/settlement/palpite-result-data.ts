@@ -1,5 +1,6 @@
 import type { PalpiteResultData } from "@/db/schema";
 import type { NormalizedFixtureEvents } from "@/lib/providers/sports-data/types";
+import type { FinalMatch } from "@/lib/settlement/by-match";
 
 // Módulo LEAF dedicado (#354) — NÃO em schemas.ts. `schemas.ts` é o caminho de VALOR
 // (ResultData rico) e fica zod-only pra preservar o grafo acíclico schemas → money →
@@ -9,30 +10,21 @@ import type { NormalizedFixtureEvents } from "@/lib/providers/sports-data/types"
 // `NormalizedFixtureEvents` do provider — fronteira de tipos-de-provider permitida
 // FORA de schemas.ts (o caminho de valor já faz isso no orquestrador settle.ts).
 
-// Deriva o "primeiro a marcar" dos eventos. RETORNA undefined em qualquer ambiguidade
-// (prefer-skip → a regra lança → PENDING, NUNCA fabrica o lado errado):
-//  - eventsAvailable !== true                                → undefined
-//  - feed incompleto (totalGoals>0 mas 0 gols de regulação)  → undefined (mirror settle.ts)
-//  - 0 gols de regulação (0-0 legítimo)                      → "none"
-//  - PRIMEIRO gol relevante é own goal                       → undefined (wire de OG
-//      não verificado ao vivo, ADR 0025 — não dá pra confiar em ev.team de OG; flipar
-//      arriscaria silent-wrong-settle. Own goals MAIS TARDE não afetam.)
-//  - minute null no PRIMEIRO gol relevante                   → undefined (não ordenável)
-//  - empate de minuto entre lados OPOSTOS no topo            → undefined (ambíguo)
-function deriveFirstToScore(
+type Score = { home: number; away: number };
+
+// Quem marcou primeiro pelos eventos, quando os DOIS lados marcaram (o resto sai do
+// placar, abaixo). undefined em qualquer ambiguidade, nunca o lado errado:
+//  - sem eventos, ou placar com gols e lista de regulação vazia (feed incompleto)
+//  - PRIMEIRO gol é own goal (o time do evento de OG não foi verificado ao vivo, ADR 0025;
+//    own goals mais tarde não afetam)
+//  - minuto null no PRIMEIRO gol, ou empate de minuto entre lados opostos no topo
+function firstToScoreFromEvents(
   events: NormalizedFixtureEvents,
-  totalGoals: number,
-): "home" | "away" | "none" | undefined {
+): "home" | "away" | undefined {
   if (events.eventsAvailable !== true) return undefined;
 
   const regulationGoals = events.goals.filter((g) => g.isRegulation);
-
-  // Guarda de feed incompleto (mirror settle.ts:62-65): o placar tem gols mas a lista
-  // de regulação veio vazia → feed incompleto → não derivar (PENDING), nunca "none".
-  if (totalGoals > 0 && regulationGoals.length === 0) return undefined;
-
-  // 0 gols de regulação (e placar 0-0 consistente) → ninguém marcou.
-  if (regulationGoals.length === 0) return "none";
+  if (regulationGoals.length === 0) return undefined;
 
   // Ordena por minuto ascendente. Um minuto null é não-ordenável → empurrado pro fim;
   // se ele acabar no topo (todos null) o guard abaixo pega.
@@ -65,16 +57,32 @@ function deriveFirstToScore(
   return first.teamSide;
 }
 
+// Quem marcou primeiro quando o placar já responde (#690): ninguém, um lado só no jogo,
+// ou um lado só até o intervalo. undefined = os dois marcaram e a ordem só sai dos eventos.
+function firstToScoreFromScores(
+  final: Score,
+  halftime: Score | null,
+): "home" | "away" | "none" | undefined {
+  if (final.home === 0 && final.away === 0) return "none";
+  return onlyScorer(final) ?? (halftime ? onlyScorer(halftime) : undefined);
+}
+
+function onlyScorer(score: Score): "home" | "away" | undefined {
+  if (score.home > 0 && score.away === 0) return "home";
+  if (score.away > 0 && score.home === 0) return "away";
+  return undefined;
+}
+
 /**
  * Constrói o `PalpiteResultData` ESTREITO a partir do regulationScore ao vivo (90'),
  * mais (opcionalmente) o split do 1º tempo e os eventos de gol. Independente do
  * `ResultDataSchema` de valor. Campos novos undefined quando o dado falta → a regra
- * correspondente deixa PENDING (prefer-skip).
+ * correspondente lança MissingDataError.
  */
 export function palpiteResultDataFrom(
-  regulationScore: { home: number; away: number },
+  regulationScore: Score,
   opts: {
-    halftimeScore?: { home: number; away: number } | null;
+    halftimeScore?: Score | null;
     events?: NormalizedFixtureEvents;
   } = {},
 ): PalpiteResultData {
@@ -85,20 +93,43 @@ export function palpiteResultDataFrom(
     totalGoals,
   };
 
-  // Halftime: presente só quando o provider entregou o split (ambos os lados). Ausente/
-  // null → campos ficam undefined → first_half_score PENDING.
-  if (opts.halftimeScore) {
-    base.halftimeHomeScore = opts.halftimeScore.home;
-    base.halftimeAwayScore = opts.halftimeScore.away;
+  // Intervalo com mais gols que o fim é dado errado do provider: conta como ausente.
+  const halftime =
+    opts.halftimeScore &&
+    opts.halftimeScore.home <= regulationScore.home &&
+    opts.halftimeScore.away <= regulationScore.away
+      ? opts.halftimeScore
+      : null;
+  if (halftime) {
+    base.halftimeHomeScore = halftime.home;
+    base.halftimeAwayScore = halftime.away;
   }
 
-  // Eventos: presentes só quando o fetch teve sucesso. Sem eventos → eventsAvailable
-  // fica undefined → first_to_score PENDING.
-  if (opts.events) {
-    base.eventsAvailable = opts.events.eventsAvailable === true;
-    const firstToScore = deriveFirstToScore(opts.events, totalGoals);
-    if (firstToScore !== undefined) base.firstToScore = firstToScore;
-  }
+  if (opts.events) base.eventsAvailable = opts.events.eventsAvailable === true;
+  const firstToScore =
+    firstToScoreFromScores(regulationScore, halftime) ??
+    (opts.events ? firstToScoreFromEvents(opts.events) : undefined);
+  if (firstToScore !== undefined) base.firstToScore = firstToScore;
 
   return base;
+}
+
+/**
+ * Fatos do jogo pra uma linha de palpite ou de aposta. Os eventos custam uma chamada a
+ * mais: só vão atrás deles quando a linha precisa de quem marcou primeiro e o placar não
+ * responde.
+ */
+export async function palpiteFacts(
+  match: FinalMatch,
+  opts: { needsFirstToScore: boolean },
+): Promise<PalpiteResultData> {
+  const { regulationScore, halftimeScore } = match;
+  const fromScores = palpiteResultDataFrom(regulationScore, { halftimeScore });
+  if (!opts.needsFirstToScore || fromScores.firstToScore !== undefined) {
+    return fromScores;
+  }
+  return palpiteResultDataFrom(regulationScore, {
+    halftimeScore,
+    events: await match.events(),
+  });
 }

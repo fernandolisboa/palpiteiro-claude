@@ -538,3 +538,15 @@ describe("analyzeUserPalpite — depois da cobrança", () => {
     expect(res).toMatchObject({ ok: true, analysis: { verdict: "concordo" } });
   });
 });
+
+describe("analyzeUserPalpite: trava de pedido duplicado (#701)", () => {
+  it("dois pedidos iguais ao mesmo tempo → um só roda e cobra", async () => {
+    const [first, second] = await Promise.all([
+      analyzeUserPalpite(null, form()),
+      analyzeUserPalpite(null, form()),
+    ]);
+    expect(first.ok).toBe(true);
+    expect(second.ok).toBe(false);
+    expect(mockRateLimit).toHaveBeenCalledTimes(1);
+  });
+});

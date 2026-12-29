@@ -43,6 +43,8 @@ export type MatchInput = {
   status: MatchStatus;
   homeScore: number | null;
   awayScore: number | null;
+  // Placar de W.O. (ADR 0075): aparece, com o rótulo "W.O.". Ausente = jogo jogado.
+  awarded?: boolean;
   venue?: string;
   // Última gravação da linha (matches.updatedAt, regravado a cada sincronização):
   // data do placar parcial de um jogo `live` (#574). Opcional — sem ela a legenda
@@ -123,10 +125,12 @@ export function toMatchRowView({
     match.status === "finished" && match.homeScore !== null && match.awayScore !== null
       ? { home: match.homeScore, away: match.awayScore }
       : null;
+  const awarded = match.status === "finished" && match.awarded === true;
   const tags = matchRowTags({
     teams: shortTeams,
     live: liveFromState && !liveFromState.ended && inPlay ? inPlay : null,
-    finalScore,
+    // Sem zebra nem chocolate num 3–0 que ninguém jogou.
+    finalScore: awarded ? null : finalScore,
     resultModel:
       finalScore && modelSnapshot && modelFreshAtKickoff(modelSnapshot.checkedAt, match.kickoffAt)
         ? modelSnapshot.probabilities.match_result
@@ -159,6 +163,7 @@ export function toMatchRowView({
     // demais ficam null (a badge "ao vivo" é só indicador, sem placar fabricado).
     homeScore: match.status === "finished" ? match.homeScore : null,
     awayScore: match.status === "finished" ? match.awayScore : null,
+    ...(awarded ? { awarded } : {}),
     // Placar parcial só em `live` com os dois gols (#574): chave ausente no resto,
     // como `model`, pra não mexer nos goldens. O estado ao vivo fresco vence (#580).
     ...(liveFromState

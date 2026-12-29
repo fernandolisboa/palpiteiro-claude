@@ -5,6 +5,7 @@ import { ParrotMascot } from "@/components/brand/parrot-mascot";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { TOUR_RESTART_HREF } from "@/lib/tour/steps";
+import { analysisCostPhrase } from "@/lib/view/analysis-cost";
 
 /**
  * Corpo síncrono de `/como-usar`: o passo a passo de USO do app (onde clicar, o que
@@ -73,7 +74,13 @@ function Tip({ children }: { children: ReactNode }) {
   );
 }
 
-export function ComoUsarContent() {
+export function ComoUsarContent({
+  analysisUnits,
+}: {
+  // Quantas análises do limite do dia um "Analisar com IA" usa, pra quem está lendo
+  // (a maior conta entre as ligas ativas). Ausente = não deu pra ler: sem número.
+  analysisUnits?: number;
+}) {
   return (
     <>
       <PageHeader
@@ -229,9 +236,11 @@ export function ComoUsarContent() {
           <Ui>o que você acrescentou</Ui>, com o status de cada afirmação.
         </p>
         <Tip>
-          <Strong>Limite diário.</Strong> Cada mercado analisado conta como uma
-          análise do seu limite do dia, então um <Ui>Analisar com IA</Ui> gasta
-          várias de uma vez. Refazer palpite tem um limite separado, bem maior.
+          <Strong>Limite diário.</Strong> Cada <Ui>Analisar com IA</Ui>{" "}
+          {analysisCostPhrase(analysisUnits)}
+          {analysisUnits === 1 &&
+            ", com todos os mercados juntos (sem dados pro modelo do jogo, cada mercado conta uma)"}
+          . Refazer palpite tem um limite separado, bem maior.
           Quando o limite acaba, o app avisa; ele libera de novo 24 horas depois da
           primeira análise da janela.
         </Tip>

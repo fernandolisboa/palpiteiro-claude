@@ -48,6 +48,8 @@ export async function persistAiCallError(args: {
   // Partes do input escritas/lidas no cache (ADR 0071). Ausentes = 0.
   cacheCreationInputTokens?: number;
   cacheReadInputTokens?: number;
+  // Buscas na web cobradas à parte (#701): só no custo, sem coluna própria.
+  webSearchRequests?: number;
   latencyMs: number;
   status: AiCallStatus;
   errorMessage: string;
@@ -59,6 +61,7 @@ export async function persistAiCallError(args: {
     outputTokens: args.outputTokens,
     cacheCreationInputTokens: args.cacheCreationInputTokens,
     cacheReadInputTokens: args.cacheReadInputTokens,
+    webSearchRequests: args.webSearchRequests,
   });
   // This logs an error that ALREADY happened, so its own failure must not mask
   // the primary error by throwing a raw "Failed query: insert into ai_calls".

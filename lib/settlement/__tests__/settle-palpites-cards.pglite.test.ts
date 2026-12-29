@@ -46,7 +46,12 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/settlement/cards-coverage", () => ({
   isCardsCovered: () => h.covered.value,
-  CARDS_COVERED_LEAGUES: new Set<string>(),
+  // A query do pending lê o conjunto; a regra de gasto, a função.
+  CARDS_COVERED_LEAGUES: {
+    *[Symbol.iterator]() {
+      if (h.covered.value) yield "brasileirao_a";
+    },
+  },
 }));
 vi.mock("@/lib/settlement/extract-cards-from-web", () => ({
   extractCardCount: h.extractSpy,
@@ -185,7 +190,7 @@ describe("settlePendingPalpites — cards (caminho coberto)", () => {
     const s = await settlePendingPalpites(NOW);
     expect(s.considered).toBe(1);
     expect(s.settled).toBe(1);
-    expect(s.byResult).toEqual({ won: 1, lost: 0 });
+    expect(s.byResult).toEqual({ won: 1, lost: 0, void: 0 });
 
     const out = (await outcomesByPalpite()).get(palpiteId)!;
     expect(out.result).toBe("won");
@@ -199,7 +204,7 @@ describe("settlePendingPalpites — cards (caminho coberto)", () => {
     h.extractSpy.mockResolvedValue(3);
 
     const s = await settlePendingPalpites(NOW);
-    expect(s.byResult).toEqual({ won: 0, lost: 1 });
+    expect(s.byResult).toEqual({ won: 0, lost: 1, void: 0 });
     expect((await outcomesByPalpite()).get(palpiteId)!.result).toBe("lost");
   });
 
@@ -265,7 +270,7 @@ describe("settlePendingPalpites — cards cobertura desligada", () => {
     h.extractSpy.mockResolvedValue(5);
 
     const s = await settlePendingPalpites(NOW);
-    expect(s.considered).toBe(1); // está no pending (settleable=true)
+    expect(s.considered).toBe(0); // liga sem fonte: nem entra na fila (#690)
     expect(h.extractSpy).not.toHaveBeenCalled(); // cobertura gateia a chamada paga
     expect((await outcomesByPalpite()).has(palpiteId)).toBe(false); // PENDENTE
     expect(await attemptsFor(palpiteId)).toBe(0);

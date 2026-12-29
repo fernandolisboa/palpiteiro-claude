@@ -44,3 +44,13 @@ Fernando começou uma análise, saiu do jogo e voltou: a página não sabia do r
 5. A 1ª linha do stream é o id do run (`{"t":"run"}`), o mesmo do marcador: uma página antiga do cache que ainda diga "em voo" não volta a acompanhar um run cujo fim já foi entregue. Desistência do acompanhamento (sem desfecho visto) não conta como entregue.
 
 A alternativa 3 continua rejeitada como canal principal: o stream segue sendo o caminho ao vivo, e o marcador só cobre quem não tem o stream. Custo: algumas dezenas de escritas no Upstash por run, uma leitura por abertura da página do jogo e, só quando alguém acompanha sem o stream, uma chamada (função + leitura) a cada 2 s. Risco aceito: a página que lê o histórico um instante antes do run gravar e o marcador um instante depois do fim mostra o palpite antigo sem progresso; o `RevisitRefresh` ou a próxima abertura corrigem.
+
+## Adendo (2026-12-29, #701): um run por vez, também entre abas
+
+O registro do navegador segura só a própria aba. Com o jogo aberto em duas abas (ou no celular e no computador), o segundo clique começava outro run e pagava a mesma análise de novo.
+
+1. **Trava no servidor** (`lib/ai/run-lock.ts`), por pessoa e pedido: `SET NX EX` no KV com um token por dono, solta no fim (só se ainda é do dono, com até 3 tentativas). TTL de 330 s, acima do teto da função: um run vivo nunca perde a trava, e uma função morta não prende o jogo. Sem KV, um mapa em memória.
+2. **Antes de tudo no HERO.** `runPalpiteHero` pega a trava antes dos gates, a mesma pros dois botões: um segundo run que chegasse a emitir etapas escreveria por cima do marcador do primeiro. O recusado volta com `busy: true`, sem cobrar.
+3. **O cliente recusado acompanha o outro run** pelo marcador: mostra as etapas e o desfecho de lá. Um marcador `done` logo na primeira leitura é tratado como do run anterior e nunca vira o resultado do clique: ele relê algumas vezes à espera do run de agora. Sem ele, mostra o aviso e relê a página.
+4. **Mesma trava** no refazer de uma seção (por mercado), nas chances do azarão, em "Analisar meu palpite" e em "Explicar com IA": recusa grátis com aviso.
+5. **KV fora do ar = sem trava.** O limite do dia continua valendo; uma falha do KV não pode impedir a análise.

@@ -5,6 +5,7 @@ import {
   ApiFootballAdapter,
   __testing,
 } from "@/lib/providers/sports-data/api-football/adapter";
+import { __resetApiFootballAvailabilityForTesting } from "@/lib/providers/sports-data/api-football/availability";
 import {
   ApiFootballHttpError,
   ApiFootballSchemaError,
@@ -99,7 +100,42 @@ describe("mapStatusToNormalized", () => {
   it("postponed / cancelled map correctly", () => {
     expect(mapStatusToNormalized("PST")).toBe("postponed");
     expect(mapStatusToNormalized("CANC")).toBe("cancelled");
-    expect(mapStatusToNormalized("ABD")).toBe("cancelled");
+    expect(mapStatusToNormalized("ABD")).toBe("postponed");
+  });
+});
+
+describe("W.O. e jogo interrompido (#690)", () => {
+  const withStatus = (short: string) => {
+    const base = makeFixture();
+    return makeFixture({
+      fixture: {
+        ...base.fixture,
+        status: { long: short, short, elapsed: null },
+      },
+      goals: { home: 3, away: 0 },
+    });
+  };
+
+  it.each(["AWD", "WO"])("%s vira encerrado por W.O.", (short) => {
+    expect(toNormalizedFixture(withStatus(short), "brasileirao_a")).toMatchObject(
+      { status: "finished", awarded: true },
+    );
+    expect(toNormalizedFixtureResult(withStatus(short))).toMatchObject({
+      status: "finished",
+      awarded: true,
+    });
+  });
+
+  it("jogo normal não carrega o campo", () => {
+    expect(
+      toNormalizedFixture(withStatus("FT"), "brasileirao_a"),
+    ).not.toHaveProperty("awarded");
+  });
+
+  it("interrompido (ABD) conta como adiado na lista e na liquidação; cancelado segue cancelado", () => {
+    expect(toNormalizedFixture(withStatus("ABD"), "brasileirao_a").status).toBe("postponed");
+    expect(toNormalizedFixtureResult(withStatus("ABD")).status).toBe("postponed");
+    expect(toNormalizedFixtureResult(withStatus("CANC")).status).toBe("cancelled");
   });
 });
 
@@ -942,6 +978,7 @@ describe("resolveApiFootballTeamId — runtime /teams (copas)", () => {
   beforeEach(async () => {
     process.env.API_FOOTBALL_KEY = "test-key";
     await inMemoryCache.delete(cacheKey);
+    __resetApiFootballAvailabilityForTesting();
     vi.useFakeTimers();
     clock += 2 * 60 * 1000;
     vi.setSystemTime(new Date(clock));
@@ -1532,5 +1569,41 @@ describe("ApiFootballAdapter.getTeamForm — competição de origem (#618)", () 
       { name: "Copa Do Brasil", friendly: false },
       { name: "Friendlies Clubs", friendly: true },
     ]);
+  });
+});
+
+// Por último no arquivo: o relógio avança e o throttle do cliente guarda o instante.
+describe("ApiFootballAdapter.getFixtureResult — temporada (#690)", () => {
+  it("busca o resultado na temporada da data do jogo, não na de hoje", async () => {
+    vi.stubEnv("API_FOOTBALL_KEY", "test-key");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-08-20T12:00:00Z"));
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            get: "fixtures",
+            parameters: {},
+            errors: [],
+            results: 0,
+            paging: { current: 1, total: 1 },
+            response: [],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+    );
+    try {
+      await new ApiFootballAdapter().getFixtureResult({
+        league: "champions_league",
+        kickoffAt: "2026-05-30T19:00:00.000Z",
+        homeTeam: "Arsenal FC",
+        awayTeam: "Paris Saint-Germain FC",
+      });
+      expect(String(fetchSpy.mock.calls[0]![0])).toContain("season=2025");
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+      fetchSpy.mockRestore();
+    }
   });
 });

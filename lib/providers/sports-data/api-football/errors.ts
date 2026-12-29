@@ -66,3 +66,28 @@ export class ApiFootballTimeoutError extends ApiFootballError {
     this.name = "ApiFootballTimeoutError";
   }
 }
+
+// DNS, conexão recusada ou cortada.
+export class ApiFootballNetworkError extends ApiFootballError {
+  constructor(
+    endpoint: string,
+    params: Record<string, string | number>,
+    cause: Error,
+  ) {
+    super(cause.message, endpoint, params);
+    this.name = "ApiFootballNetworkError";
+    this.cause = cause;
+  }
+}
+
+// A chamada nem saiu: sem chave configurada, ou recusada há pouco (availability.ts).
+export class ApiFootballUnavailableError extends ApiFootballError {
+  constructor(
+    message: string,
+    endpoint: string,
+    params: Record<string, string | number>,
+  ) {
+    super(message, endpoint, params);
+    this.name = "ApiFootballUnavailableError";
+  }
+}

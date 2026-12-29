@@ -112,7 +112,7 @@ Os dois crons já estão declarados no `vercel.json`:
 
 | Cron | Path | Schedule (UTC) | Faz o quê |
 | --- | --- | --- | --- |
-| Settlement | `/api/cron/settle-predictions` | `0 9 * * *` (09:00) | Liquida predições com resultado conhecido (idempotente). |
+| Settlement | `/api/cron/settle-predictions` | `5 0,2,4,9,15,18,20,22 * * *` (8 vezes por dia) | Liquida análises, palpites e apostas com resultado conhecido, e anula o que não vai ter resultado (idempotente, ADR 0075). |
 | Spend alert | `/api/cron/spend-alert` | `0 23 * * *` (23:00) | Se opt-in, e-mail quando o gasto AI do dia passa do limite. |
 
 A Vercel chama essas rotas com o header `Authorization: Bearer <CRON_SECRET>`.

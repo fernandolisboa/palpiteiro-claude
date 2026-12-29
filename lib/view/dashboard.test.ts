@@ -72,6 +72,14 @@ describe("toPredictionRowView", () => {
     expect(v.profit).toBe("+1,85 u");
   });
 
+  it("void por falta de dado diz 'Não conferida'; os outros, 'Anulada' (ADR 0075)", () => {
+    const statusOf = (voidReason: "no_result" | "walkover" | null) =>
+      toPredictionRowView(row({ result: "void", profitUnits: "0", voidReason })).status;
+    expect(statusOf("no_result")).toBe("unchecked");
+    expect(statusOf("walkover")).toBe("void");
+    expect(statusOf(null)).toBe("void");
+  });
+
   it("renders a negative profit and a pending row", () => {
     expect(toPredictionRowView(row({ result: "lost", profitUnits: "-1.00" })).profit).toBe(
       "-1,00 u",
@@ -273,6 +281,9 @@ function makeDetail(overrides: Partial<DashboardDetail> = {}): DashboardDetail {
     homeScore: 2,
     awayScore: 1,
     neutralVenue: false,
+    awarded: false,
+    resultCheckedAt: null,
+    resultAnsweredAt: null,
     homeTeamCrestUrl: null,
     awayTeamCrestUrl: null,
     updatedAt: new Date("2026-06-12T05:00:00Z"),
@@ -328,6 +339,7 @@ function makeDetail(overrides: Partial<DashboardDetail> = {}): DashboardDetail {
     resultData: null,
     result: "won",
     profitUnits: "1.84",
+    voidReason: null,
     overrideByUserId: null,
     settledAt: new Date("2026-06-12T05:00:00Z"),
   };
@@ -458,6 +470,7 @@ describe("toPredictionDetailView", () => {
           resultData: { homeScore: 2, awayScore: 2, totalGoals: 4 },
           result: "won",
           profitUnits: "1.84",
+          voidReason: null,
           overrideByUserId: null,
           settledAt: new Date("2026-06-12T05:00:00Z"),
         },
@@ -500,6 +513,7 @@ describe("toPredictionDetailView", () => {
           resultData: { homeScore: 2, awayScore: 1, totalGoals: 3 },
           result: "won",
           profitUnits: "1.10",
+          voidReason: null,
           overrideByUserId: null,
           settledAt: new Date("2026-06-12T05:00:00Z"),
         },
@@ -535,6 +549,7 @@ describe("toPredictionDetailView", () => {
             resultData: { homeScore, awayScore, totalGoals: homeScore + awayScore },
             result: "won",
             profitUnits: "1.06",
+            voidReason: null,
             overrideByUserId: null,
             settledAt: new Date("2026-06-12T05:00:00Z"),
           },

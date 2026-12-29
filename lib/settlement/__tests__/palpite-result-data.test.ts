@@ -43,6 +43,30 @@ describe("palpiteResultDataFrom — halftime", () => {
   });
 });
 
+describe("palpiteResultDataFrom — primeiro a marcar só pelo placar (#690)", () => {
+  it.each([
+    ["0-0", { home: 0, away: 0 }, null, "none"],
+    ["só o mandante marcou", { home: 3, away: 0 }, null, "home"],
+    ["só o visitante marcou", { home: 0, away: 1 }, null, "away"],
+    ["os dois, mas só um até o intervalo", { home: 2, away: 2 }, { home: 0, away: 1 }, "away"],
+    ["os dois no 1º tempo", { home: 2, away: 1 }, { home: 1, away: 1 }, undefined],
+    ["os dois, sem intervalo", { home: 2, away: 1 }, null, undefined],
+  ] as const)("%s", (_name, score, halftimeScore, expected) => {
+    expect(palpiteResultDataFrom(score, { halftimeScore }).firstToScore).toBe(
+      expected,
+    );
+  });
+
+  it("intervalo com mais gols que o fim é ignorado", () => {
+    const r = palpiteResultDataFrom(
+      { home: 1, away: 1 },
+      { halftimeScore: { home: 2, away: 0 } },
+    );
+    expect(r.halftimeHomeScore).toBeUndefined();
+    expect(r.firstToScore).toBeUndefined();
+  });
+});
+
 describe("palpiteResultDataFrom — derivação de firstToScore", () => {
   it("home marca primeiro (minuto menor) → 'home'", () => {
     const r = palpiteResultDataFrom(
@@ -66,10 +90,11 @@ describe("palpiteResultDataFrom — derivação de firstToScore", () => {
 
   it("[major B] PRIMEIRO gol relevante é own goal → undefined (PENDING, wire não verificado)", () => {
     const r = palpiteResultDataFrom(
-      { home: 0, away: 1 },
+      { home: 1, away: 1 },
       {
         events: events([
           goal({ teamSide: "home", minute: 15, isOwnGoal: true }),
+          goal({ teamSide: "home", minute: 60 }),
         ]),
       },
     );
@@ -117,8 +142,13 @@ describe("palpiteResultDataFrom — derivação de firstToScore", () => {
 
   it("minuto null no PRIMEIRO gol relevante → undefined", () => {
     const r = palpiteResultDataFrom(
-      { home: 1, away: 0 },
-      { events: events([goal({ teamSide: "home", minute: null })]) },
+      { home: 1, away: 1 },
+      {
+        events: events([
+          goal({ teamSide: "home", minute: null }),
+          goal({ teamSide: "away", minute: null }),
+        ]),
+      },
     );
     expect(r.firstToScore).toBeUndefined();
   });

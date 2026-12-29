@@ -1,5 +1,6 @@
 "use server";
 
+import type { Session } from "next-auth";
 import { z } from "zod";
 
 import { capabilityGateMessage } from "./not-analyzable";
@@ -34,6 +35,7 @@ import { liveColumns, liveStampFromState } from "@/lib/live/stamp";
 import { LIVE_MODEL_VERSION } from "@/lib/quant/in-play";
 import { DIXON_COLES_RHO } from "@/lib/quant/scoreline-model";
 import { formatKickoffAbsolute, LEAGUE_LABEL, leagueToKey } from "@/lib/format";
+import { RUN_BUSY_MESSAGE, withRunLock } from "@/lib/ai/run-lock";
 import { checkPalpitesRateLimit } from "@/lib/rate-limit";
 import { getRequestTimeZone } from "@/lib/server/request-timezone";
 import {
@@ -157,9 +159,21 @@ export async function analyzeUserPalpite(
   if (!parsed.success) {
     return { ok: false, error: invalidMessage(formData), kind: "invalido" };
   }
-  const { matchId, palpite, reason } = parsed.data;
-
+  // Um por vez por pessoa e jogo (#701): a segunda aba não paga a mesma leitura.
   const session = await auth();
+  return withRunLock<AnalyzeUserPalpiteResult>(
+    { userId: session?.user?.id, scope: `user-palpite:${parsed.data.matchId}` },
+    () => analyzeUnlocked(parsed.data, session, formData, deadlineAt),
+    () => ({ ok: false, error: RUN_BUSY_MESSAGE }),
+  );
+}
+
+async function analyzeUnlocked(
+  { matchId, palpite, reason }: z.infer<typeof AnalyzeUserPalpiteInputSchema>,
+  session: Session | null,
+  formData: FormData,
+  deadlineAt: number,
+): Promise<AnalyzeUserPalpiteResult> {
   if (!session?.user?.id) return { ok: false, error: "Faça login para analisar." };
   const userId = session.user.id;
   const access = await getUserAccessState(userId);

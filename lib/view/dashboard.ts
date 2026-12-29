@@ -9,7 +9,7 @@ import type {
   Rate,
   StakeBandYield,
 } from "@/lib/dashboard/kpis";
-import { numOrNull, rowStatus } from "@/lib/dashboard/kpis";
+import { numOrNull } from "@/lib/dashboard/kpis";
 import { computeClv } from "@/lib/odds/clv";
 import { getDescriptor } from "@/lib/odds/market-descriptor";
 import {
@@ -33,6 +33,11 @@ import {
   type RecommendationKind,
 } from "@/lib/view/recommendation";
 import { ownsAiCall } from "@/lib/view/owns-ai-call";
+import {
+  settledResultState,
+  voidNote,
+  type ResultState,
+} from "@/lib/view/result-state";
 import { teamPair, teamToTeam } from "@/lib/view/team";
 import type { LeagueKey, Recommendation } from "@/lib/view/types";
 
@@ -214,7 +219,7 @@ export type PredictionRowView = {
   odd: string;
   edge: string | null;
   confidence: string;
-  status: "pending" | "won" | "lost" | "void" | "push";
+  status: ResultState;
   profit: string | null;
   // O número de `profit`: o tom vem daqui, nunca do texto.
   profitUnits: number | null;
@@ -311,7 +316,10 @@ export function toPredictionRowView(
     odd: formatOdd(row.oddAtRecommendation),
     edge: formatEdgePoints(row.edgePct),
     confidence: formatPct(row.confidencePct),
-    status: rowStatus(row),
+    status:
+      row.result === null
+        ? "pending"
+        : settledResultState({ result: row.result, voidReason: row.voidReason }),
     profit:
       profitNum !== null && Number.isFinite(profitNum)
         ? unitsLabel(profitNum)
@@ -374,7 +382,7 @@ export type PredictionDetailView = {
     noVigDeltaPp: string;
   };
   outcome: {
-    result: "won" | "lost" | "void" | "push";
+    result: Exclude<ResultState, "pending">;
     profit: string;
     // Métrica de settlement market-aware: label do mercado + valor do fato do
     // jogo. Substituiu o Row legado "gols (90')" + o escalar `totalGoals` no
@@ -383,6 +391,8 @@ export type PredictionDetailView = {
     settlementMetric: { label: string; value: string };
     settledAt: string;
     manual: boolean;
+    // Por que foi anulada sozinha (ADR 0075); null no resto e na anulação manual.
+    voidNote: string | null;
   } | null;
   aiCall: {
     model: string;
@@ -492,7 +502,7 @@ export function toPredictionDetailView(
     },
     outcome: outcome
       ? {
-          result: outcome.result,
+          result: settledResultState(outcome),
           profit: unitsLabel(Number(outcome.profitUnits)),
           // Métrica de settlement registry-driven pela apresentação do mercado
           // RESOLVIDO da row (marketKey do join): over/under → total de gols
@@ -508,6 +518,7 @@ export function toPredictionDetailView(
           },
           settledAt: formatKickoffAbsolute(outcome.settledAt, now, opts.timeZone),
           manual: outcome.overrideByUserId !== null,
+          voidNote: voidNote(outcome.voidReason),
         }
       : null,
     aiCall: aiCall

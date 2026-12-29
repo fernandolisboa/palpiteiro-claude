@@ -293,7 +293,7 @@ podem conter PII; `sendDefaultPii` adiciona IP/headers) merece um registro leve:
 ### Saúde dos crons (de graça, já disponível)
 
 A Vercel mostra cada execução de cron em **Project → Cron Jobs** com horário e
-status HTTP. Confira lá se `settle-predictions` (09:00 UTC) e `spend-alert`
+status HTTP. Confira lá se `settle-predictions` (8 vezes por dia, minuto 5) e `spend-alert`
 (23:00 UTC) rodaram. Lembre que ambos exigem `CRON_SECRET` (header
 `Authorization: Bearer`) e a Vercel injeta isso sozinha nas execuções agendadas.
 

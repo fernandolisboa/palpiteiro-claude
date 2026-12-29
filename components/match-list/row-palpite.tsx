@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { analysisCostPhrase } from "@/lib/view/analysis-cost";
 import type { ListPalpiteView } from "@/lib/view/types";
 
 // O palpite já feito, na linha de /jogos: o resumo no meio da linha (desktop) e o menu
@@ -162,12 +163,15 @@ export function AnalyzedMenu({
   palpite,
   href,
   onReanalyze,
+  analysisUnits,
 }: {
   palpite: ListPalpiteView | null;
   href: string;
   onReanalyze: () => void;
+  analysisUnits?: number;
 }) {
   const score = palpite ? scoreLabel(palpite) : null;
+  const cost = analysisCostPhrase(analysisUnits);
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
@@ -217,7 +221,7 @@ export function AnalyzedMenu({
             Reanalisar
           </span>
           <span className="text-meta text-muted-foreground">
-            Usa 1 análise do seu limite do dia.
+            {cost.charAt(0).toUpperCase() + cost.slice(1)}.
           </span>
         </DropdownMenuItem>
       </DropdownMenuContent>

@@ -45,7 +45,7 @@ beforeEach(() => {
 
 describe("loadRangeMatches", () => {
   it("retorna o resultado da query SEM aguardar o sync (não bloqueia)", async () => {
-    mockSync.mockResolvedValue();
+    mockSync.mockResolvedValue([]);
     mockQuery.mockResolvedValue([ROW]);
 
     const result = await loadRangeMatches(QUERY);
@@ -59,7 +59,7 @@ describe("loadRangeMatches", () => {
   });
 
   it("#124: agenda o sync MESMO com DB não-vazio (sem guard length===0)", async () => {
-    mockSync.mockResolvedValue();
+    mockSync.mockResolvedValue([]);
     mockQuery.mockResolvedValue([ROW]);
 
     await loadRangeMatches(QUERY);
@@ -74,7 +74,7 @@ describe("loadRangeMatches", () => {
   });
 
   it("roda a query e retorna o resultado mesmo quando o DB está vazio", async () => {
-    mockSync.mockResolvedValue();
+    mockSync.mockResolvedValue([]);
     mockQuery.mockResolvedValue([]);
 
     const result = await loadRangeMatches(QUERY);

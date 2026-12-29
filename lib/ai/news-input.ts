@@ -1,4 +1,5 @@
 import { truncate } from "@/lib/ai/ai-call-logging";
+import { namesBookmaker } from "@/lib/ai/language-guards";
 import { containsNewsValueLanguage } from "@/lib/ai/palpites/value-language-guard";
 import type { NewsResult } from "@/lib/providers/news/types";
 
@@ -21,6 +22,13 @@ export type SanitizedNewsItem = {
   source?: NonNullable<NewsResult["source"]>;
 };
 
+export type SanitizeNewsOptions = {
+  // Título e link viram fonte na tela e o texto vira palpite: item que cita casa de
+  // apostas sai inteiro. O extrator de fatos (match_news) NÃO usa: lá só o fato conta e o
+  // título é barrado na exibição (isUnsafeNewsTitle).
+  dropBookmakers?: boolean;
+};
+
 // Uma linha só, sem os delimitadores da seção de notícias (`<<<`/`>>>` viram um sinal só).
 export function neutralizeExternal(s: string): string {
   return s.replace(/\s+/g, " ").replace(/<{2,}/g, "<").replace(/>{2,}/g, ">").trim();
@@ -37,11 +45,19 @@ export function safeHttpsUrl(raw: string): string | null {
   }
 }
 
-// Tira do trecho só as frases com linguagem de valor (o resto da matéria segue).
-export function cleanSnippet(snippet: string): string | null {
+// Tira do trecho só as frases com linguagem de valor (o resto da matéria segue). Com
+// `dropBookmakers`, a frase que cita casa de apostas também sai.
+export function cleanSnippet(
+  snippet: string,
+  opts: SanitizeNewsOptions = {},
+): string | null {
   const kept = snippet
     .split(/(?<=[.!?…])\s+/)
-    .filter((sentence) => !containsNewsValueLanguage(sentence))
+    .filter(
+      (sentence) =>
+        !containsNewsValueLanguage(sentence) &&
+        !(opts.dropBookmakers && namesBookmaker(sentence)),
+    )
     .join(" ")
     .trim();
   return kept === "" ? null : truncate(kept, NEWS_SNIPPET_MAX);
@@ -54,15 +70,19 @@ export function cleanSnippet(snippet: string): string | null {
  * (containsNewsValueLanguage) deixa passar "retorno" e "R$"; o firewall de SAÍDA de cada
  * consumidor continua a rede final. Teto de NEWS_ITEMS_MAX itens.
  */
-export function sanitizeNews(news: readonly NewsResult[]): SanitizedNewsItem[] {
+export function sanitizeNews(
+  news: readonly NewsResult[],
+  opts: SanitizeNewsOptions = {},
+): SanitizedNewsItem[] {
   const out: SanitizedNewsItem[] = [];
   for (const n of news) {
     const title = neutralizeExternal(n.title);
     const url = safeHttpsUrl(n.url);
     if (title === "" || url === null) continue;
     if (containsNewsValueLanguage(title)) continue;
+    if (opts.dropBookmakers && (namesBookmaker(title) || namesBookmaker(url))) continue;
     const snippetRaw = n.snippet ? neutralizeExternal(n.snippet) : "";
-    const snippet = snippetRaw === "" ? null : cleanSnippet(snippetRaw);
+    const snippet = snippetRaw === "" ? null : cleanSnippet(snippetRaw, opts);
     out.push({
       title,
       url,

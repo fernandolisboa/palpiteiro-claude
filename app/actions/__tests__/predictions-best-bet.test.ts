@@ -1285,6 +1285,20 @@ describe("runPalpiteHero — roteia pelo botão (intent) do formulário", () => 
     expect(mockPredict).not.toHaveBeenCalled();
   });
 
+  it("duas abas ao mesmo tempo → um run só; a segunda volta sem cobrar (#701)", async () => {
+    const [first, second] = await Promise.all([
+      runPalpiteHero(null, withIntent("analysis")),
+      // A trava vale entre os dois botões do mesmo jogo.
+      runPalpiteHero(null, withIntent("palpite")),
+    ]);
+    expect(first.ok).toBe(true);
+    expect(second).toMatchObject({ ok: false, busy: true });
+    expect(getPredictionHistoryForMatch).not.toHaveBeenCalled();
+    expect(checkPalpitesRateLimit).not.toHaveBeenCalled();
+    // Terminou: o próximo clique roda.
+    expect((await runPalpiteHero(null, withIntent("analysis"))).ok).toBe(true);
+  });
+
   it("intent=analysis → run completo", async () => {
     const res = await runPalpiteHero(null, withIntent("analysis"));
     expect(mockRateLimit).toHaveBeenCalled();

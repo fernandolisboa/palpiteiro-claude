@@ -201,6 +201,99 @@ describe("toNormalizedFixtureResult (football-data-org)", () => {
   });
 });
 
+// Exemplo da doc do v4 (EC 1996, overtime.html): o fullTime soma as cobranças.
+const SHOOTOUT_SCORE: FootballDataOrgMatch["score"] = {
+  winner: "HOME_TEAM",
+  duration: "PENALTY_SHOOTOUT",
+  fullTime: { home: 7, away: 6 },
+  halfTime: { home: 1, away: 1 },
+  regularTime: { home: 1, away: 1 },
+  extraTime: { home: 0, away: 0 },
+  penalties: { home: 6, away: 5 },
+};
+
+describe("placar com pênaltis, intervalo e W.O. (football-data-org, #690)", () => {
+  const fixtureScore = (score: FootballDataOrgMatch["score"]) =>
+    toNormalizedFixture(
+      makeMatch({ status: "FINISHED", score }),
+      "champions_league",
+    ).score;
+
+  it("a disputa de pênaltis não entra no placar do jogo", () => {
+    expect(fixtureScore(SHOOTOUT_SCORE)).toEqual({ home: 1, away: 1 });
+  });
+
+  it("os gols da prorrogação entram, as cobranças não", () => {
+    expect(
+      fixtureScore({
+        ...SHOOTOUT_SCORE,
+        fullTime: { home: 6, away: 7 },
+        extraTime: { home: 1, away: 1 },
+        penalties: { home: 4, away: 5 },
+      }),
+    ).toEqual({ home: 2, away: 2 });
+  });
+
+  it("sem regularTime, desconta as cobranças do fullTime", () => {
+    expect(
+      fixtureScore({ ...SHOOTOUT_SCORE, regularTime: undefined }),
+    ).toEqual({ home: 1, away: 1 });
+  });
+
+  it("sem como separar as cobranças, fica sem placar", () => {
+    expect(
+      fixtureScore({
+        ...SHOOTOUT_SCORE,
+        regularTime: undefined,
+        penalties: undefined,
+      }),
+    ).toEqual({ home: null, away: null });
+  });
+
+  it("prorrogação sem pênaltis segue o fullTime", () => {
+    expect(
+      fixtureScore({
+        winner: "HOME_TEAM",
+        duration: "EXTRA_TIME",
+        fullTime: { home: 3, away: 2 },
+        regularTime: { home: 2, away: 2 },
+        extraTime: { home: 1, away: 0 },
+      }),
+    ).toEqual({ home: 3, away: 2 });
+  });
+
+  it("fases extras com lados null não derrubam o placar de 90'", () => {
+    const r = toNormalizedFixtureResult(
+      makeMatch({
+        status: "FINISHED",
+        score: {
+          winner: "HOME_TEAM",
+          duration: "REGULAR",
+          fullTime: { home: 2, away: 1 },
+          halfTime: { home: 1, away: 0 },
+          extraTime: { home: null, away: null },
+          penalties: { home: null, away: null },
+        },
+      }),
+    );
+    expect(r.regulationScore).toEqual({ home: 2, away: 1 });
+    expect(r.halftimeScore).toEqual({ home: 1, away: 0 });
+  });
+
+  it("AWARDED marca W.O. na lista e no resultado", () => {
+    const match = makeMatch({
+      status: "AWARDED",
+      score: { duration: "REGULAR", fullTime: { home: 3, away: 0 } },
+    });
+    expect(toNormalizedFixture(match, "brasileirao_a").awarded).toBe(true);
+    expect(toNormalizedFixtureResult(match).awarded).toBe(true);
+    const played = makeMatch({ status: "FINISHED" });
+    expect(toNormalizedFixture(played, "brasileirao_a")).not.toHaveProperty(
+      "awarded",
+    );
+  });
+});
+
 describe("toNormalizedStanding (football-data-org)", () => {
   it("merges TOTAL/HOME/AWAY into per-team rows with splits", () => {
     const response: FootballDataOrgStandingsResponse = {
@@ -445,6 +538,11 @@ describe("wrapFootballDataOrgError", () => {
       SportsDataTransientError,
     );
   });
+});
+
+it("wrapFootballDataOrgError: erro de programação sobe igual, sem virar provedor fora", () => {
+  const bug = new TypeError("x is not a function");
+  expect(() => wrapFootballDataOrgError(bug, "getStandings", {})).toThrow(bug);
 });
 
 describe("resolveTeamId (football-data-org)", () => {

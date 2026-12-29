@@ -200,6 +200,8 @@ export type PendingSettlement = {
   kickoffAt: Date;
   homeTeam: string;
   awayTeam: string;
+  resultCheckedAt: Date | null;
+  resultAnsweredAt: Date | null;
 };
 
 /**
@@ -229,6 +231,8 @@ export async function getPendingSettlementPredictions(
       kickoffAt: matches.kickoffAt,
       homeTeam: matches.homeTeam,
       awayTeam: matches.awayTeam,
+      resultCheckedAt: matches.resultCheckedAt,
+      resultAnsweredAt: matches.resultAnsweredAt,
     })
     .from(predictions)
     .innerJoin(matches, eq(predictions.matchId, matches.id))

@@ -17,7 +17,8 @@ export type MatchPublicView = {
   homeTeam: string;
   awayTeam: string;
   league: string;
-  // Placar REAL só em jogo encerrado (fato do mundo, firewall-safe). null caso contrário.
+  // Placar REAL só em jogo encerrado (fato do mundo, firewall-safe). null caso contrário
+  // e no W.O.: o 3–0 de tabela não é placar de jogo (ADR 0075).
   finalScore: { home: number; away: number } | null;
 };
 
@@ -62,7 +63,9 @@ export const loadSharedPalpite = cache(
     if (!row) return null;
 
     // (iii) mapper (drop de proveniência + narrow exact_score).
-    const owned = toPalpiteHeadlineViewFromSet(row.palpiteSetWithLines);
+    const owned = toPalpiteHeadlineViewFromSet(row.palpiteSetWithLines, {
+      league: row.match.league,
+    });
     if (!owned) return null;
     // O raciocínio do run é do dono (pode citar o contexto extra dele, ADR 0065): fica
     // fora da página pública.
@@ -81,7 +84,10 @@ export const loadSharedPalpite = cache(
     // Projeção do match: gate de placar por status (mirror match.ts:73-74).
     const m = row.match;
     const finalScore =
-      m.status === "finished" && m.homeScore !== null && m.awayScore !== null
+      m.status === "finished" &&
+      !m.awarded &&
+      m.homeScore !== null &&
+      m.awayScore !== null
         ? { home: m.homeScore, away: m.awayScore }
         : null;
 

@@ -124,6 +124,11 @@ export function PredictionDetail({
             </span>
             <ResultBadge result={outcome.result} />
           </div>
+          {outcome.voidNote && (
+            <p className="border-b border-border-subtle py-2 text-body-sm tracking-tight text-muted-foreground">
+              {outcome.voidNote}
+            </p>
+          )}
           <Row
             label="lucro"
             value={outcome.profit}

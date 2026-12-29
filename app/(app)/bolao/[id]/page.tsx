@@ -167,8 +167,8 @@ export default async function BolaoDetailPage({ params }: PageProps) {
   const winnerEntries = outcome.settled ? entries.filter((e) => outcome.hitIds.has(e.id)) : [];
   const winners = winnerEntries.map((e) => e.bettorName);
   // Zebra e cravou/na trave só com o jogo encerrado (ADR 0070): o placar lançado à mão
-  // pode vir no meio do jogo ou num jogo cancelado.
-  const matchEnded = match.status === "finished";
+  // pode vir no meio do jogo, num jogo cancelado ou num W.O.
+  const matchEnded = match.status === "finished" && !match.awarded;
   const zebra =
     outcome.settled && matchEnded && winners.length === 0
       ? await poolResultWasZebra(match, outcome.score)
@@ -270,7 +270,9 @@ export default async function BolaoDetailPage({ params }: PageProps) {
               ? "Jogo adiado. As apostas ficam guardadas; quando ele for jogado, lance o placar aqui."
               : match.status === "cancelled"
                 ? "Jogo cancelado. Não há resultado pra conferir."
-                : `${closedByOwner ? "Você fechou a mesa." : "Mesa fechada."} Agora é secar. Quando o jogo acabar, o placar aparece aqui sozinho (a atualização roda a cada poucas horas)${scoreAllowed ? ", ou lance o placar abaixo" : ""}.`}
+                : match.awarded
+                  ? "Jogo decidido por W.O.: não teve bola rolando, então ninguém acertou nem errou. Se vocês combinarem um placar, lance abaixo."
+                  : `${closedByOwner ? "Você fechou a mesa." : "Mesa fechada."} Agora é secar. Quando o jogo acabar, o placar aparece aqui sozinho (a atualização roda a cada poucas horas)${scoreAllowed ? ", ou lance o placar abaixo" : ""}.`}
           </p>
         )}
 
@@ -416,7 +418,7 @@ export default async function BolaoDetailPage({ params }: PageProps) {
             <h2 className="text-body font-medium tracking-tight">Placar final</h2>
             <p className="text-muted-foreground text-body-sm tracking-tight">
               Digite o placar se o jogo ainda não atualizou, ou se vocês combinaram outro
-              (o placar do jogo inclui a prorrogação, quando tem).
+              (o placar do jogo inclui a prorrogação, quando tem, mas não os pênaltis).
             </p>
             <ManualScoreForm
               poolId={pool.id}

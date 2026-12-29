@@ -50,16 +50,18 @@ export type BetParseResult =
 
 export async function parseBetText(args: {
   rawInput: string;
+  // Nomes dos times do jogo: sem eles o modelo não sabe de que lado é "Palmeiras".
+  teams: { home: string; away: string };
   matchId: string;
   userId: string;
 }): Promise<BetParseResult> {
-  const { rawInput, matchId, userId } = args;
+  const { rawInput, teams, matchId, userId } = args;
   const model = BET_PARSE_MODEL;
 
   const request: AnalysisRequest = {
     model,
     system: BET_PARSE_SYSTEM_PROMPT,
-    userMessage: buildBetParseUserMessage(rawInput),
+    userMessage: buildBetParseUserMessage(rawInput, teams),
     tool: betParseTool,
     toolName: BET_PARSE_TOOL_NAME,
     maxTokens: BET_PARSE_MAX_TOKENS,

@@ -291,3 +291,15 @@ describe("explainBetSlip — cobrança e resultado", () => {
     expect(res.explanation.note).toBe(EXPLANATION_NOTE_TEMPLATE);
   });
 });
+
+describe("explainBetSlip: trava de pedido duplicado (#701)", () => {
+  it("dois pedidos iguais ao mesmo tempo → um só roda e cobra", async () => {
+    const [first, second] = await Promise.all([
+      explainBetSlip(null, form()),
+      explainBetSlip(null, form()),
+    ]);
+    expect(first.ok).toBe(true);
+    expect(second.ok).toBe(false);
+    expect(mockRateLimit).toHaveBeenCalledTimes(1);
+  });
+});

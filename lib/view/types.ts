@@ -73,6 +73,8 @@ export type MatchRowView = {
   // um 0–0.
   homeScore: number | null;
   awayScore: number | null;
+  // Chave presente só quando o placar final é de W.O. (ADR 0075).
+  awarded?: boolean;
   // Placar PARCIAL de um jogo `live` (#574 linha 6), separado do placar final: o
   // final alimenta recibo/liquidação, e usar o parcial ali o liquidaria como final.
   // `caption` = "parcial · atualizado há 2h" (o placar vem da última sincronização,
@@ -108,6 +110,9 @@ export type MatchListRowView = MatchRowView & {
   // O palpite mais recente do usuário neste jogo (manchete + placar provável), no meio
   // da linha no desktop. Ausente = sem palpite com manchete (fica o "analisado").
   palpite?: ListPalpiteView | null;
+  // Análises do limite do dia que "analisar" usa nesta liga (#701). Ausente = não deu
+  // pra ler: o texto fala do limite sem número.
+  analysisUnits?: number;
 };
 
 // Resumo do palpite na lista: só campos da manchete (firewall ADR 0030: sem número de

@@ -19,16 +19,17 @@ import { serverReachable } from "@/lib/client/server-reachable";
 import { markRouterCacheStale } from "@/lib/nav/router-cache";
 import { useOptionalRouter } from "@/lib/nav/use-optional-router";
 import { cn } from "@/lib/utils";
+import { analysisCostPhrase } from "@/lib/view/analysis-cost";
 
 // "Analisar com IA" direto da lista de jogos. Dispara o MESMO run da página do jogo
 // (rota de streaming → runPalpiteHero, com os mesmos gates e a mesma cobrança) e guarda
 // o run no mesmo store por jogo (palpite-run-store): abrir o jogo no meio mostra as
 // etapas de agora, e o HERO entrega o desfecho lá também.
 
-export const ROW_ANALYZE_TITLE =
-  "Analisar com IA: usa análises do seu limite do dia e leva alguns minutos.";
-export const ROW_REANALYZE_TITLE =
-  "Analisar de novo com IA: usa análises do seu limite do dia e leva alguns minutos.";
+/** O `title` do botão: o que faz, quanto usa do limite (#701) e que demora. */
+export function rowAnalyzeTitle(again: boolean, units: number | undefined): string {
+  return `${again ? "Analisar de novo com IA" : "Analisar com IA"}: ${analysisCostPhrase(units)} e leva alguns minutos.`;
+}
 
 export type RowAnalysis =
   | { kind: "idle" }
@@ -81,7 +82,7 @@ function currentStep(entry: RunEntry): string | null {
 // Só um run de pré-jogo completo é "da linha". Um "só o palpite" ou um run ao vivo que
 // terminou com a lista aberta fica pro HERO entregar na página do jogo.
 function isRowRun(entry: RunEntry): boolean {
-  return entry.intent === "analysis" && !entry.live;
+  return entry.fromList === true || (entry.intent === "analysis" && !entry.live);
 }
 
 const FALLBACK_ERROR = "Falha temporária ao gerar análise. Tente novamente.";
@@ -148,6 +149,7 @@ export function useRowAnalysis(
       intent: "analysis",
       live: false,
       baseSetId: null,
+      fromList: true,
     }).then(async (mode) => {
       if (mode !== "fallback") return;
       setRowState(matchId, { kind: "running", step: null, steps: [] });
@@ -221,6 +223,7 @@ export function RowAnalyzeChip({
   onShowProgress,
   hasPrediction,
   canAnalyze,
+  analysisUnits,
   look = "chip",
   className,
 }: {
@@ -230,6 +233,8 @@ export function RowAnalyzeChip({
   onShowProgress?: () => void;
   hasPrediction: boolean;
   canAnalyze: boolean;
+  // Quantas análises do limite do dia o toque usa (MatchListRowView).
+  analysisUnits?: number;
   look?: "chip" | "icon" | "block";
   className?: string;
 }) {
@@ -287,7 +292,7 @@ export function RowAnalyzeChip({
     <button
       type="button"
       onClick={onStart}
-      title={again ? ROW_REANALYZE_TITLE : ROW_ANALYZE_TITLE}
+      title={rowAnalyzeTitle(again, analysisUnits)}
       aria-label={label}
       className={cn(
         shape,

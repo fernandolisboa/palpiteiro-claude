@@ -244,8 +244,8 @@ async function runOneRead(
     return EMPTY_READ;
   }
 
-  // Loga o ai_call (status ok). costUsd = SÓ tokens; a taxa de ~$0,01/busca da web search
-  // é metered out-of-band (ADR 0032 §4). Swallow do insert que falha (mirror news): a
+  // Loga o ai_call (status ok). costUsd = tokens + a taxa por busca da web search
+  // (`webSearchRequests` do usage, #701). Swallow do insert que falha (mirror news): a
   // extração SOBREVIVE à falha do log de auditoria.
   const cost = calculateCost({
     model: served,

@@ -56,3 +56,16 @@ export class FootballDataOrgTimeoutError extends FootballDataOrgError {
     this.name = "FootballDataOrgTimeoutError";
   }
 }
+
+// DNS, conexão recusada ou cortada.
+export class FootballDataOrgNetworkError extends FootballDataOrgError {
+  constructor(
+    endpoint: string,
+    params: Record<string, string | number>,
+    cause: Error,
+  ) {
+    super(cause.message, endpoint, params);
+    this.name = "FootballDataOrgNetworkError";
+    this.cause = cause;
+  }
+}

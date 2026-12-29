@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { PalpiteResultData } from "@/db/schema";
-import { SettlementError } from "@/lib/settlement/schemas";
+import { MissingDataError, SettlementError } from "@/lib/settlement/schemas";
 
 // Margem de vitória de PALPITE (#354): "o lado `side` ganha por `minMargin`+".
 // `minMargin` >= 1 (a regra aceita qualquer margem; o FLOOR >= 2 é gate de EMISSÃO em
@@ -29,7 +29,7 @@ export function settleMarginPalpite(
     });
   }
   if (resultData.homeScore === null || resultData.awayScore === null) {
-    throw new SettlementError("missing 90' split for margin palpite");
+    throw new MissingDataError("missing 90' split for margin palpite");
   }
   const { side, minMargin } = parsed.data;
   const diff =

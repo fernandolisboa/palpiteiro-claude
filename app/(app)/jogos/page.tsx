@@ -31,6 +31,7 @@ import {
 } from "@/lib/view/list-analyze-placement";
 import type { ProgressMascot } from "@/lib/brand/progress-mascot";
 import { toListPalpiteView } from "@/lib/view/palpites-headline";
+import { loadAnalysisUnits } from "@/lib/server/analysis-units";
 import { getRequestTimeZone } from "@/lib/server/request-timezone";
 import {
   getMatchIdsWithPredictionsByUser,
@@ -237,19 +238,22 @@ export default async function JogosPage({ searchParams }: PageProps) {
   // "analisar" na linha (flag do fan-out, a mesma do botão da página do jogo). Falha de
   // leitura só tira o botão da lista, nunca derruba a página.
   const analyzeEnabledPromise = getEnableBestBetFanOut().catch(() => false);
+  // Quanto do limite do dia cada "analisar" usa, por liga (#701). Nunca rejeita.
+  const analysisUnitsPromise = loadAnalysisUnits(session.user.role === "admin", leagues);
   // Aparência do "analisar" na linha (/admin/ia): onde fica no desktop e o personagem
   // do progresso. Falha de leitura = os padrões.
   const listUiPromise = Promise.all([
     getListAnalyzePlacement().catch(() => DEFAULT_LIST_ANALYZE_PLACEMENT),
     getProgressMascot().catch(() => DEFAULT_PROGRESS_MASCOT),
   ]).then(([placement, mascot]) => ({ placement, mascot }));
-  const [queried, recentRaw, tourState, catalog, analyzeEnabled, listUi] = await Promise.all([
+  const [queried, recentRaw, tourState, catalog, analyzeEnabled, listUi, analysisUnits] = await Promise.all([
     loadRangeMatches(matchesQuery),
     recentPromise,
     tourPromise,
     catalogPromise,
     analyzeEnabledPromise,
     listUiPromise,
+    analysisUnitsPromise,
   ]);
   const truncated = queried.length > limit;
   const dbMatches = truncated ? queried.slice(0, limit) : queried;
@@ -318,6 +322,7 @@ export default async function JogosPage({ searchParams }: PageProps) {
         status: m.status,
         homeScore: m.homeScore,
         awayScore: m.awayScore,
+        awarded: m.awarded,
         updatedAt: m.updatedAt,
         homeTeamCrestUrl: m.homeTeamCrestUrl,
         awayTeamCrestUrl: m.awayTeamCrestUrl,
@@ -339,7 +344,11 @@ export default async function JogosPage({ searchParams }: PageProps) {
       modelSnapshot: modelByMatch.get(m.id) ?? null,
       inPlay: inPlayByMatch.get(m.id) ?? null,
     });
-    return { ...row, palpite: palpite ? toListPalpiteView(palpite) : null };
+    return {
+      ...row,
+      palpite: palpite ? toListPalpiteView(palpite) : null,
+      analysisUnits: analysisUnits.get(m.league as SupportedLeague),
+    };
   });
 
   const recents: RecentMatchView[] = toRecentMatchViews(recentRaw, now, timeZone);

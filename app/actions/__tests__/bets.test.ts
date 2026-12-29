@@ -97,10 +97,13 @@ beforeEach(() => {
 });
 
 describe("parseBet — ao vivo, recusa antes do LLM", () => {
-  it("tabela ao vivo e placar do servidor: chama o parse", async () => {
+  it("tabela ao vivo e placar do servidor: chama o parse com os times do jogo", async () => {
     const res = await parseBet(null, form("1"));
     expect(res.ok).toBe(true);
     expect(mockParse).toHaveBeenCalledTimes(1);
+    expect(mockParse.mock.calls[0][0]).toMatchObject({
+      teams: { home: "Flamengo", away: "Palmeiras" },
+    });
   });
 
   it("estado sem placar: 'Placar ao vivo indisponível', sem LLM", async () => {

@@ -285,6 +285,7 @@ export default async function MatchPage({ params, searchParams }: PageProps) {
   // "O que pesou" (#683): os mesmos nome e sigla do cabeçalho do jogo.
   const heroPalpite: PalpiteHeadlineView | null = palpiteSets[0]
     ? toPalpiteHeadlineViewFromSet(palpiteSets[0], {
+        league: match.league,
         teams: teamPair(match.homeTeam, match.awayTeam, leagueKey),
       })
     : null;
@@ -305,6 +306,7 @@ export default async function MatchPage({ params, searchParams }: PageProps) {
       status: match.status,
       homeScore: match.homeScore,
       awayScore: match.awayScore,
+      awarded: match.awarded,
       updatedAt: match.updatedAt,
       homeTeamCrestUrl: match.homeTeamCrestUrl,
       awayTeamCrestUrl: match.awayTeamCrestUrl,

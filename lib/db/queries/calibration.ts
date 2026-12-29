@@ -124,7 +124,7 @@ export async function getMarketCalibrationRows(
   // 2. Predições LIQUIDADAS (outcome presente) desses mercados.
   // O settle só liquida jogo `finished` com placar 90' — então `void` vem de dois
   // caminhos: `pass` (computeSettlement curto-circuita pass → void/0 com o placar
-  // REAL no resultData) ou override manual do admin numa aposta (jogo anulado →
+  // REAL no resultData) ou anulação, do cron (ADR 0075) ou do admin (jogo anulado →
   // rótulo sem sentido). Pass entra; void de aposta sai.
   const settledFilters: (SQL | undefined)[] = [
     inArray(predictions.marketId, [...marketById.keys()]),

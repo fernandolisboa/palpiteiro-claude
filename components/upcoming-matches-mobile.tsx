@@ -55,6 +55,7 @@ export function UpcomingMatchesMobile({
                 timeLabel={m.startsIn ?? m.time}
                 analyzeEnabled={analyzeEnabled}
                 palpite={m.palpite ?? null}
+                analysisUnits={m.analysisUnits}
                 mascot={mascot}
               />
             ))}

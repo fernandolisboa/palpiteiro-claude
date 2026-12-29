@@ -15,7 +15,6 @@ import {
   ANALYSES_UNAVAILABLE_MESSAGE,
   RATE_LIMITED_MARKET_MESSAGE,
   capCandidates,
-  groupSlotUnits,
   isCodeJevFanOutMarket,
   runCodeJevFanOut,
   runFanOut,
@@ -110,7 +109,9 @@ import {
   type MatchPhase,
 } from "@/lib/view/match-availability";
 import { ExactScoreParamsSchema } from "@/lib/ai/palpites/cartridges/cartridge";
+import { fanOutSlotUnits, resolveExtraLines } from "@/lib/ai/analysis-units";
 import { palpitesLimitMessage } from "@/lib/ai/palpites-limit";
+import { RUN_BUSY_MESSAGE, withRunLock } from "@/lib/ai/run-lock";
 import { toBestBetView } from "@/lib/view/best-bet";
 import {
   toDimensionViews,
@@ -243,12 +244,40 @@ function friendlyMessage(err: PredictError, ctx: MessageContext = {}): string {
       : REFUSAL_MESSAGE;
   }
   if (msg.includes("zod validation")) {
-    return "A resposta do modelo não passou na validação. Nenhum custo cobrado.";
+    return "A resposta do modelo não passou na validação. Tente novamente.";
   }
   return "Falha temporária ao gerar análise. Tente novamente.";
 }
 
+// Id da sessão só pra chave da trava. Falha ou sessão ausente = sem trava: a action
+// refaz a leitura e recusa o pedido com a mensagem dela.
+async function lockUserId(): Promise<string | null> {
+  try {
+    return (await auth())?.user?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** "Refazer" de uma seção: um run por vez por pessoa, jogo e mercado (#701). */
 export async function analyzeMatch(
+  prev: AnalyzeMatchResult | null,
+  formData: FormData,
+): Promise<AnalyzeMatchResult> {
+  const matchId = String(formData.get("matchId") ?? "");
+  if (!z.uuid().safeParse(matchId).success) {
+    return analyzeMatchUnlocked(prev, formData);
+  }
+  const rawKey = String(formData.get("marketKey") ?? "");
+  const marketKey = /^[a-z_]{1,40}$/.test(rawKey) ? rawKey : "over_under";
+  return withRunLock(
+    { userId: await lockUserId(), scope: `market:${matchId}:${marketKey}` },
+    () => analyzeMatchUnlocked(prev, formData),
+    () => ({ ok: false, error: RUN_BUSY_MESSAGE }),
+  );
+}
+
+async function analyzeMatchUnlocked(
   _prev: AnalyzeMatchResult | null,
   formData: FormData,
 ): Promise<AnalyzeMatchResult> {
@@ -284,29 +313,6 @@ export async function analyzeMatch(
     return {
       ok: false,
       error: "Seu acesso está bloqueado. Fale com o administrador.",
-    };
-  }
-  // Teto diário por usuário (Upstash Ratelimit via Vercel KV): recusa ANTES de
-  // qualquer chamada paga ao Anthropic. Admin tem limite separado/maior. Sem KV
-  // configurado, o fallback é por role — admin fail-open, não-admin fail-closed
-  // (ADR 0023) — ver lib/rate-limit.ts.
-  const rateLimit = await checkAnalysisRateLimit(
-    session.user.id,
-    session.user.role,
-  );
-  if (!rateLimit.ok) {
-    // reason:"fail-closed" = KV ausente p/ não-admin, não um teto real atingido:
-    // a copy de "limite de 0 análises" seria enganosa. Discriminador explícito
-    // (não `limit === 0`) pra um limit:0 legítimo do Upstash nunca a disparar.
-    if (rateLimit.reason === "fail-closed") {
-      return {
-        ok: false,
-        error: "Análises temporariamente indisponíveis. Tente mais tarde.",
-      };
-    }
-    return {
-      ok: false,
-      error: `Você atingiu o limite de ${rateLimit.limit} análises por dia. Tente novamente amanhã.`,
     };
   }
   // Override de modelo por análise, gateado por AUDIÊNCIA (ADR 0013) e revalidado
@@ -365,6 +371,30 @@ export async function analyzeMatch(
     variantDescriptor.candidateLines !== undefined &&
     (variantDescriptor.coveredLeagues === undefined ||
       variantDescriptor.coveredLeagues.includes(match.league));
+  // Teto diário por usuário (Upstash Ratelimit via Vercel KV): recusa ANTES de
+  // qualquer chamada paga ao Anthropic e DEPOIS das checagens grátis (#701): jogo
+  // inexistente ou encerrado não gasta a análise do dia. Admin tem limite separado/maior. Sem KV
+  // configurado, o fallback é por role — admin fail-open, não-admin fail-closed
+  // (ADR 0023) — ver lib/rate-limit.ts.
+  const rateLimit = await checkAnalysisRateLimit(
+    session.user.id,
+    session.user.role,
+  );
+  if (!rateLimit.ok) {
+    // reason:"fail-closed" = KV ausente p/ não-admin, não um teto real atingido:
+    // a copy de "limite de 0 análises" seria enganosa. Discriminador explícito
+    // (não `limit === 0`) pra um limit:0 legítimo do Upstash nunca a disparar.
+    if (rateLimit.reason === "fail-closed") {
+      return {
+        ok: false,
+        error: "Análises temporariamente indisponíveis. Tente mais tarde.",
+      };
+    }
+    return {
+      ok: false,
+      error: `Você atingiu o limite de ${rateLimit.limit} análises por dia. Tente novamente amanhã.`,
+    };
+  }
   try {
     // Mercado *additional* (btts/dupla chance OU over_under multi-linha sob flag):
     // pré-aquece a snapshot por evento (lazy, 1 crédito, deduplicado pelo gate de
@@ -590,25 +620,6 @@ function splitNotRun(outcomes: FanOutOutcome[]): {
   return { ran, notRun };
 }
 
-// Resolve extraLines pra UM mercado — port VERBATIM do bloco inline do analyzeMatch
-// (L166-174), sem reler a flag (vem por parâmetro). Descriptor-driven, SEM literal de
-// mercado: getCartridge(extraLines) devolve a variante onde existir (over_under→v3),
-// `candidateLines` a distingue da base, `coveredLeagues` restringe às ligas validadas.
-// analyzeMatch NÃO adota este helper neste PR (mantém o single-market intocado/golden).
-function resolveExtraLines(
-  marketKey: string,
-  league: string,
-  flagEnabled: boolean,
-): boolean {
-  const d = getCartridge(marketKey, { extraLines: flagEnabled }).descriptor;
-  return (
-    flagEnabled &&
-    d.candidateLines !== undefined &&
-    (d.coveredLeagues === undefined ||
-      d.coveredLeagues.some((l) => l === league))
-  );
-}
-
 /**
  * Fan-out cross-mercado: analisa TODOS os mercados ativos do jogo (audiência ∩ liga),
  * uma predição REAL por mercado (cada uma logada em ai_calls), ranqueadas no cliente.
@@ -742,10 +753,7 @@ export async function analyzeBestBet(
   // mercado não analisado aparece em "Mercados indisponíveis" com o motivo, então o "melhor"
   // fica explicitamente limitado aos analisados. A ordem de `candidates` (marketsForAudience,
   // capCandidates Tier-1-first) faz over/under + 1X2 serem os primeiros concedidos.
-  const units = groupSlotUnits(
-    markets,
-    engine === "code_jev" ? isCodeJevFanOutMarket : () => false,
-  );
+  const units = fanOutSlotUnits(markets, engine);
   const budget = await chargeRunBudget(session.user.id, session.user.role);
   if (!budget.ok) return { ok: false, error: budget.error };
   const grantedKeys = new Set(
@@ -926,6 +934,7 @@ export async function analyzeBestBet(
   const { palpite, palpiteError } = await synthesizeHeadline({
     scope: "analyzeBestBet",
     matchId,
+    league: match.league,
     userId: session.user.id,
     isAdmin,
     analyses: summarizeAnalysesForSynthesis(outcomes),
@@ -1050,6 +1059,7 @@ async function analyzeBestBetLive(args: {
   const { palpite, palpiteError } = await synthesizeHeadline({
     scope: "analyzeBestBet",
     matchId: match.id,
+    league: match.league,
     userId: args.userId,
     isAdmin,
     analyses: summarizeAnalysesForSynthesis(outcomes),
@@ -1133,6 +1143,7 @@ type HeadlineOutcome = {
 async function synthesizeHeadline(args: {
   scope: string;
   matchId: string;
+  league: SupportedLeague;
   userId: string;
   isAdmin: boolean;
   analyses: MarketAnalysisSummary[];
@@ -1198,7 +1209,7 @@ async function synthesizeHeadline(args: {
           headline: result.palpiteSet.headline,
           probableScore: ps.data,
           outcome: null,
-          dimensions: toDimensionViews(linesWithPendingOutcome),
+          dimensions: toDimensionViews(linesWithPendingOutcome, args.league),
           live: {
             isLive: result.palpiteSet.isLive,
             liveState: result.palpiteSet.liveState,
@@ -1348,6 +1359,7 @@ export async function generatePalpiteFromAnalyses(
   const { palpite, palpiteError } = await synthesizeHeadline({
     scope: "generatePalpiteFromAnalyses",
     matchId,
+    league: match.league,
     userId: session.user.id,
     isAdmin,
     analyses,
@@ -1362,12 +1374,19 @@ export async function generatePalpiteFromAnalyses(
     : { ok: true, palpite, palpiteError };
 }
 
-export type PalpiteHeroResult = AnalyzeBestBetResult | GeneratePalpiteResult;
+export type PalpiteHeroResult =
+  | AnalyzeBestBetResult
+  | GeneratePalpiteResult
+  // Outro run deste jogo já em voo (outra aba ou aparelho): nada rodou nem foi cobrado.
+  | { ok: false; error: string; busy: true };
 
 /**
  * Ação do form do HERO: o botão clicado manda `intent`. Server action (não um
  * dispatcher no cliente) pra o form funcionar antes do JS carregar — o submitter é
  * postado nativamente. Intent ausente/desconhecido NÃO cai no run pago.
+ *
+ * Um run por vez por pessoa e jogo, nos dois botões (#701). A trava vem antes de tudo: um
+ * segundo run que chegasse a emitir etapas escreveria por cima do marcador do primeiro.
  */
 export async function runPalpiteHero(
   _prev: PalpiteHeroResult | null,
@@ -1381,9 +1400,15 @@ export async function runPalpiteHero(
         ? () => analyzeBestBet(null, formData)
         : null;
   if (!run) return { ok: false, error: "Ação inválida." };
-  // Pelo envio sem JS (ou a reserva do cliente) ninguém lê as etapas ao vivo, mas o
-  // raciocínio gravado com o palpite (ADR 0065) sai igual: o run abre o próprio contexto.
-  return isTrackingProgress() ? run() : withRunProgress(() => {}, run);
+  const matchId = String(formData.get("matchId") ?? "");
+  const lockable = z.uuid().safeParse(matchId).success;
+  return withRunLock<PalpiteHeroResult>(
+    { userId: lockable ? await lockUserId() : null, scope: `hero:${matchId}` },
+    // Pelo envio sem JS (ou a reserva do cliente) ninguém lê as etapas ao vivo, mas o
+    // raciocínio gravado com o palpite (ADR 0065) sai igual: o run abre o próprio contexto.
+    () => (isTrackingProgress() ? run() : withRunProgress(() => {}, run)),
+    () => ({ ok: false, error: RUN_BUSY_MESSAGE, busy: true }),
+  );
 }
 
 // ─── Análise multi-mercado SELECIONADA pelo usuário (#245) ────────────────────

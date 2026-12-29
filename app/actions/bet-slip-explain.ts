@@ -1,5 +1,6 @@
 "use server";
 
+import type { Session } from "next-auth";
 import { z } from "zod";
 
 import { auth } from "@/auth";
@@ -20,6 +21,7 @@ import { getMatchById } from "@/lib/db/queries/matches";
 import { getUserBetSlipsByIds } from "@/lib/db/queries/user-bets";
 import { getUserAccessState } from "@/lib/db/queries/users";
 import { formatKickoffAbsolute, LEAGUE_LABEL, leagueToKey } from "@/lib/format";
+import { withRunLock } from "@/lib/ai/run-lock";
 import { checkPalpitesRateLimit } from "@/lib/rate-limit";
 import { getRequestTimeZone } from "@/lib/server/request-timezone";
 import {
@@ -79,6 +81,8 @@ function parseSlipIds(formData: FormData): {
   return { ids: null, echo };
 }
 
+const EXPLAIN_BUSY =
+  "Esta explicação já está sendo feita, talvez em outra aba ou aparelho. Espere terminar antes de pedir de novo.";
 const NOT_FOUND =
   "Não encontrei essas apostas. Registre de novo para pedir a explicação.";
 
@@ -96,12 +100,25 @@ export async function explainBetSlip(
       kind: "invalido",
     };
   }
+  // Um por vez por pessoa e registro (#701).
+  const session = await auth();
+  return withRunLock<ExplainBetSlipResult>(
+    { userId: session?.user?.id, scope: `explain:${[...slipIds].sort().join(",")}` },
+    () => explainUnlocked(slipIds, session, deadlineAt),
+    () => ({ ok: false, slipIds, error: EXPLAIN_BUSY })
+  );
+}
+
+async function explainUnlocked(
+  slipIds: string[],
+  session: Session | null,
+  deadlineAt: number
+): Promise<ExplainBetSlipResult> {
   const refuse = (
     error: string,
     kind?: Extract<ExplainBetSlipResult, { ok: false }>["kind"]
   ) => ({ ok: false, slipIds, error, ...(kind ? { kind } : {}) }) as const;
 
-  const session = await auth();
   if (!session?.user?.id) return refuse("Faça login para pedir a explicação.");
   const userId = session.user.id;
   const access = await getUserAccessState(userId);

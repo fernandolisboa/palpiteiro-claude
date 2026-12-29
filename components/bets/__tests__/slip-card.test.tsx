@@ -191,6 +191,28 @@ describe("SlipCard (/apostas, #577)", () => {
   });
 });
 
+describe("SlipCard anulada e não conferida (ADR 0075)", () => {
+  it("W.O.: 'Anulada' com o motivo", () => {
+    const html = render(slip([leg({ outcome: voidOutcome("walkover") })]));
+    expect(html).toContain('data-result="void"');
+    expect(html).toContain("fora de campo (W.O.)");
+    expect(html).not.toContain("Em aberto");
+  });
+
+  it("combinada com uma perna sem dado: o slip e a perna dizem 'Não conferida'", () => {
+    const html = render(
+      slip([
+        leg({ outcome: wonOutcome() }),
+        leg({ kind: "btts", params: { selection: "yes" }, outcome: voidOutcome("no_data") }),
+      ]),
+    );
+    expect(count(html, "Não conferida")).toBe(2);
+    expect(html).toContain("Acertou");
+    expect(html).toContain("Faltou um dado do jogo pra conferir.");
+    expect(html).not.toContain("Anulada");
+  });
+});
+
 describe("SlipCard ao vivo (#580)", () => {
   const stamp = {
     v: 1,
@@ -217,12 +239,19 @@ describe("SlipCard ao vivo (#580)", () => {
   });
 });
 
+function voidOutcome(
+  voidReason: NonNullable<UserBetLegRow["outcome"]>["voidReason"],
+): UserBetLegRow["outcome"] {
+  return { ...wonOutcome()!, result: "void", resultData: null, voidReason };
+}
+
 function wonOutcome(): UserBetLegRow["outcome"] {
   return {
     id: "o1",
     legId: "leg-x",
     result: "won",
     resultData: { homeScore: 2, awayScore: 1, totalGoals: 3 },
+    voidReason: null,
     overrideByUserId: null,
     settledAt: NOW,
   };

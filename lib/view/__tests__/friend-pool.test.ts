@@ -91,11 +91,12 @@ describe("poolBetShortLabel (#577)", () => {
 describe("poolStatusView (#577)", () => {
   const NOW = new Date("2026-10-18T15:00:00Z");
   const noManual = { manualHomeScore: null, manualAwayScore: null };
-  const match = (over: Partial<{ status: string; kickoffAt: Date; homeScore: number | null; awayScore: number | null }> = {}) => ({
+  const match = (over: Partial<{ status: string; kickoffAt: Date; homeScore: number | null; awayScore: number | null; awarded: boolean }> = {}) => ({
     status: "scheduled",
     kickoffAt: new Date(NOW.getTime() + 24 * 3_600_000),
     homeScore: null,
     awayScore: null,
+    awarded: false,
     ...over,
   });
 
@@ -129,6 +130,26 @@ describe("poolStatusView (#577)", () => {
     expect(poolStatusView({ pool: noManual, match: at(3 * 3_600_000 + 60_000) }, NOW).tone).toBe(
       "open",
     );
+  });
+
+  it("W.O.: diz por que não tem resultado, em vez do 3–0", () => {
+    const walkover = match({
+      status: "finished",
+      kickoffAt: new Date(NOW.getTime() - 3 * 3_600_000),
+      homeScore: 3,
+      awayScore: 0,
+      awarded: true,
+    });
+    expect(poolStatusView({ pool: noManual, match: walkover }, NOW)).toEqual({
+      label: "decidido por W.O.",
+      tone: "neutral",
+    });
+    expect(
+      poolStatusView(
+        { pool: { manualHomeScore: 1, manualAwayScore: 0 }, match: walkover },
+        NOW,
+      ).label,
+    ).toBe("placar 1 × 0");
   });
 
   it("placar conhecido (do jogo ou lançado): neutro", () => {
@@ -177,7 +198,7 @@ describe("selos do bolão ao vivo (#580)", () => {
   const KICKOFF = new Date("2026-10-18T19:00:00Z");
   const at = (min: number) => new Date(KICKOFF.getTime() + min * 60_000);
   const noManual = { manualHomeScore: null, manualAwayScore: null };
-  const scheduled = { status: "scheduled", kickoffAt: KICKOFF, homeScore: null, awayScore: null };
+  const scheduled = { status: "scheduled", kickoffAt: KICKOFF, homeScore: null, awayScore: null, awarded: false };
   const live = (statusShort: string, elapsed: number | null, fetchedAt: Date) => ({
     statusShort,
     elapsed,

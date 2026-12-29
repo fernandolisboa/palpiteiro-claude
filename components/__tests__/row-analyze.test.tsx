@@ -10,8 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UpcomingMatchesDesktop } from "@/components/upcoming-matches-desktop";
 import { UpcomingMatchesMobile } from "@/components/upcoming-matches-mobile";
 import {
-  ROW_ANALYZE_TITLE,
-  ROW_REANALYZE_TITLE,
+  rowAnalyzeTitle,
   resetRowStatesForTests,
 } from "@/components/match-list/row-analyze";
 import {
@@ -75,11 +74,43 @@ describe("selo na linha (render do servidor)", () => {
   it("mostra 'analisar' com o aviso do limite, fora do link do jogo", () => {
     for (const html of both(row(), true)) {
       expect(html).toContain('aria-label="Analisar com IA"');
-      expect(html).toContain(`title="${ROW_ANALYZE_TITLE}"`);
+      expect(html).toContain(`title="${rowAnalyzeTitle(false, undefined)}"`);
       // Botão dentro de <a> é HTML inválido: o link fecha antes do botão.
       const link = html.slice(html.indexOf("<a "), html.indexOf("</a>"));
       expect(link).not.toContain("<button");
     }
+  });
+
+  it("o title diz quantas análises o toque usa (#701)", () => {
+    for (const html of both(row({ analysisUnits: 1 }), true)) {
+      expect(html).toContain("em geral usa 1 análise do seu limite do dia");
+    }
+    for (const html of both(row({ analysisUnits: 4 }), true)) {
+      expect(html).toContain("em geral usa 4 análises do seu limite do dia");
+    }
+  });
+
+  it("menu do 'analisado' no celular: o custo é o do run, não um '1' fixo (#701)", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <UpcomingMatchesMobile
+          matches={[row({ hasPrediction: true, analysisUnits: 4 })]}
+          analyzeEnabled
+        />,
+      );
+    });
+    await act(async () => {
+      container
+        .querySelector('button[aria-haspopup="menu"]')!
+        .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    expect(document.body.textContent).toContain("Em geral usa 4 análises do seu limite do dia.");
+    await act(async () => root.unmount());
+    container.remove();
   });
 
   it("sem o botão com a flag desligada, em jogo sem odd ou ao vivo", () => {
@@ -106,7 +137,7 @@ describe("selo na linha (render do servidor)", () => {
       <UpcomingMatchesDesktop matches={[m]} analyzeEnabled />,
     );
     expect(desktop).toContain('aria-label="Analisar com IA de novo"');
-    expect(desktop).toContain(`title="${ROW_REANALYZE_TITLE}"`);
+    expect(desktop).toContain(`title="${rowAnalyzeTitle(true, undefined)}"`);
     const below = renderToStaticMarkup(
       <UpcomingMatchesDesktop matches={[m]} analyzeEnabled placement="embaixo" />,
     );
@@ -307,6 +338,43 @@ describe("run pela linha", () => {
     });
     expect(container.textContent).not.toContain("analisado");
     expect(container.querySelectorAll('button[aria-label="Analisar com IA"]')).toHaveLength(2);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("outra aba já roda 'só o palpite': a linha acompanha e entrega o desfecho (#701)", async () => {
+    const marker = {
+      runId: "outra-aba",
+      intent: "palpite",
+      live: false,
+      startedAt: Date.now(),
+      steps: [],
+    };
+    const busy = encodeStreamMessage({
+      t: "result",
+      outcome: { ok: false, error: "Já está rodando.", busy: true },
+    });
+    let reads = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === "POST") return new Response(busy, { status: 200 });
+        reads += 1;
+        return Response.json({
+          run:
+            reads === 1
+              ? { ...marker, status: "running", outcome: null }
+              : { ...marker, status: "done", outcome: { ok: true, analysis: false } },
+        });
+      }),
+    );
+    mount();
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[aria-label="Analisar com IA"]')!.click();
+      await settle();
+      await settle();
+    });
+    expect(container.textContent).toContain("analisado");
+    expect(container.textContent).not.toContain("Já está rodando.");
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 

@@ -75,6 +75,29 @@ describe("usageFromMessage", () => {
   });
 });
 
+describe("buscas na web (#701)", () => {
+  const searched = (n: number) =>
+    usageFromMessage(
+      apiUsage({
+        input_tokens: 10,
+        server_tool_use: { web_search_requests: n, web_fetch_requests: 0 },
+      })
+    );
+
+  it("a contagem da API vai pro uso; zero ou null não cria o campo", () => {
+    expect(searched(2).webSearchRequests).toBe(2);
+    expect(searched(0)).not.toHaveProperty("webSearchRequests");
+    expect(
+      usageFromMessage(apiUsage({ server_tool_use: null }))
+    ).not.toHaveProperty("webSearchRequests");
+  });
+
+  it("soma entre retomadas de pause_turn", () => {
+    expect(addUsage(searched(2), searched(1)).webSearchRequests).toBe(3);
+    expect(addUsage(NO_USAGE, searched(1)).webSearchRequests).toBe(1);
+  });
+});
+
 describe("addUsage", () => {
   it("soma campo a campo (retomadas de pause_turn)", () => {
     expect(

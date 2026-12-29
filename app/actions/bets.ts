@@ -20,7 +20,9 @@ import { matchPhase } from "@/lib/live/phase";
 import { isDecided } from "@/lib/quant/in-play";
 import { checkBetParseRateLimit } from "@/lib/rate-limit";
 import { deriveBetLegSettleable } from "@/lib/settlement/rules/user-bet-dispatch";
+import { leagueToKey } from "@/lib/format";
 import { betLegLabel, SETTLE_BADGE_PT_BR } from "@/lib/view/free-bet";
+import { displayMatchTeams } from "@/lib/view/team";
 
 import { capabilityGateMessage } from "./not-analyzable";
 
@@ -141,6 +143,7 @@ export async function parseBet(
 
   const parsed = await parseBetText({
     rawInput: raw.data,
+    teams: displayMatchTeams(match.homeTeam, match.awayTeam, leagueToKey(match.league)),
     matchId,
     userId: session.user.id,
   });

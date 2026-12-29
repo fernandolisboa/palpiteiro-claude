@@ -148,6 +148,7 @@ function DesktopMatchRow({
       onStart={analysis.start}
       hasPrediction={m.hasPrediction}
       canAnalyze={canAnalyze}
+      analysisUnits={m.analysisUnits}
     />
   );
   return (

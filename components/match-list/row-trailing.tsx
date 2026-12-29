@@ -41,7 +41,7 @@ export function RowTrailing({ m }: { m: MatchRowView }) {
           <Score home={m.homeScore} away={m.awayScore} />
         )}
         <span className="text-meta uppercase tracking-label text-muted-foreground">
-          encerrado
+          {m.awarded ? "W.O." : "encerrado"}
         </span>
       </div>
     );

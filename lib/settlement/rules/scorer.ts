@@ -3,7 +3,7 @@ import {
   scorerSelectionKey,
 } from "@/lib/odds/market-descriptor";
 import type { SettlementRule } from "@/lib/settlement/registry";
-import { SettlementError, type ResultData } from "@/lib/settlement/schemas";
+import { MissingDataError, SettlementError, type ResultData } from "@/lib/settlement/schemas";
 
 // Factory de regra de settlement pra mercados independent_binary (#290): artilheiro
 // e assistência compartilham a SPINE skip-over-wrong-settle, diferindo só no campo
@@ -26,14 +26,14 @@ function makeScorerRule(
 ): SettlementRule {
   return (selection, _marketParams, resultData: ResultData) => {
     if (resultData.eventsAvailable !== true) {
-      throw new SettlementError(
+      throw new MissingDataError(
         `${field} settlement needs eventsAvailable=true; events unavailable → leave pending`,
         { eventsAvailable: resultData.eventsAvailable },
       );
     }
     const list = resultData[field];
     if (list === undefined || list === null) {
-      throw new SettlementError(
+      throw new MissingDataError(
         `${field} settlement has no authoritative event list → leave pending`,
         { field },
       );

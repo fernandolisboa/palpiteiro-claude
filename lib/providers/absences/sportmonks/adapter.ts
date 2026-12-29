@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   createProviderClient,
   HttpClientError,
+  HttpClientNetworkError,
   HttpClientTimeoutError,
   RetryableHttpError,
 } from "@/lib/providers/http/client";
@@ -110,7 +111,14 @@ export function normalizeSidelined(raw: unknown): NormalizedInjury | null {
 }
 
 function wrapError(err: unknown, endpoint: string): never {
-  if (err instanceof RetryableHttpError || err instanceof HttpClientTimeoutError) {
+  if (
+    err instanceof RetryableHttpError ||
+    err instanceof HttpClientTimeoutError ||
+    err instanceof HttpClientNetworkError ||
+    // Chave ou plano recusado: provedor fora, não pedido errado.
+    (err instanceof HttpClientError &&
+      (err.statusCode === 401 || err.statusCode === 403))
+  ) {
     throw new SportsDataTransientError(
       `SportMonks transient on ${endpoint}`,
       PROVIDER_NAME,
@@ -119,7 +127,7 @@ function wrapError(err: unknown, endpoint: string): never {
     );
   }
   if (err instanceof HttpClientError) {
-    // 4xx≠429 = input/config (ex.: time não-mapeado) → NotFound (bubble, NÃO
+    // Demais 4xx = input/config (ex.: time não-mapeado) → NotFound (bubble, NÃO
     // cascateia como outage — evita o mis-cascade do abuso de Transient, ADR 0005).
     throw new SportsDataNotFoundError(
       `SportMonks HTTP ${err.statusCode} on ${endpoint}`,

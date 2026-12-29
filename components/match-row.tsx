@@ -48,6 +48,8 @@ type Props = {
   analyzeEnabled?: boolean;
   // O palpite já feito (/jogos): vai no menu do "analisado". Ausente = só o menu.
   palpite?: ListPalpiteView | null;
+  // Análises do limite do dia que o toque usa (MatchListRowView, #701).
+  analysisUnits?: number;
   // Personagem do progresso (/admin/ia).
   mascot?: ProgressMascot;
 };
@@ -65,6 +67,7 @@ export function MatchRow({
   timeLabel,
   analyzeEnabled = false,
   palpite = null,
+  analysisUnits,
   mascot,
 }: Props) {
   // /time/[team] (#408) passa o backHref pronto; /jogos passa listHref e deriva o
@@ -122,6 +125,7 @@ export function MatchRow({
               palpite={palpite}
               href={href}
               onReanalyze={analysis.start}
+              analysisUnits={analysisUnits}
             />
           ) : (
             <AnalyzedBadge />
@@ -133,6 +137,7 @@ export function MatchRow({
             onShowProgress={() => setProgressOpen(true)}
             hasPrediction={m.hasPrediction}
             canAnalyze={canAnalyze}
+            analysisUnits={analysisUnits}
           />
         )}
         <RowProgressSheet

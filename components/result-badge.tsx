@@ -4,12 +4,14 @@ import { RESULT_LABEL, type ResultState } from "@/lib/view/result-state";
 
 // Selo único de resultado (ADR 0056): /apostas, palpite (inclusive /p), bolão e
 // desempenho. Cores da família form-* (a mesma do FormDot) e sempre com a palavra:
-// a cor nunca é o único sinal. "Em aberto" fica neutro, sem preenchimento.
+// a cor nunca é o único sinal. "Em aberto" e "Não conferida" ficam
+// neutros, sem preenchimento.
 const TONE: Record<ResultState, string> = {
   won: "border-transparent bg-form-win-bg text-form-win-fg",
   lost: "border-transparent bg-form-loss-bg text-form-loss-fg",
   push: "border-transparent bg-form-draw-bg text-form-draw-fg",
   void: "border-transparent bg-form-draw-bg text-form-draw-fg",
+  unchecked: "border-border bg-transparent text-muted-foreground",
   pending: "border-border bg-transparent text-muted-foreground",
 };
 
