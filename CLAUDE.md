@@ -102,6 +102,7 @@ Trabalho grande roda em **várias sessões** (ex.: o pivot multi-mercado, uma fa
 - **Settlement**: jogos podem ser anulados, adiados ou ter score corrigido após o fato. Settlement deve ser idempotente e suportar override manual
 - **Free tier de The Odds API é 500 req/mês** — cache e batching são obrigatórios; rodar em loop pode estourar em horas
 - **Neon cold start**: primeira query depois de inatividade tem latência ~1s. Não bloqueie UI esperando — use loading states
+- **Patch no Next** (`patches/`): o React embutido no 15.5 deixava transições presas (#691). Ao atualizar o Next, seguir `patches/README.md`
 - **Magic link em spam**: e-mails de Resend ocasionalmente caem em spam no Gmail; documentar pros usuários da Fase 2
 
 ## O que NÃO fazer
