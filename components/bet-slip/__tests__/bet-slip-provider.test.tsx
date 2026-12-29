@@ -96,6 +96,9 @@ const REGISTERED: RegisterBetSlipResult = {
   explainable: false,
 };
 const bar = () => container.querySelector('[data-testid="bar"]')!.textContent ?? "";
+// O aviso que se vê: a região viva ao lado é só pro leitor de tela.
+const barNotice = () =>
+  container.querySelector('[data-testid="bar"] p:not(.sr-only)')?.textContent ?? null;
 const submitSlip = () =>
   act(async () =>
     container.querySelector<HTMLFormElement>('[data-testid="panel-a"] form')!.requestSubmit(),
@@ -213,7 +216,7 @@ describe("BetSlipProvider", () => {
     expect(panel("a")).toContain("suas apostas (1)");
     expect(panel("a")).toContain("A conexão caiu antes da resposta.");
     // No celular o painel está numa folha fechada: a barra também diz.
-    expect(bar()).toContain("A conexão caiu antes da resposta.");
+    expect(barNotice()).toContain("A conexão caiu antes da resposta.");
   });
 
   it("celular: o aviso de lista cheia aparece na barra e sai ao abrir vaga (#691)", async () => {
@@ -228,8 +231,9 @@ describe("BetSlipProvider", () => {
     ];
     for (const b of picks) await click(b);
     const notice = `No máximo ${MAX_SLIP_SELECTIONS} seleções por vez.`;
-    expect(bar()).toContain(notice);
+    expect(barNotice()).toBe(notice);
     await click(scores[0]);
+    expect(barNotice()).toBeNull();
     expect(bar()).not.toContain(notice);
   });
 
