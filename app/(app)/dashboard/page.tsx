@@ -113,9 +113,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             <SummaryCards view={kpis} />
 
             <section className="flex flex-col gap-3">
-              <span className="text-meta uppercase tracking-eyebrow text-muted-foreground">
+              <h2 className="text-meta uppercase tracking-eyebrow text-muted-foreground">
                 saldo hipotético (u)
-              </span>
+              </h2>
               <BankrollChart data={series} timeZone={timeZone} />
             </section>
 

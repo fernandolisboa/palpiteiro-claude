@@ -73,7 +73,7 @@ describe("DashboardFiltersBar — largura no celular (#574)", () => {
         markets={MARKETS}
       />
     );
-    const navs = html.match(/<nav class="[^"]*"/g) ?? [];
+    const navs = html.match(/<nav aria-label="Filtrar por [^"]+" class="[^"]*"/g) ?? [];
     expect(navs).toHaveLength(3);
     for (const nav of navs) {
       expect(nav).toContain("overflow-x-auto");

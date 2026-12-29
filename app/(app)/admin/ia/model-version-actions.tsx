@@ -84,7 +84,7 @@ export function ConfirmPriceForm({
             className="w-28"
           />
         </label>
-        <Button type="submit" size="sm" variant="outline" disabled={pending}>
+        <Button type="submit" size="sm" variant="outline" pending={pending}>
           {pending ? "Salvando…" : "Confirmar preço"}
         </Button>
       </div>
@@ -100,7 +100,7 @@ export function RejectVersionButton({ id }: { id: string }) {
   return (
     <form {...formProps} className="flex flex-col items-end gap-1">
       <input type="hidden" name="id" value={id} />
-      <Button type="submit" size="sm" variant="outline" disabled={pending}>
+      <Button type="submit" size="sm" variant="outline" pending={pending}>
         {pending ? "Rejeitando…" : "Rejeitar esta versão"}
       </Button>
       <Status state={state} okText="Rejeitada. A família volta pra conferida." />

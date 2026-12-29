@@ -88,7 +88,8 @@ export function PasskeySignInButton({
         type="button"
         variant="outline"
         className="w-full"
-        disabled={pending || !email.trim() || !enabled}
+        disabled={!email.trim() || !enabled}
+        pending={pending}
         aria-describedby={describedBy}
         onClick={onClick}
       >

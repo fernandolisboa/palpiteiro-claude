@@ -101,7 +101,7 @@ export function SectionFooterDispatch({
       {/* Erro de reanálise: mantém o resultado anterior visível (shownView=view) e
           mostra um aviso; o refresh do rodapé tenta de novo. */}
       {errorMsg && (
-        <p className="px-4 pt-2 text-body-sm text-warn-fg tracking-tight">
+        <p role="alert" className="px-4 pt-2 text-body-sm text-warn-fg tracking-tight">
           {errorMsg}
         </p>
       )}
@@ -128,7 +128,7 @@ export function SectionFooterDispatch({
           size="sm"
           variant="ghost"
           className="h-7 px-2"
-          disabled={pending}
+          pending={pending}
         >
           <RefreshCcw className="size-3.5" />
           {pending ? "Reanalisando…" : "Analisar de novo"}

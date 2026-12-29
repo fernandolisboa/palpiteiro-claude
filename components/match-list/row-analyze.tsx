@@ -35,7 +35,19 @@ export type RowAnalysis =
   | { kind: "idle" }
   | { kind: "running"; step: string | null; steps: ProgressStepView[] }
   | { kind: "done" }
-  | { kind: "error"; message: string };
+  // palpiteId = o palpite que valia quando o run começou: outro palpite na linha (refeito
+  // no jogo, outra aba) aposenta o aviso. Ausente = vale enquanto o run estiver no store.
+  | { kind: "error"; message: string; palpiteId?: string | null };
+
+// As análises podem sair sem o palpite novo (a síntese falhou). O palpite da linha é o de
+// antes: a linha mostra o aviso em vez de "analisado" com ele.
+function rowOutcome(outcome: HeroRunOutcome, palpiteId: string | null): RowAnalysis {
+  if (!outcome.ok) return { kind: "error", message: outcome.error, palpiteId };
+  if (outcome.palpiteError !== undefined) {
+    return { kind: "error", message: outcome.palpiteError, palpiteId };
+  }
+  return { kind: "done" };
+}
 
 // O fim de cada run relê a lista uma vez só, mesmo com as duas árvores (celular e
 // desktop) montadas e olhando o mesmo jogo.
@@ -96,6 +108,8 @@ const FALLBACK_ERROR = "Falha temporária ao gerar análise. Tente novamente.";
 export function useRowAnalysis(
   matchId: string,
   canAnalyze: boolean,
+  // O palpite exibido na linha (null = nenhum).
+  palpiteId: string | null,
 ): {
   state: RowAnalysis;
   start: () => void;
@@ -126,8 +140,12 @@ export function useRowAnalysis(
     if (finished.outcome && !finished.outcome.ok) return;
     // Terminou bem (ou sem desfecho conhecido): a lista relida decide pelo
     // `hasPrediction`; "analisado" só quando o run disse que deu certo.
-    if (finished.outcome?.ok) setRowState(matchId, { kind: "done" });
-    consumeRun(matchId);
+    // O palpite de partida vem do run, não desta linha: a do /time não sabe o dela.
+    if (finished.outcome) {
+      setRowState(matchId, rowOutcome(finished.outcome, finished.baseSetId));
+    }
+    // Sem o palpite novo, o registro fica no store: o HERO também avisa no jogo.
+    if (!finished.outcome?.palpiteError) consumeRun(matchId);
     if (!finished.refresh) return;
     if (finished.outcome?.ok) {
       router?.refresh();
@@ -148,7 +166,7 @@ export function useRowAnalysis(
     void startRun(matchId, formData, {
       intent: "analysis",
       live: false,
-      baseSetId: null,
+      baseSetId: palpiteId,
       fromList: true,
     }).then(async (mode) => {
       if (mode !== "fallback") return;
@@ -163,18 +181,18 @@ export function useRowAnalysis(
         : { ok: false, error: FALLBACK_ERROR };
       // A action já revalida /jogos; o cache do roteador guarda o jogo velho.
       markRouterCacheStale();
-      setRowState(
-        matchId,
-        outcome.ok ? { kind: "done" } : { kind: "error", message: outcome.error },
-      );
+      setRowState(matchId, rowOutcome(outcome, palpiteId));
     });
-  }, [matchId]);
+  }, [matchId, palpiteId]);
 
   const state = ((): RowAnalysis => {
     if (entry?.status === "running") {
       return { kind: "running", step: currentStep(entry), steps: entry.steps };
     }
-    if (rowState) return rowState;
+    // Linha sem palpite não mostra nada velho como novo: o aviso fica.
+    const outdated =
+      rowState?.kind === "error" && palpiteId !== null && rowState.palpiteId !== palpiteId;
+    if (rowState && !outdated) return rowState;
     if (finished && isRowRun(finished) && finished.outcome && !finished.outcome.ok) {
       return { kind: "error", message: finished.outcome.error };
     }
@@ -202,10 +220,11 @@ export function showsAnalyzed(
   return hasPrediction || state.kind === "done";
 }
 
+// Começam pela palavra do botão: quem usa comando de voz fala o que lê.
 const ANALYZE_LABEL = "Analisar com IA";
-export const REANALYZE_LABEL = "Analisar com IA de novo";
-const RETRY_LABEL = "Tentar a análise com IA de novo";
-export const PROGRESS_LABEL = "Ver o progresso da análise";
+const REANALYZE_LABEL = "Reanalisar com IA";
+const RETRY_LABEL = "Tentar de novo a análise com IA";
+const PROGRESS_LABEL = "Ver o progresso da análise";
 
 /**
  * A ação da linha: "analisar", "reanalisar" quando o jogo já tem análise, "analisando"
@@ -221,6 +240,7 @@ export function RowAnalyzeChip({
   state,
   onStart,
   onShowProgress,
+  match,
   hasPrediction,
   canAnalyze,
   analysisUnits,
@@ -231,6 +251,8 @@ export function RowAnalyzeChip({
   onStart: () => void;
   // Durante o run, tocar em "analisando" abre as etapas (celular). Ausente = só o selo.
   onShowProgress?: () => void;
+  // "Flamengo x Palmeiras": diz de qual jogo é o botão pra quem anda de botão em botão.
+  match: string;
   hasPrediction: boolean;
   canAnalyze: boolean;
   // Quantas análises do limite do dia o toque usa (MatchListRowView).
@@ -265,7 +287,8 @@ export function RowAnalyzeChip({
         <button
           type="button"
           onClick={onShowProgress}
-          aria-label={PROGRESS_LABEL}
+          data-focus-fallback=""
+          aria-label={`Analisando, ver o progresso: ${match}`}
           title={PROGRESS_LABEL}
           className={cn(running, "cursor-pointer", ROW_FOCUS)}
         >
@@ -293,7 +316,8 @@ export function RowAnalyzeChip({
       type="button"
       onClick={onStart}
       title={rowAnalyzeTitle(again, analysisUnits)}
-      aria-label={label}
+      data-focus-fallback=""
+      aria-label={`${label}: ${match}`}
       className={cn(
         shape,
         ROW_TOUR_HIDDEN,
@@ -320,9 +344,32 @@ export function RowAnalyzeChip({
   );
 }
 
+/** "Flamengo x Palmeiras": o jogo da linha no nome dos botões e na região viva. */
+export function rowMatchLabel(m: { home: { name: string }; away: { name: string } }): string {
+  return `${m.home.name} x ${m.away.name}`;
+}
+
+/**
+ * Região viva da linha, sempre montada (a que nasce junto com o texto não é anunciada): a
+ * etapa de agora, o erro ou o fim. O texto visível fica fora dela.
+ */
+export function RowAnalyzeLive({ state, match }: { state: RowAnalysis; match: string }) {
+  return (
+    <p role="status" className="sr-only">
+      {state.kind === "running"
+        ? (state.step ?? "Começando a análise")
+        : state.kind === "error"
+          ? state.message
+          : state.kind === "done"
+            ? `Análise pronta: ${match}`
+            : null}
+    </p>
+  );
+}
+
 /**
  * A linha de baixo durante e depois do run (celular): a etapa de agora ("Lendo os
- * preços do mercado") ou o erro. Região viva, pra o leitor de tela ouvir o andamento.
+ * preços do mercado") ou o erro. O leitor de tela ouve pela RowAnalyzeLive.
  */
 export function RowAnalyzeStatus({
   state,
@@ -331,23 +378,19 @@ export function RowAnalyzeStatus({
   state: RowAnalysis;
   className?: string;
 }) {
+  if (state.kind !== "running" && state.kind !== "error") return null;
   const text =
-    state.kind === "running"
-      ? (state.step ?? "Começando a análise")
-      : state.kind === "error"
-        ? state.message
-        : null;
+    state.kind === "running" ? (state.step ?? "Começando a análise") : state.message;
   return (
     <p
-      role="status"
       className={cn(
         // Acima do link esticado da linha: o `title` da etapa cortada aparece.
-        "relative z-10 text-meta tracking-tight empty:hidden",
+        "relative z-10 text-meta tracking-tight",
         state.kind === "running" && "truncate",
         state.kind === "error" ? "text-destructive" : "text-muted-foreground",
         className,
       )}
-      title={text ?? undefined}
+      title={text}
     >
       {text}
     </p>

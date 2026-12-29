@@ -28,7 +28,7 @@ export default function DashboardError(props: RouteErrorProps) {
           ) : null}
         </p>
         <div className="flex items-center gap-3 pt-2">
-          <Button onClick={retry} disabled={retrying} size="sm">
+          <Button onClick={retry} pending={retrying} size="sm">
             {retrying ? "Tentando…" : "Tentar novamente"}
           </Button>
           <IntentLink

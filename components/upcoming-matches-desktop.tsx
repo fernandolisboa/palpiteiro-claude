@@ -11,6 +11,8 @@ import { LiveBadge } from "@/components/live-badge";
 import { AnalyzedBadge } from "@/components/match-list/analyzed-badge";
 import {
   RowAnalyzeChip,
+  RowAnalyzeLive,
+  rowMatchLabel,
   showsAnalyzed,
   useRowAnalysis,
 } from "@/components/match-list/row-analyze";
@@ -134,7 +136,8 @@ function DesktopMatchRow({
   const phase = matchRowPhase(m);
   const liveBadge = showsRowLiveBadge(m);
   const canAnalyze = analyzeEnabled && canAnalyzeFromList(m);
-  const analysis = useRowAnalysis(m.id, canAnalyze);
+  const analysis = useRowAnalysis(m.id, canAnalyze, m.palpite?.id ?? null);
+  const match = rowMatchLabel(m);
   const busy =
     analysis.state.kind === "running" || analysis.state.kind === "error";
   // O palpite no meio da linha; sem ele (palpite sem manchete), o selo "analisado".
@@ -146,6 +149,7 @@ function DesktopMatchRow({
       look={look}
       state={analysis.state}
       onStart={analysis.start}
+      match={match}
       hasPrediction={m.hasPrediction}
       canAnalyze={canAnalyze}
       analysisUnits={m.analysisUnits}
@@ -157,6 +161,7 @@ function DesktopMatchRow({
     // Com o "ver progresso" aberto, a linha fica marcada: diz de qual jogo é o popover.
     <div
       data-tour={tourTarget ? "match-row" : undefined}
+      data-focus-scope={analyzeEnabled ? "" : undefined}
       className={cn(
         "relative grid items-center gap-4 px-5 py-3.5 transition-colors hover:bg-surface-2 has-[a:focus-visible]:ring-[3px] has-[a:focus-visible]:ring-ring/50 has-[a:focus-visible]:ring-inset",
         "has-[[data-progress-trigger][data-state=open]]:bg-surface-2 has-[[data-progress-trigger][data-state=open]]:shadow-[inset_3px_0_0_var(--color-palpite-strong-fg)]",
@@ -240,6 +245,7 @@ function DesktopMatchRow({
             />
           )
         )}
+        <RowAnalyzeLive state={analysis.state} match={match} />
       </div>
       <div className="flex flex-col items-end">
         <div className="flex flex-col items-stretch gap-2">

@@ -143,9 +143,9 @@ export function SlipCard({
               Combinada · {slip.legs.length} seleções
             </span>
           )}
-          <span className="text-body font-medium tracking-tight text-foreground">
+          <h2 className="text-body font-medium tracking-tight text-foreground">
             {teams.home} × {teams.away}
-          </span>
+          </h2>
           <span className="text-meta uppercase tracking-label text-muted-foreground">
             {LEAGUE_LABEL[league]} · {formatKickoffAbsolute(slip.match.kickoffAt, now, timeZone)}
           </span>

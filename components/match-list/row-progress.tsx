@@ -9,6 +9,7 @@ import {
 } from "@/components/palpites/palpite-progress";
 import {
   ROW_FOCUS,
+  rowMatchLabel,
   type RowAnalysis,
 } from "@/components/match-list/row-analyze";
 import { TeamCrest } from "@/components/team-crest";
@@ -138,7 +139,6 @@ export function RowProgressTicker({
   if (state.kind === "error") {
     return (
       <p
-        role="status"
         title={state.message}
         className={cn(
           "text-meta text-destructive relative z-10 line-clamp-2 tracking-tight",
@@ -166,7 +166,7 @@ export function RowProgressTicker({
       <ol
         ref={listRef}
         // Rolável sem filho focável: fora da ordem do Tab (o leitor de tela ouve a etapa
-        // pela região viva abaixo).
+        // pela região viva da linha, RowAnalyzeLive).
         tabIndex={-1}
         aria-label="etapas da análise"
         className={cn(
@@ -192,13 +192,11 @@ export function RowProgressTicker({
           </li>
         ))}
       </ol>
-      <p role="status" className="sr-only">
-        {rows.findLast((s) => s.status === "active")?.label ??
-          rows[rows.length - 1].label}
-      </p>
       <Popover>
         <PopoverTrigger
           data-progress-trigger=""
+          data-focus-fallback=""
+          aria-label={`ver progresso: ${rowMatchLabel(teams)}`}
           className={cn(
             "pointer-events-auto text-meta text-muted-foreground hover:text-foreground data-[state=open]:text-palpite-strong-fg shrink-0 cursor-pointer rounded-sm tracking-tight underline-offset-2 hover:underline data-[state=open]:underline",
             ROW_FOCUS

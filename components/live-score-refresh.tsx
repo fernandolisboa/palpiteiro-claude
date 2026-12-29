@@ -25,7 +25,7 @@ export function LiveScoreRefresh() {
       // Alvo de toque de 44px no celular (min-h-11, como as células da tabela de
       // mercados); no desktop volta ao tamanho xs.
       className="min-h-11 text-muted-foreground lg:min-h-0"
-      disabled={pending}
+      pending={pending}
       aria-busy={pending}
       onClick={() =>
         startTransition(async () => {

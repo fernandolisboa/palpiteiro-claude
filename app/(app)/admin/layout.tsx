@@ -6,7 +6,11 @@ import { AdminSectionNav } from "@/components/admin/admin-section-nav";
 import { getSession } from "@/lib/auth/session";
 
 // Título de toda a área admin (#441): "Admin · Palpiteiro".
-export const metadata: Metadata = { title: "Admin" };
+// `template` repetido aqui: um título simples no layout apaga o do layout raiz pras telas
+// de dentro, e toda a área ficava com o mesmo "Admin" na aba e no leitor de tela.
+export const metadata: Metadata = {
+  title: { default: "Admin", template: "%s · Admin · Palpiteiro" },
+};
 
 /**
  * Gate de admin pra toda rota sob `/admin`. O middleware só exige sessão — não

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { IntentLink } from "@/components/intent-link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
@@ -9,6 +10,8 @@ import { firstParams, type RawSearchParams } from "@/lib/view/search-params";
 import { RevisitRefresh } from "@/components/revisit-refresh";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Usuários" };
 
 type PageProps = {
   searchParams: Promise<RawSearchParams<"q">>;

@@ -846,9 +846,25 @@ describe("PalpiteHero — Contexto extra (#565)", () => {
     await h.submit();
     // O MESMO nó (não remontado) com o texto novo.
     expect(h.container.querySelector('[role="status"]')).toBe(live);
-    expect(live?.textContent).toBe(NOTICE);
+    expect(live?.textContent).toBe(`Palpite pronto. ${NOTICE}`);
     expect(h.container.querySelector("details")!.open).toBe(true);
     expect(h.textarea().value).toBe(TEXT);
+    await h.cleanup();
+  });
+
+  it("análise sem palpite novo: a região viva não diz que ficou pronto", async () => {
+    vi.mocked(analyzeBestBet).mockResolvedValue({
+      ok: true,
+      view: { entries: [], errors: [] } as never,
+      palpite: null,
+      palpiteError: "As análises saíram, mas o palpite não.",
+    });
+    const h = await mount();
+    await h.submit();
+    expect(h.container.querySelector('[role="status"]')?.textContent).toBe(
+      "Não rolou dessa vez.",
+    );
+    expect(h.container.textContent).toContain("As análises saíram, mas o palpite não.");
     await h.cleanup();
   });
 

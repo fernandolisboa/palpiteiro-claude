@@ -318,6 +318,12 @@ body:has([data-page-width="form"]) [data-footer-column] {
   scroll-margin-top: 4.5rem;
 }
 
+/* Contêiner que recebeu o foco porque o controle focado saiu da tela (ADR 0076): não é
+   um controle, então não ganha anel. */
+[data-focus-landing]:focus {
+  outline: none;
+}
+
 /* Bloco achado pela busca de configurações do admin: contorno fixo por ~2s (some
    por JS), sem animação, então vale igual com movimento reduzido. O bloco recebe o
    foco (tabindex=-1, só até perder o foco) pra leitor de tela; sem anel padrão. */

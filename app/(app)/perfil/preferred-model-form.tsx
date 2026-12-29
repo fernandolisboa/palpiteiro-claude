@@ -52,7 +52,7 @@ export function PreferredModelForm({
         </span>
       </label>
 
-      <Button type="submit" disabled={pending} className="w-fit">
+      <Button type="submit" pending={pending} className="w-fit">
         {pending ? "Salvando…" : "Salvar"}
       </Button>
 

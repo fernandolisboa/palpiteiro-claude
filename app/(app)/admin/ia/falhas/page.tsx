@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { AdminSubTabs } from "@/components/admin/admin-sub-tabs";
@@ -31,6 +32,8 @@ import { getRequestTimeZone } from "@/lib/server/request-timezone";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Falhas da IA" };
 
 type PageProps = {
   searchParams: Promise<{ dias?: string | string[]; jogo?: string | string[] }>;

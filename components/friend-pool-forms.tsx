@@ -84,7 +84,7 @@ export function NewPoolForm({
         </label>
       </div>
       <ErrorLine state={state} />
-      <Button type="submit" disabled={pending} className="w-fit">
+      <Button type="submit" pending={pending} className="w-fit">
         {pending ? "Criando…" : "Criar bolão"}
       </Button>
     </form>
@@ -213,7 +213,7 @@ export function AddEntryForm({
       )}
 
       <ErrorLine state={state} />
-      <Button type="submit" disabled={pending} className="w-fit">
+      <Button type="submit" pending={pending} className="w-fit">
         {pending ? "Anotando…" : "Anotar chute"}
       </Button>
     </form>
@@ -289,7 +289,7 @@ export function ManualScoreForm({
       <ScoreInputsRow homeTeam={homeTeam} awayTeam={awayTeam} defaults={manual} />
       <ErrorLine state={state} />
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" name="intent" value="set" disabled={pending} className="w-fit">
+        <Button type="submit" name="intent" value="set" pending={pending} className="w-fit">
           {pending ? "Salvando…" : "Usar este placar"}
         </Button>
         {manual && (
@@ -298,7 +298,7 @@ export function ManualScoreForm({
             name="intent"
             value="clear"
             variant="outline"
-            disabled={pending}
+            pending={pending}
             formNoValidate
             className="w-fit"
           >
@@ -322,7 +322,7 @@ export function ReopenBetsForm({ poolId, note }: { poolId: string; note: string 
       <input type="hidden" name="poolId" value={poolId} />
       <p className="text-body-sm tracking-tight">{note}</p>
       <ErrorLine state={state} />
-      <Button type="submit" variant="outline" size="sm" disabled={pending} className="w-fit">
+      <Button type="submit" variant="outline" size="sm" pending={pending} className="w-fit">
         {pending ? "Reabrindo…" : "Reabrir a mesa"}
       </Button>
     </form>

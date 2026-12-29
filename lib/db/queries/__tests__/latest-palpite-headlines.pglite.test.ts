@@ -126,6 +126,7 @@ describe("getLatestPalpiteHeadlinesForMatches", () => {
       userId: ids.userId,
     });
     expect(map.get(ids.m1)).toEqual({
+      id: expect.any(String),
       verdict: "novo",
       narrative: "Resumo de novo.",
       confidence: "media",

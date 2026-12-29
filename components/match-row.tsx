@@ -10,7 +10,9 @@ import { LiveBadge } from "@/components/live-badge";
 import { AnalyzedBadge } from "@/components/match-list/analyzed-badge";
 import {
   RowAnalyzeChip,
+  RowAnalyzeLive,
   RowAnalyzeStatus,
+  rowMatchLabel,
   showsAnalyzed,
   useRowAnalysis,
 } from "@/components/match-list/row-analyze";
@@ -77,7 +79,8 @@ export function MatchRow({
     : appendBackParam(`/match/${m.id}`, listHref, "/jogos");
   const isLive = showsRowLiveBadge(m);
   const canAnalyze = analyzeEnabled && canAnalyzeFromList(m);
-  const analysis = useRowAnalysis(m.id, canAnalyze);
+  const analysis = useRowAnalysis(m.id, canAnalyze, palpite?.id ?? null);
+  const match = rowMatchLabel(m);
   const [progressOpen, setProgressOpen] = useState(false);
   const running = analysis.state.kind === "running";
   const analyzed = showsAnalyzed(analysis.state, m.hasPrediction);
@@ -91,6 +94,7 @@ export function MatchRow({
     // "analisar" fica fora do <a> (botão dentro de link é HTML inválido) e acima dele.
     <div
       data-tour={tourTarget ? "match-row" : undefined}
+      data-focus-scope={analyzeEnabled ? "" : undefined}
       className={cn(
         "relative block px-5 py-3.5 transition-colors hover:bg-surface-2 has-[a:focus-visible]:ring-[3px] has-[a:focus-visible]:ring-ring/50 has-[a:focus-visible]:ring-inset",
         !last && "border-b border-border-subtle",
@@ -123,6 +127,8 @@ export function MatchRow({
           canAnalyze ? (
             <AnalyzedMenu
               palpite={palpite}
+              stale={analysis.state.kind === "error"}
+              match={match}
               href={href}
               onReanalyze={analysis.start}
               analysisUnits={analysisUnits}
@@ -135,6 +141,7 @@ export function MatchRow({
             state={analysis.state}
             onStart={analysis.start}
             onShowProgress={() => setProgressOpen(true)}
+            match={match}
             hasPrediction={m.hasPrediction}
             canAnalyze={canAnalyze}
             analysisUnits={analysisUnits}
@@ -176,6 +183,7 @@ export function MatchRow({
         </div>
       </div>
       <RowAnalyzeStatus state={analysis.state} className="pt-2" />
+      <RowAnalyzeLive state={analysis.state} match={match} />
       {/* Etiquetas de mesa de amigos (ADR 0070): linha própria, pra não disputar a
           largura do cabeçalho com a liga e o "analisado" no celular. */}
       {m.tags && <MatchTags tags={m.tags} className="relative z-10 w-fit pt-2" />}
