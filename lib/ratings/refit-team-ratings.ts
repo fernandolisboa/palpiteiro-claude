@@ -11,6 +11,7 @@ import {
   getSportsDataProvider,
 } from "@/lib/providers/sports-data";
 import type { SupportedLeague } from "@/lib/providers/sports-data/leagues";
+import { canonicalizeOrPassthrough } from "@/lib/providers/sports-data/team-names";
 import type { NormalizedFixture } from "@/lib/providers/sports-data/types";
 import {
   DC_DEFAULTS,
@@ -125,7 +126,20 @@ async function readCachedSeasons(
   seasons: readonly number[]
 ): Promise<Map<number, SeasonResult[]>> {
   try {
-    return await getCachedSeasonResults(league, seasons);
+    const cached = await getCachedSeasonResults(league, seasons);
+    // Os nomes foram gravados quando a temporada fechou. Clube que só virou canônico
+    // depois (promovido) está ali com a grafia do provider: sem renomear, o histórico
+    // dele fica num "outro time" e o ajuste o trata como estreante.
+    return new Map(
+      [...cached].map(([season, results]) => [
+        season,
+        results.map((r) => ({
+          ...r,
+          home: canonicalizeOrPassthrough(r.home, league),
+          away: canonicalizeOrPassthrough(r.away, league),
+        })),
+      ])
+    );
   } catch (err) {
     // Sem cache, busca tudo no provider: mais chamadas, mesmo resultado.
     logError("season_cache_read_failed", {

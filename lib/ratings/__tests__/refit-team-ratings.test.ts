@@ -177,6 +177,38 @@ describe("refitTeamRatings", () => {
     expect(result).toMatchObject({ status: "fitted", matchCount: 180 });
   });
 
+  it("promovido guardado com a grafia do provider volta com o nome canônico", async () => {
+    // Temporadas gravadas quando o Fortaleza ainda não era canônico: "Fortaleza".
+    const stored = (s: number) =>
+      toResults(season("brasileirao_a", s, 2)).map((r) => ({
+        ...r,
+        home: r.home === TEAMS[0] ? "Fortaleza" : r.home,
+        away: r.away === TEAMS[0] ? "Fortaleza" : r.away,
+      }));
+    getCachedSeasonResults.mockResolvedValue(
+      new Map([2025, 2024, 2023].map((s) => [s, stored(s)]))
+    );
+    getFixturesBySeason.mockImplementation(
+      (league: SupportedLeague, s: number) =>
+        Promise.resolve(
+          season(league, s, 2).map((f) => ({
+            ...f,
+            homeTeam: f.homeTeam === TEAMS[0] ? "Fortaleza EC" : f.homeTeam,
+            awayTeam: f.awayTeam === TEAMS[0] ? "Fortaleza EC" : f.awayTeam,
+          }))
+        )
+    );
+
+    await refitTeamRatings({ leagues: ["brasileirao_a"], now: NOW });
+
+    const teams = replaceLeagueRatings.mock.calls[0][0].teams as {
+      team: string;
+      matches: number;
+    }[];
+    expect(teams).toHaveLength(6);
+    expect(teams.find((t) => t.team === "Fortaleza EC")?.matches).toBe(60);
+  });
+
   it("temporada que falha sem fit anterior: ajusta com as outras e registra a falha", async () => {
     getFixturesBySeason.mockImplementation(
       (league: SupportedLeague, s: number) =>

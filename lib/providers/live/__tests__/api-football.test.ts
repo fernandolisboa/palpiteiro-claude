@@ -530,6 +530,19 @@ describe("ApiFootballLiveStateProvider.getLiveState", () => {
     });
   });
 
+  it("temporada da data do jogo, não de hoje (virada de ano)", async () => {
+    vi.useFakeTimers({ now: new Date("2027-01-01T00:30:00.000Z"), toFake: ["Date"] });
+    try {
+      const { p, fixturesByDate } = provider();
+      await p.getLiveState({
+        ref: { ...REF, kickoffAt: "2026-12-31T23:00:00.000Z" },
+      });
+      expect(fixturesByDate).toHaveBeenCalledWith("2026-12-31", 71, 2026);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("com o id já resolvido não chama a busca por data", async () => {
     const { p, fetchLive, fixturesByDate } = provider();
     await p.getLiveState({ ref: REF, providerFixtureId: 1208021 });
