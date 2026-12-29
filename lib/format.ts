@@ -246,7 +246,7 @@ export function formatKickoffRelative(
 }
 
 /**
- * "hoje, 21:30" / "amanhã, 16:00" / "qua, 23 mai". Usado no MatchHero. Formata no
+ * "hoje, 21:30" / "amanhã, 16:00" / "qua, 23 mai". Formata no
  * `timeZone` do usuário (undefined = fuso do runtime, legado). Com `withOtherYear`,
  * o ano entra quando difere do de `now` no mesmo fuso ("sáb, 18 out 2025"): tabela
  * do Desempenho, que mistura temporadas (#577).
@@ -269,8 +269,8 @@ export function formatKickoffAbsolute(
 }
 
 /**
- * "hoje, 21:30" / "amanhã, 16:00" / "sáb, 18 out, 16:00": data E hora, pra listas de
- * escolha de jogo (bolão, #567). Formata no `timeZone` do usuário.
+ * "hoje, 21:30" / "amanhã, 16:00" / "sáb, 18 out, 16:00": data E hora, pra página
+ * do jogo e listas de escolha de jogo (bolão, #567). Formata no `timeZone` do usuário.
  */
 export function formatKickoffDateTime(
   kickoff: Date,

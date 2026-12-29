@@ -306,4 +306,19 @@ describe("deriveDashboardView", () => {
     );
     expect(tableRows.map((r) => r.id)).toEqual(["a-btts", "a-ou", "b-ou"]);
   });
+
+  it("o total do jogo soma todas as apostas dele, mesmo com a tabela filtrada", () => {
+    const m = { matchId: "m" };
+    const rows = [
+      settled("won", "0.90", { ...m, predictionId: "ou" }),
+      settled("won", "0.80", { ...m, predictionId: "btts", marketKey: "btts" }),
+      settled("lost", "-1.00", { ...m, predictionId: "1x2", marketKey: "match_result" }),
+      settled("won", "0.50", { matchId: "sozinha", predictionId: "s" }),
+    ];
+    const { tableRows } = deriveDashboardView(rows, parseDashboardFilters({ status: "won" }));
+    const total = (id: string) => tableRows.find((r) => r.id === id)?.matchTotal;
+    expect(tableRows).toHaveLength(3);
+    expect(total("ou")).toEqual({ text: "+0,70 u", tone: "positive" });
+    expect(total("s")).toBeNull();
+  });
 });

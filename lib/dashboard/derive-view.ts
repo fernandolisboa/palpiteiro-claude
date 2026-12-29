@@ -15,6 +15,7 @@ import {
 import { leagueToKey } from "@/lib/format";
 import { displayMarketLabel } from "@/lib/view/markets/display";
 import {
+  matchProfitTotals,
   toDashboardKpiView,
   toMarketSegmentView,
   toPredictionRowView,
@@ -135,6 +136,7 @@ export function deriveDashboardView(
   }
 
   const forTable = applyTableFilters(deduped, filters);
+  const totals = matchProfitTotals(deduped);
   const latestAnalysis = new Map<string, number>();
   for (const r of forTable) {
     latestAnalysis.set(
@@ -160,7 +162,7 @@ export function deriveDashboardView(
           matchOrder.get(a.matchId)! - matchOrder.get(b.matchId)! ||
           b.createdAt.getTime() - a.createdAt.getTime(),
       )
-      .map((r) => toPredictionRowView(r, timeZone)),
+      .map((r) => toPredictionRowView(r, timeZone, totals.get(r.matchId) ?? null)),
     availableLeagues: [...new Set(deduped.map((r) => leagueToKey(r.league)))],
     availableMarkets,
   };

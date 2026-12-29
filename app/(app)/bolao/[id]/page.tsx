@@ -300,7 +300,7 @@ export default async function BolaoDetailPage({ params }: PageProps) {
                   outcome.settled && matchEnded ? poolEntryQuip(e.kind, e.params, outcome.score) : null;
                 return (
                   <li key={e.id} className="flex items-center gap-3 px-4 py-3">
-                    <span className="flex min-w-16 flex-1 flex-col">
+                    <span className="flex max-w-1/2 shrink-0 grow flex-col">
                       <span className="break-words text-body font-medium tracking-tight">
                         {e.bettorName}
                       </span>

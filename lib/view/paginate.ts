@@ -8,25 +8,13 @@ export type Page<T> = {
   total: number;
 };
 
-export function paginate<T>(
-  items: readonly T[],
-  rawPage: string | undefined,
-  pageSize = 25,
-): Page<T> {
-  const total = items.length;
-  const pageCount = Math.max(1, Math.ceil(total / pageSize));
-  const page = clampPage(rawPage, pageCount);
-  const start = (page - 1) * pageSize;
-  return { items: items.slice(start, start + pageSize), page, pageCount, total };
-}
-
 function clampPage(rawPage: string | undefined, pageCount: number): number {
   const parsed = rawPage !== undefined && /^\d+$/.test(rawPage) ? Number(rawPage) : 1;
   return Math.min(Math.max(1, parsed), pageCount);
 }
 
 /**
- * Como `paginate`, sem partir um grupo entre duas páginas (as análises do mesmo jogo).
+ * Pagina sem partir um grupo entre duas páginas (as análises do mesmo jogo).
  * Itens do grupo precisam vir juntos. A página fecha antes do grupo que passaria do
  * tamanho; um grupo maior que a página ocupa uma sozinho.
  */

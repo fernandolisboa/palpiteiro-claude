@@ -21,6 +21,7 @@ const ROW: PredictionRowView = {
   status: "pending",
   profit: null,
   profitUnits: null,
+  matchTotal: null,
 };
 
 describe("PredictionsTable — nome do jogo (#574 linha 8)", () => {
@@ -83,8 +84,9 @@ describe("PredictionsTable — cartão por jogo no celular", () => {
     renderToStaticMarkup(<PredictionsTable rows={rows} />).split("lg:hidden")[1];
 
   it("junta os mercados do mesmo jogo, cada um com resultado, lucro e link", () => {
+    const matchTotal = { text: "-0,08 u", tone: "negative" } as const;
     const html = cards([
-      { ...ROW, status: "won", profit: "+0,92 u", profitUnits: 0.92 },
+      { ...ROW, matchTotal, status: "won", profit: "+0,92 u", profitUnits: 0.92 },
       { ...ROW, id: "p-2", market: "Ambas marcam", rec: "Sim", recKind: "other", status: "lost", profit: "-1,00 u", profitUnits: -1 },
       { ...ROW, id: "p-3", matchId: "m-2", home: "Santos", away: "Bahia" },
     ]);
@@ -96,7 +98,6 @@ describe("PredictionsTable — cartão por jogo no celular", () => {
     expect(html).toContain('data-result="lost"');
     expect(html).toContain("+0,92 u");
     expect(html).toContain("-1,00 u");
-    // Total do jogo: 0,92 - 1,00.
     expect(html).toContain("-0,08 u");
   });
 
