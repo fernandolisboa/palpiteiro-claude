@@ -43,6 +43,18 @@ export class HttpClientTimeoutError extends Error {
   }
 }
 
+// DNS, conexão recusada ou cortada: o `fetch` lança um TypeError igual ao de um bug
+// nosso. Com tipo próprio, os adapters separam "provedor fora" de erro de programação.
+export class HttpClientNetworkError extends Error {
+  constructor(endpoint: string, cause: unknown) {
+    super(
+      `Network error on ${endpoint}: ${cause instanceof Error ? cause.message : String(cause)}`,
+      { cause },
+    );
+    this.name = "HttpClientNetworkError";
+  }
+}
+
 export type ProviderClientConfig = {
   name: string;
   concurrency: number;
@@ -83,13 +95,25 @@ function shouldRetry(err: unknown): boolean {
   if (err instanceof HttpClientError) return false; // non-transient HTTP
   if (err instanceof HttpClientTimeoutError) return true;
   // Network-level errors (DNS, ECONNRESET, fetch failure) — retry.
-  if (err instanceof Error) {
-    const name = err.name;
-    if (name === "AbortError" || name === "TimeoutError") return true;
-    // node fetch surfaces TypeError on network failure.
-    if (err instanceof TypeError) return true;
-  }
+  if (err instanceof HttpClientNetworkError) return true;
   return false;
+}
+
+/**
+ * `Retry-After` em segundos ou data HTTP. Ausente, vazio ou ilegível → undefined, e o
+ * retry usa o backoff (`Number(null)` é 0, que virava nova tentativa imediata).
+ */
+export function parseRetryAfterSeconds(
+  header: string | null,
+  now: number = Date.now(),
+): number | undefined {
+  const raw = header?.trim();
+  if (!raw) return undefined;
+  if (/^\d+$/.test(raw)) return Number(raw);
+  // Data HTTP começa pelo dia da semana; sem isso o Date.parse aceita "-3".
+  if (!/^[a-z]{3}/i.test(raw)) return undefined;
+  const at = Date.parse(raw);
+  return Number.isNaN(at) ? undefined : Math.max(0, (at - now) / 1000);
 }
 
 export function createProviderClient(
@@ -130,11 +154,10 @@ export function createProviderClient(
             const latencyMs = Date.now() - start;
 
             if (isTransientStatus(response.status)) {
-              const retryAfter = Number(response.headers.get("retry-after"));
               const err = new RetryableHttpError(
                 response.status,
                 text.slice(0, 2048),
-                Number.isFinite(retryAfter) ? retryAfter : undefined,
+                parseRetryAfterSeconds(response.headers.get("retry-after")),
               );
               logCall({
                 provider: config.name,
@@ -219,7 +242,7 @@ export function createProviderClient(
               error:
                 err instanceof Error ? `network: ${err.message}` : "network error",
             });
-            throw err;
+            throw new HttpClientNetworkError(req.endpoint, err);
           } finally {
             clearTimeout(timer);
           }

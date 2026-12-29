@@ -6,6 +6,7 @@ import type { CacheStore } from "@/lib/cache/types";
 import {
   createProviderClient,
   HttpClientError,
+  HttpClientNetworkError,
   HttpClientTimeoutError,
   RetryableHttpError,
 } from "@/lib/providers/http/client";
@@ -26,6 +27,7 @@ import {
 import {
   FootballDataOrgError,
   FootballDataOrgHttpError,
+  FootballDataOrgNetworkError,
   FootballDataOrgSchemaError,
   FootballDataOrgTimeoutError,
 } from "@/lib/providers/sports-data/football-data-org/errors";
@@ -81,11 +83,13 @@ const footballDataOrgClient = createProviderClient({
   quotaHeaders: { perMinute: "X-Requests-Available-Minute" },
 });
 
-function requireApiKey(): string {
+function requireApiKey(endpoint: string): string {
   const key = process.env.FOOTBALL_DATA_ORG_API_KEY;
   if (!key) {
-    throw new Error(
+    throw new FootballDataOrgError(
       "FOOTBALL_DATA_ORG_API_KEY is not set. Define it in .env.local (see .env.example).",
+      endpoint,
+      {},
     );
   }
   return key;
@@ -158,7 +162,7 @@ async function requestUncoalesced<S extends z.ZodTypeAny>(
     return cached;
   }
 
-  const key = requireApiKey();
+  const key = requireApiKey(opts.endpoint);
   const url = buildUrl(opts.endpoint, params);
 
   let result: { response: Response; text: string };
@@ -193,6 +197,9 @@ async function requestUncoalesced<S extends z.ZodTypeAny>(
     }
     if (err instanceof HttpClientTimeoutError) {
       throw new FootballDataOrgTimeoutError(opts.endpoint, params);
+    }
+    if (err instanceof HttpClientNetworkError) {
+      throw new FootballDataOrgNetworkError(opts.endpoint, params, err);
     }
     throw err;
   }
@@ -476,7 +483,13 @@ function wrapFootballDataOrgError(
     );
   }
   if (err instanceof FootballDataOrgHttpError) {
-    if (err.status >= 500 || err.status === 429) {
+    // Chave ou plano recusado não é pedido errado. Token inválido aqui vem como 400
+    // ("Your API token is invalid.").
+    const refused =
+      err.status === 401 ||
+      err.status === 403 ||
+      (err.status === 400 && /api token/i.test(err.body));
+    if (err.status >= 500 || err.status === 429 || refused) {
       throw new SportsDataTransientError(
         `HTTP ${err.status} on ${err.endpoint}`,
         PROVIDER_NAME,

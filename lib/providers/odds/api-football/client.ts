@@ -6,6 +6,7 @@ import type { CacheStore } from "@/lib/cache/types";
 import {
   createProviderClient,
   HttpClientError,
+  HttpClientNetworkError,
   HttpClientTimeoutError,
   RetryableHttpError,
 } from "@/lib/providers/http/client";
@@ -17,12 +18,18 @@ import {
   OddsEnvelopeSchema,
   type ApiFootballOddsItem,
 } from "@/lib/providers/odds/api-football/schemas";
+import {
+  assertApiFootballAvailable,
+  noteApiFootballFailure,
+} from "@/lib/providers/sports-data/api-football/availability";
 import { API_FOOTBALL_BASE_URL } from "@/lib/providers/sports-data/api-football/constants";
 import {
   ApiFootballApiError,
   ApiFootballHttpError,
+  ApiFootballNetworkError,
   ApiFootballSchemaError,
   ApiFootballTimeoutError,
+  ApiFootballUnavailableError,
 } from "@/lib/providers/sports-data/api-football/errors";
 import { envelopeErrorsAreEmpty } from "@/lib/providers/sports-data/api-football/schemas";
 import {
@@ -88,11 +95,13 @@ function buildUrl(
   return url.toString();
 }
 
-function requireApiKey(): string {
+function requireApiKey(endpoint: string): string {
   const key = process.env.API_FOOTBALL_KEY;
   if (!key) {
-    throw new Error(
+    throw new ApiFootballUnavailableError(
       "API_FOOTBALL_KEY is not set. Define it in .env.local (see .env.example).",
+      endpoint,
+      {},
     );
   }
   return key;
@@ -131,7 +140,24 @@ async function requestUncoalesced<S extends z.ZodTypeAny>(
     return cached;
   }
 
-  const key = requireApiKey();
+  // Mesma conta do cliente de sports-data: a recusa de um vale pro outro.
+  assertApiFootballAvailable(opts.endpoint, params);
+  let data: z.infer<S>;
+  try {
+    data = await fetchAndParse(opts, params);
+  } catch (err) {
+    noteApiFootballFailure(err);
+    throw err;
+  }
+  await cache.set(cacheKey, data, opts.ttlMs);
+  return data;
+}
+
+async function fetchAndParse<S extends z.ZodTypeAny>(
+  opts: RequestOptions<S>,
+  params: Record<string, string | number>,
+): Promise<z.infer<S>> {
+  const key = requireApiKey(opts.endpoint);
   const url = buildUrl(opts.endpoint, params);
 
   let result: { response: Response; text: string };
@@ -166,6 +192,9 @@ async function requestUncoalesced<S extends z.ZodTypeAny>(
     }
     if (err instanceof HttpClientTimeoutError) {
       throw new ApiFootballTimeoutError(opts.endpoint, params);
+    }
+    if (err instanceof HttpClientNetworkError) {
+      throw new ApiFootballNetworkError(opts.endpoint, params, err);
     }
     throw err;
   }
@@ -218,7 +247,6 @@ async function requestUncoalesced<S extends z.ZodTypeAny>(
     );
   }
 
-  await cache.set(cacheKey, parsed.data, opts.ttlMs);
   return parsed.data;
 }
 

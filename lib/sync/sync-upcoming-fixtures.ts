@@ -32,25 +32,53 @@ const SYNC_LOCK_TTL_MS = 7 * 60 * 60 * 1000; // 7h
  *   - Se o lock não é adquirido (outro já segura) retorna cedo (no-op).
  *   - `force: true` (usado pelo cron) bypassa o lock e sempre roda, refrescando
  *     o TTL.
- *   - Erro no fetch libera o lock pra retry imediato.
+ *   - Nenhuma liga sincronizada (ou erro ao ler as ligas) libera o lock pra retry
+ *     imediato. Falha de parte das ligas mantém o lock: a próxima rodada do cron cobre.
+ *
+ * Devolve o resultado por liga, ou `null` quando o lock não foi adquirido.
  *
  * NÃO toca em odds. Odds são fetchadas sob demanda em /match/[id] via
  * ensureOddsSnapshotsFresh.
  */
 export async function ensureUpcomingFixturesSynced(
   opts: { force?: boolean; leagues?: readonly SupportedLeague[] } = {}
-): Promise<void> {
+): Promise<LeagueSyncResult[] | null> {
   const acquired = await acquireSyncLock({
     force: opts.force,
     ttlMs: SYNC_LOCK_TTL_MS,
   });
-  if (!acquired) return;
+  if (!acquired) return null;
 
   try {
-    await syncFixturesForLeagues(opts.leagues ?? (await getActiveLeagues()));
+    return await syncFixturesForLeagues(
+      opts.leagues ?? (await getActiveLeagues())
+    );
   } catch (err) {
     await releaseSyncLock();
     throw err;
+  }
+}
+
+export type LeagueSyncResult =
+  | { league: SupportedLeague; status: "synced"; fixtures: number }
+  | {
+      league: SupportedLeague;
+      status: "failed";
+      stage: "fetch" | "write";
+      message: string;
+    };
+
+/** Nenhuma liga entrou: provedores ou banco fora. Quem chama trata como sync que falhou. */
+export class FixtureSyncFailedError extends Error {
+  readonly results: readonly LeagueSyncResult[];
+  constructor(results: readonly LeagueSyncResult[]) {
+    super(
+      `no league synced: ${results
+        .map((r) => `${r.league} (${r.status === "failed" ? r.message : r.status})`)
+        .join("; ")}`,
+    );
+    this.name = "FixtureSyncFailedError";
+    this.results = results;
   }
 }
 
@@ -59,33 +87,75 @@ export async function ensureUpcomingFixturesSynced(
  * ligar uma liga, as fixtures dela entram na hora em vez de esperar até 6h pelo cron
  * (a final da Sul-Americana estaria encerrada antes). Não mexe no lock global de
  * propósito, pra não adiar o sync das outras ligas.
+ *
+ * Cada liga é gravada assim que a temporada dela chega: função cortada pelo limite de
+ * tempo (fila do throttle com muitas ligas, provedor lento) perde só as que faltavam.
+ * As gravações vão uma por vez. Falha de uma liga não segura as outras e volta no
+ * resultado; se NENHUMA entrar, lança FixtureSyncFailedError.
  */
 export async function syncFixturesForLeagues(
   leagues: readonly SupportedLeague[]
-): Promise<void> {
+): Promise<LeagueSyncResult[]> {
   const provider = getSportsDataProvider();
-  const settled = await Promise.allSettled(
-    leagues.map((league) => provider.getFixturesBySeason(league))
-  );
-  const fixtures: NormalizedFixture[] = [];
-  for (const r of settled) {
-    if (r.status === "fulfilled") {
-      fixtures.push(...r.value);
-    } else {
-      console.error(
-        JSON.stringify({
-          scope: "sync-upcoming-fixtures",
-          error: "provider_call_failed",
-          message:
-            r.reason instanceof Error ? r.reason.message : String(r.reason),
-        })
-      );
-    }
-  }
+
+  const fail = (
+    league: SupportedLeague,
+    stage: "fetch" | "write",
+    err: unknown
+  ): LeagueSyncResult => {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(
+      JSON.stringify({
+        scope: "sync-upcoming-fixtures",
+        error: stage === "fetch" ? "provider_call_failed" : "write_failed",
+        league,
+        message,
+      })
+    );
+    return { league, status: "failed", stage, message };
+  };
+
   // Índice do portão dos crons frequentes (#680, ADR 0074): o carimbo cai ANTES de
-  // qualquer kickoff mudar e volta no rebuild do fim. Sync que lança ou morre no meio
-  // deixa o portão em `null` (crons no caminho antigo), nunca com kickoff velho.
-  await invalidateAnalyzedKickoffs();
+  // qualquer kickoff mudar e volta no rebuild do fim. Sync que morre no meio deixa o
+  // portão em `null` (crons no caminho antigo), nunca com kickoff velho.
+  let invalidated: Promise<void> | undefined;
+  let writes: Promise<unknown> = Promise.resolve();
+  const write = (fixtures: NormalizedFixture[]): Promise<void> => {
+    const turn = writes.then(async () => {
+      await (invalidated ??= invalidateAnalyzedKickoffs());
+      await persistLeagueFixtures(fixtures);
+    });
+    writes = turn.catch(() => undefined);
+    return turn;
+  };
+
+  const results = await Promise.all(
+    leagues.map(async (league): Promise<LeagueSyncResult> => {
+      let fixtures: NormalizedFixture[];
+      try {
+        fixtures = await provider.getFixturesBySeason(league);
+      } catch (err) {
+        return fail(league, "fetch", err);
+      }
+      try {
+        await write(fixtures);
+      } catch (err) {
+        return fail(league, "write", err);
+      }
+      return { league, status: "synced", fixtures: fixtures.length };
+    })
+  );
+
+  if (results.length > 0 && results.every((r) => r.status === "failed")) {
+    throw new FixtureSyncFailedError(results);
+  }
+  if (invalidated) await refreshAnalyzedKickoffs();
+  return results;
+}
+
+async function persistLeagueFixtures(
+  fixtures: NormalizedFixture[]
+): Promise<void> {
   // Jogo remarcado antes do upsert: a row antiga herda a chave nova em vez de nascer
   // uma segunda. Falha aqui não segura o sync (a próxima rodada replaneja).
   try {
@@ -100,5 +170,4 @@ export async function syncFixturesForLeagues(
     );
   }
   await upsertMatchesFromProvider(fixtures);
-  await refreshAnalyzedKickoffs();
 }

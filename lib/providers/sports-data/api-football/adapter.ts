@@ -6,10 +6,15 @@ import type { CacheStore } from "@/lib/cache/types";
 import {
   createProviderClient,
   HttpClientError,
+  HttpClientNetworkError,
   HttpClientTimeoutError,
   RetryableHttpError,
   type ProviderClient,
 } from "@/lib/providers/http/client";
+import {
+  assertApiFootballAvailable,
+  noteApiFootballFailure,
+} from "@/lib/providers/sports-data/api-football/availability";
 import {
   API_FOOTBALL_BASE_URL,
   isAwardedStatus,
@@ -27,8 +32,10 @@ import {
   ApiFootballApiError,
   ApiFootballError,
   ApiFootballHttpError,
+  ApiFootballNetworkError,
   ApiFootballSchemaError,
   ApiFootballTimeoutError,
+  ApiFootballUnavailableError,
 } from "@/lib/providers/sports-data/api-football/errors";
 import {
   envelopeErrorsAreEmpty,
@@ -159,11 +166,13 @@ function buildUrl(
   return url.toString();
 }
 
-function requireApiKey(): string {
+function requireApiKey(endpoint: string): string {
   const key = process.env.API_FOOTBALL_KEY;
   if (!key) {
-    throw new Error(
-      "API_FOOTBALL_KEY is not set. Define it in .env.local (see .env.example)."
+    throw new ApiFootballUnavailableError(
+      "API_FOOTBALL_KEY is not set. Define it in .env.local (see .env.example).",
+      endpoint,
+      {}
     );
   }
   return key;
@@ -224,12 +233,25 @@ async function requestUncoalesced<S extends z.ZodTypeAny>(
 }
 
 // Ida à API sem cache: HTTP + envelope de erros + Zod. `receivedAt` = instante em que a
-// resposta HTTP chegou (o `fetched_at` do estado ao vivo, PLAN-580 §5.1/R12).
+// resposta HTTP chegou (o `fetched_at` do estado ao vivo, PLAN-580 §5.1/R12). Plano ou
+// conta recusados há pouco nem saem (availability.ts).
 async function fetchAndParse<S extends z.ZodTypeAny>(
   opts: FetchOptions<S>
 ): Promise<{ data: z.infer<S>; receivedAt: number }> {
+  assertApiFootballAvailable(opts.endpoint, opts.params);
+  try {
+    return await fetchAndParseUnguarded(opts);
+  } catch (err) {
+    noteApiFootballFailure(err);
+    throw err;
+  }
+}
+
+async function fetchAndParseUnguarded<S extends z.ZodTypeAny>(
+  opts: FetchOptions<S>
+): Promise<{ data: z.infer<S>; receivedAt: number }> {
   const { params } = opts;
-  const key = requireApiKey();
+  const key = requireApiKey(opts.endpoint);
   const url = buildUrl(opts.endpoint, params);
 
   let result: { response: Response; text: string };
@@ -266,6 +288,9 @@ async function fetchAndParse<S extends z.ZodTypeAny>(
     }
     if (err instanceof HttpClientTimeoutError) {
       throw new ApiFootballTimeoutError(opts.endpoint, params);
+    }
+    if (err instanceof HttpClientNetworkError) {
+      throw new ApiFootballNetworkError(opts.endpoint, params, err);
     }
     throw err;
   }
@@ -489,7 +514,7 @@ export async function getFixturesRaw(
     init: {
       method: "GET",
       headers: {
-        "x-apisports-key": requireApiKey(),
+        "x-apisports-key": requireApiKey("/fixtures"),
         Accept: "application/json",
       },
     },
@@ -1045,8 +1070,14 @@ function wrapApiFootballError(
     );
   }
   if (err instanceof ApiFootballHttpError) {
-    // 5xx and 429 reach here only after exhausting retries; transient.
-    if (err.status >= 500 || err.status === 429) {
+    // 5xx and 429 reach here only after exhausting retries; transient. 401/403 say the
+    // key or account was refused, not that the input was wrong: the fallback can answer.
+    if (
+      err.status >= 500 ||
+      err.status === 429 ||
+      err.status === 401 ||
+      err.status === 403
+    ) {
       throw new SportsDataTransientError(
         `HTTP ${err.status} on ${err.endpoint}`,
         PROVIDER_NAME,
@@ -1055,7 +1086,7 @@ function wrapApiFootballError(
         context
       );
     }
-    // 4xx (except 429) — endpoint-specific not-found / bad-request. Not
+    // Other 4xx — endpoint-specific not-found / bad-request. Not
     // transient, do NOT cascade.
     throw new SportsDataNotFoundError(
       `HTTP ${err.status} on ${err.endpoint}: ${err.body.slice(0, 200)}`,
