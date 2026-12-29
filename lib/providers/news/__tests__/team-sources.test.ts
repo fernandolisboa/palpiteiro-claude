@@ -196,6 +196,13 @@ describe("textMentionsTeam — nomes ambíguos exigem forma de clube", () => {
     expect(textMentionsTeam("Inter x Flamengo: escalações", t)).toBe(true);
   });
 
+  it("Vila Nova é bairro e cidade; Novorizontino não é o Grêmio", () => {
+    expect(textMentionsTeam("Flamengo estreia contra o Vila Nova", "Vila Nova FC")).toBe(true);
+    expect(textMentionsTeam("Atacante nasceu em Vila Nova de Gaia", "Vila Nova FC")).toBe(false);
+    expect(textMentionsTeam("Grêmio Novorizontino sobe", "Novorizontino")).toBe(true);
+    expect(resolveTeamSources("Grêmio Novorizontino")?.geSlug).toBe("novorizontino");
+  });
+
   it("Fortaleza, Juventude e Remo: cidade, palavra e esporte", () => {
     expect(
       textMentionsTeam("Flamengo treina em Fortaleza", "Fortaleza EC")

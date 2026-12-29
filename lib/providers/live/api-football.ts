@@ -12,7 +12,7 @@ import {
 import type { ApiFootballFixture } from "@/lib/providers/sports-data/api-football/schemas";
 import {
   API_FOOTBALL_LEAGUE_IDS,
-  currentSeason,
+  seasonForDate,
 } from "@/lib/providers/sports-data/leagues";
 import { canonicalizeOrPassthrough } from "@/lib/providers/sports-data/team-names";
 import type { FixtureRef } from "@/lib/providers/sports-data/types";
@@ -324,7 +324,7 @@ export class ApiFootballLiveStateProvider implements LiveStateProvider {
     const fixtures = await this.deps.fixturesByDate(
       ref.kickoffAt.slice(0, 10),
       API_FOOTBALL_LEAGUE_IDS[ref.league],
-      currentSeason(ref.league)
+      seasonForDate(ref.league, ref.kickoffAt.slice(0, 10))
     );
     return findFixtureForRef(fixtures, ref)?.fixture.id ?? null;
   }

@@ -64,9 +64,10 @@ export const FOOTBALL_DATA_ORG_LEAGUE_CODES: Partial<
  * Returns the season label for a league at a given instant. The label matches
  * what each provider expects on its `season` query param.
  *
- * - Brasileirão Série A (calendar-year): April–December. January–March uses the
- *   prior year's label (last season is the most recently completed one — the
- *   current season hasn't kicked off yet).
+ * - Brasileirão Série A (calendar-year): the label is the calendar year. Since
+ *   2026 the league kicks off in late January (2026-01-28, 2027-01-27) and ends in
+ *   early December, so switching on January 1 publishes the new fixtures before
+ *   round 1 and never cuts off a game of the old season.
  * - Champions League and the European domestic leagues (Serie A, Bundesliga,
  *   Ligue 1, Premier League, La Liga) are cross-year: August–May. The label is the year the season
  *   starts. January–July uses the prior year's label.
@@ -87,11 +88,21 @@ export function currentSeason(
   const year = now.getUTCFullYear();
   const month = now.getUTCMonth() + 1; // 1-12
   if (league === "brasileirao_a") {
-    return month >= 4 ? year : year - 1;
+    return year;
   }
   if (league === "copa_libertadores" || league === "copa_sudamericana") {
     return month >= 2 ? year : year - 1;
   }
   // champions_league + European domestic leagues (cross-year)
   return month >= 8 ? year : year - 1;
+}
+
+/**
+ * Season of a match played on `date` (YYYY-MM-DD, UTC). Lookups of a specific match
+ * must use this, not `currentSeason(league)`: API-Football filters by date AND
+ * season, so asking for a December game with January's season returns nothing and
+ * the match never settles (nor yields the last lineup).
+ */
+export function seasonForDate(league: SupportedLeague, date: string): number {
+  return currentSeason(league, new Date(`${date}T12:00:00Z`));
 }

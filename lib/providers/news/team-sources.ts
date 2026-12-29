@@ -12,8 +12,12 @@ import { normalizeTeamName } from "@/lib/providers/sports-data/team-names";
 // dele, sem importar lib/view/team-labels (proibido em lib/providers).
 
 export type TeamNewsSource = {
-  // Slug do feed do ge: https://ge.globo.com/rss/ge/futebol/times/<slug>/
+  // Slug do feed do ge: https://ge.globo.com/rss/ge/<região>/futebol/times/<slug>/
   geSlug: string;
+  // Região no caminho do feed. O feed sem região responde 200 vazio (ou parado em 2018)
+  // pros clubes que o ge publica na página regional; sem o campo, é o feed nacional.
+  // Conferido feed a feed em 2026-12-29.
+  geRegion?: string;
   shortName: string;
   // Grafias que resolvem pra este time (canonical, nome nu, grafia da API-Football).
   names: readonly string[];
@@ -99,6 +103,7 @@ export const TEAM_NEWS_SOURCES: readonly TeamNewsSource[] = [
   {
     // Santos é sobrenome ("Douglas Santos"); "os santos" também não conta.
     geSlug: "santos",
+    geRegion: "sp/santos-e-regiao",
     shortName: "Santos",
     names: ["Santos FC", "Santos"],
     mentions: [...clubForms("santos"), word("santos fc")],
@@ -128,6 +133,7 @@ export const TEAM_NEWS_SOURCES: readonly TeamNewsSource[] = [
   {
     // Grêmio Novorizontino e Grêmio Prudente são outros clubes.
     geSlug: "gremio",
+    geRegion: "rs",
     shortName: "Grêmio",
     names: ["Grêmio FBPA", "Gremio", "Grêmio"],
     mentions: [
@@ -139,6 +145,7 @@ export const TEAM_NEWS_SOURCES: readonly TeamNewsSource[] = [
     // "Internacional" também é adjetivo ("futebol internacional") e "Inter" é a de
     // Milão ou a de Miami: só em forma de clube.
     geSlug: "internacional",
+    geRegion: "rs",
     shortName: "Internacional",
     names: ["SC Internacional", "Internacional"],
     mentions: [
@@ -173,6 +180,7 @@ export const TEAM_NEWS_SOURCES: readonly TeamNewsSource[] = [
   {
     // "Athletico" com h é a grafia do clube paranaense ("Athletic Club" é outro nome).
     geSlug: "athletico-pr",
+    geRegion: "pr",
     shortName: "Athletico-PR",
     names: [
       "CA Paranaense",
@@ -191,6 +199,7 @@ export const TEAM_NEWS_SOURCES: readonly TeamNewsSource[] = [
   {
     // Bahia é estado ("na Bahia", "da Bahia"); o clube leva artigo masculino.
     geSlug: "bahia",
+    geRegion: "ba",
     shortName: "Bahia",
     names: ["EC Bahia", "Bahia"],
     mentions: clubForms("bahia"),
@@ -198,30 +207,35 @@ export const TEAM_NEWS_SOURCES: readonly TeamNewsSource[] = [
   {
     // Vitória é palavra comum ("a vitória"); o clube leva artigo masculino.
     geSlug: "vitoria",
+    geRegion: "ba",
     shortName: "Vitória",
     names: ["EC Vitória", "Vitoria", "Vitória"],
     mentions: [...clubForms("vitoria"), word(String.raw`vitoria\s*-\s*ba`)],
   },
   {
     geSlug: "bragantino",
+    geRegion: "sp/vale-do-paraiba-regiao",
     shortName: "Bragantino",
     names: ["RB Bragantino", "Red Bull Bragantino", "Bragantino"],
     mentions: [word("bragantino")],
   },
   {
     geSlug: "mirassol",
+    geRegion: "sp/tem-esporte",
     shortName: "Mirassol",
     names: ["Mirassol FC", "Mirassol"],
     mentions: [word("mirassol")],
   },
   {
     geSlug: "chapecoense",
+    geRegion: "sc",
     shortName: "Chapecoense",
     names: ["Chapecoense AF", "Chapecoense"],
     mentions: [word("chapecoense")],
   },
   {
     geSlug: "coritiba",
+    geRegion: "pr",
     shortName: "Coritiba",
     names: ["Coritiba FBC", "Coritiba"],
     mentions: [word("coritiba")],
@@ -229,6 +243,7 @@ export const TEAM_NEWS_SOURCES: readonly TeamNewsSource[] = [
   {
     // Remo também é o esporte ("o remo brasileiro"): só confronto ou o nome completo.
     geSlug: "remo",
+    geRegion: "pa",
     shortName: "Remo",
     names: ["Clube do Remo", "Remo"],
     mentions: [
@@ -243,6 +258,7 @@ export const TEAM_NEWS_SOURCES: readonly TeamNewsSource[] = [
   {
     // Fortaleza é cidade ("em Fortaleza"); o clube leva artigo masculino.
     geSlug: "fortaleza",
+    geRegion: "ce",
     shortName: "Fortaleza",
     names: ["Fortaleza EC", "Fortaleza"],
     mentions: [
@@ -255,6 +271,7 @@ export const TEAM_NEWS_SOURCES: readonly TeamNewsSource[] = [
     // Ceará é estado e leva artigo masculino também ("no Ceará"): só confronto,
     // "contra o Ceará" ou apelido.
     geSlug: "ceara",
+    geRegion: "ce",
     shortName: "Ceará",
     names: ["Ceará SC", "Ceara", "Ceará"],
     mentions: [
@@ -269,6 +286,7 @@ export const TEAM_NEWS_SOURCES: readonly TeamNewsSource[] = [
   {
     // Sport é palavra inglesa e prefixo de outros clubes: só em forma de clube.
     geSlug: "sport",
+    geRegion: "pe",
     shortName: "Sport",
     names: ["Sport Recife", "Sport Club do Recife", "Sport"],
     mentions: [
@@ -280,9 +298,25 @@ export const TEAM_NEWS_SOURCES: readonly TeamNewsSource[] = [
   {
     // Juventude é palavra comum ("a juventude"); o clube leva artigo masculino.
     geSlug: "juventude",
+    geRegion: "rs",
     shortName: "Juventude",
     names: ["EC Juventude", "Juventude"],
     mentions: clubForms("juventude"),
+  },
+  {
+    geSlug: "novorizontino",
+    geRegion: "sp/tem-esporte",
+    shortName: "Novorizontino",
+    names: ["Novorizontino", "Grêmio Novorizontino"],
+    mentions: [word("novorizontino")],
+  },
+  {
+    // Vila Nova é nome de bairro e cidade ("Vila Nova Conceição", "Vila Nova de Gaia").
+    geSlug: "vila-nova",
+    geRegion: "go",
+    shortName: "Vila Nova",
+    names: ["Vila Nova FC", "Vila Nova"],
+    mentions: [word("vila nova", String.raw`(?!\s+(?:de|conceicao)\b)`)],
   },
 ];
 

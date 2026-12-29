@@ -44,7 +44,13 @@ const TEAM_NAME_STOPWORDS = new Set([
  * sports-data adapters share it.
  */
 export function normalizeTeamName(name: string): string {
-  const folded = name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const folded = name
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    // "Grêmio Novorizontino" contém "Grêmio": por inclusão, o 1X2 de Grêmio x
+    // Novorizontino daria as duas pontas pro Grêmio.
+    .replace(/\bgremio\s+(?=novorizontino\b)/g, "");
   const tokens = folded
     .replace(/[^a-z0-9\s]/g, " ")
     .split(/\s+/)

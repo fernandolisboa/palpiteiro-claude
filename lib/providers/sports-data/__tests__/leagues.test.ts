@@ -5,6 +5,7 @@ import {
   FOOTBALL_DATA_ORG_LEAGUE_CODES,
   SUPPORTED_LEAGUES,
   currentSeason,
+  seasonForDate,
   type SupportedLeague,
 } from "@/lib/providers/sports-data/leagues";
 
@@ -71,31 +72,42 @@ describe("provider league maps", () => {
 });
 
 describe("currentSeason — Brasileirão Série A (calendar-year)", () => {
-  // Brasileirão runs April–December. January–March is the off-season; the
-  // "current" season label is still the year that just ended, since the
-  // upcoming season hasn't started yet.
-  it("January → previous year (season hasn't started in April yet)", () => {
-    expect(
-      currentSeason("brasileirao_a", new Date("2026-01-15T12:00:00Z")),
-    ).toBe(2025);
+  // Desde 2026 a Série A começa em janeiro (28/01/2026, 27/01/2027). A regra antiga
+  // só virava em abril: dois meses sem os jogos novos.
+  it("2027 já vale na 1ª rodada (27/01) e em todo o 1º trimestre", () => {
+    for (const day of ["2027-01-27", "2027-02-28", "2027-03-31"]) {
+      expect(
+        currentSeason("brasileirao_a", new Date(`${day}T22:00:00Z`)),
+        day,
+      ).toBe(2027);
+    }
   });
 
-  it("April → current year (season just started)", () => {
+  it("vira em 1º de janeiro, antes da estreia, pra tabela entrar no sync", () => {
     expect(
-      currentSeason("brasileirao_a", new Date("2026-04-15T12:00:00Z")),
+      currentSeason("brasileirao_a", new Date("2026-12-31T23:59:59Z")),
+    ).toBe(2026);
+    expect(
+      currentSeason("brasileirao_a", new Date("2027-01-01T00:00:00Z")),
+    ).toBe(2027);
+  });
+
+  it("última rodada (dezembro) → ano corrente", () => {
+    expect(
+      currentSeason("brasileirao_a", new Date("2026-12-02T23:00:00Z")),
     ).toBe(2026);
   });
+});
 
-  it("March 31 → previous year (final day before transition)", () => {
-    expect(
-      currentSeason("brasileirao_a", new Date("2026-03-31T23:59:59Z")),
-    ).toBe(2025);
+describe("seasonForDate — temporada da data do jogo, não de hoje", () => {
+  it("jogo de dezembro segue na temporada dele depois da virada", () => {
+    expect(seasonForDate("brasileirao_a", "2026-12-02")).toBe(2026);
+    expect(seasonForDate("brasileirao_a", "2027-01-27")).toBe(2027);
   });
 
-  it("December → current year (mid-season)", () => {
-    expect(
-      currentSeason("brasileirao_a", new Date("2026-12-01T12:00:00Z")),
-    ).toBe(2026);
+  it("liga europeia: maio e agosto caem em temporadas diferentes", () => {
+    expect(seasonForDate("premier_league", "2027-05-23")).toBe(2026);
+    expect(seasonForDate("premier_league", "2027-08-14")).toBe(2027);
   });
 });
 

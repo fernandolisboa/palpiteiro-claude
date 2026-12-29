@@ -1,7 +1,10 @@
 import type { SupportedLeague } from "@/lib/providers/sports-data/leagues";
 
 /**
- * Canonical team names per league. Each league is bootstrapped from the
+ * Canonical team names per league. `brasileirao_a` is cumulative: relegated clubs
+ * stay, because their names key past matches, predictions and rating history.
+ * On each promotion/relegation, add the new clubs here, in both `team-ids.ts`, in
+ * `lib/view/team-labels.ts` and in `lib/providers/news/team-sources.ts`. Each league is bootstrapped from the
  * provider that first populated it (run the primary provider first so new
  * leagues are seeded from it — ADR-0005). Re-run
  * `scripts/generate-team-ids.ts` to verify coverage and reconcile
@@ -23,16 +26,22 @@ export const CANONICAL_TEAMS: Record<SupportedLeague, readonly string[]> = {
     "Coritiba FBC",
     "Cruzeiro EC",
     "EC Bahia",
+    "EC Juventude",
     "EC Vitória",
     "Fluminense FC",
+    "Fortaleza EC",
     "Grêmio FBPA",
     "Mirassol FC",
+    // Sem o "Grêmio" de propósito: teamsMatch casa por inclusão e confundiria o
+    // clube com o Grêmio FBPA (ver normalizeTeamName).
+    "Novorizontino",
     "RB Bragantino",
     "SC Corinthians Paulista",
     "SC Internacional",
     "SE Palmeiras",
     "Santos FC",
     "São Paulo FC",
+    "Vila Nova FC",
   ] as const,
   champions_league: [
     "AFC Ajax",

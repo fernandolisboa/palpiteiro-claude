@@ -15,8 +15,25 @@ import { canonicalizeTeamName } from "@/lib/providers/sports-data/team-names";
 import { teamsMatch } from "@/lib/odds/market-descriptor";
 
 describe("CANONICAL_TEAMS", () => {
-  it("has 20 Brasileirão teams", () => {
-    expect(CANONICAL_TEAMS.brasileirao_a.length).toBe(20);
+  it("has the 20 Brasileirão 2027 clubs, plus the ones relegated in 2026", () => {
+    const relegated = [
+      "Botafogo FR",
+      "Chapecoense AF",
+      "Clube do Remo",
+      "SC Internacional",
+    ];
+    const promoted = [
+      "EC Juventude",
+      "Fortaleza EC",
+      "Novorizontino",
+      "Vila Nova FC",
+    ];
+    expect(CANONICAL_TEAMS.brasileirao_a).toEqual(
+      expect.arrayContaining([...relegated, ...promoted])
+    );
+    expect(
+      CANONICAL_TEAMS.brasileirao_a.filter((t) => !relegated.includes(t)).length
+    ).toBe(20);
   });
 
   it("has at least 32 Champions League teams (group/league stage)", () => {
@@ -56,6 +73,8 @@ describe("CANONICAL_TEAMS", () => {
 const FOOTBALL_DATA_ORG_KNOWN_GAPS: Partial<Record<string, readonly string[]>> =
   {
     la_liga: ["Racing Santander"],
+    // Id resolvido em runtime pelos jogos da temporada (findTeamId do adapter).
+    brasileirao_a: ["Vila Nova FC"],
   };
 
 describe("FOOTBALL_DATA_ORG_TEAM_IDS coverage", () => {
@@ -106,6 +125,34 @@ describe("API_FOOTBALL_TEAM_IDS coverage", () => {
         expect(Number.isInteger(id), `${league} ${name}`).toBe(true);
         expect(id).toBeGreaterThan(0);
       }
+    }
+  });
+});
+
+describe("Brasileirão 2027 — grafia dos promovidos", () => {
+  // As grafias variam por provider; todas têm que cair no mesmo canônico.
+  it.each([
+    ["Fortaleza EC", ["Fortaleza", "Fortaleza EC"]],
+    ["EC Juventude", ["Juventude", "EC Juventude"]],
+    ["Vila Nova FC", ["Vila Nova", "Vila Nova FC"]],
+    [
+      "Novorizontino",
+      ["Novorizontino", "Gremio Novorizontino", "Grêmio Novorizontino"],
+    ],
+  ])("%s", (canonical, spellings) => {
+    for (const s of spellings) {
+      expect(canonicalizeTeamName(s, "brasileirao_a"), s).toBe(canonical);
+      const hits = CANONICAL_TEAMS.brasileirao_a.filter((c) =>
+        teamsMatch(s, c)
+      );
+      expect(hits, `odds de ${s}`).toEqual([canonical]);
+    }
+  });
+
+  it("Grêmio não casa com o Novorizontino em nenhuma grafia", () => {
+    for (const s of ["Grêmio", "Gremio", "Grêmio FBPA"]) {
+      expect(teamsMatch(s, "Novorizontino")).toBe(false);
+      expect(teamsMatch("Grêmio Novorizontino", s)).toBe(false);
     }
   });
 });
