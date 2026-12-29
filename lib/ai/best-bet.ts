@@ -1,16 +1,14 @@
-import { getDescriptor } from "@/lib/odds/market-descriptor";
 import { computeBestBetRank } from "@/lib/view/best-bet";
 import { sortBestBetEntries } from "@/lib/view/best-bet-sort";
 
+import { isCodeJevFanOutMarket, type FanOutMarket } from "./analysis-units";
 import {
   AnalysisDeadlineError,
   canFitCall,
   DEADLINE_MARKET_MESSAGE,
 } from "./deadline";
-import { isCodeJevMarket } from "./engine/code-jev";
 import { noteStep, progressMarketLabel } from "./progress/run-progress";
 import { decideStep } from "./progress/steps";
-import { getCartridge } from "./markets/registry";
 import {
   narratePendingPrediction,
   persistPendingPrediction,
@@ -24,24 +22,24 @@ import {
 } from "./predict";
 import type { AIModelId } from "./models";
 
+// As unidades de cobrança do run moram num módulo leve: a lista de jogos também as usa.
+export {
+  MAX_FANOUT_MARKETS,
+  capCandidates,
+  groupSlotUnits,
+  isCodeJevFanOutMarket,
+} from "./analysis-units";
+export type { FanOutMarket } from "./analysis-units";
+
 // Modo "melhor aposta do jogo" (#178): orquestração EM CÓDIGO do fan-out
 // cross-mercado. Roda N análises (uma por mercado candidato) pro MESMO jogo, cada
 // uma pela porta normal `predict()` (logada em ai_calls, criando sua predição). NUNCA
 // chama o Anthropic SDK direto — predict() é a única porta pro LLM.
 
-// Teto de chamadas de LLM por run (custo: cada predict() é dinheiro real). 7 = o
-// maior conjunto de hoje: admin no Brasileirão (over/under, 1X2, btts, dupla chance,
-// placar exato, artilheiro, assistência). Com 6, `capCandidates` cortava a dupla
-// chance (última na ordem alfabética) em silêncio. Usuário comum vê ≤4 (graduados);
-// um mercado novo acima disso ainda nunca derruba um Tier-1 sob o cap. Pinado por teste.
-export const MAX_FANOUT_MARKETS = 7;
-
 // Teto de buscas de odds *additional* por run (cada uma = 1 getOddsForEvent ≈ 1
 // crédito da The Odds API, ~420/500 restando). Explícito em vez de consequência
 // incidental do cap de LLM. Pinado por teste.
 export const MAX_ADDITIONAL_FETCHES = 4;
-
-export type FanOutMarket = { marketKey: string; extraLines: boolean };
 
 export type FanOutOutcome =
   | {
@@ -78,28 +76,6 @@ export const ANALYSES_UNAVAILABLE_MESSAGE =
 
 // Resultado de um pedido de slot no meio do run (o RateLimitResult do caller).
 export type SlotGrant = { ok: boolean; reason?: "fail-closed" };
-
-/**
- * Aplica o cap retendo SEMPRE os mercados Tier-1 (cobertura universal:
- * `descriptor.coveredLeagues === undefined` — over/under + 1X2). Data-driven (sem
- * literal de mercado): se um 5º mercado for graduado/coberto no futuro e estourar o
- * cap, o slice determina que NUNCA derrube over/under-2.5 ou 1X2 (regressão de
- * paridade). Quando `candidates.length <= max` retorna como-está (ordem
- * determinística de `marketsForAudience` preservada — base de ordenação da view).
- */
-export function capCandidates<T extends { key: string }>(
-  candidates: T[],
-  max: number,
-): T[] {
-  if (candidates.length <= max) return candidates;
-  const isTier1 = (key: string): boolean => {
-    const d = getDescriptor(key);
-    return d !== undefined && d.coveredLeagues === undefined;
-  };
-  const tier1 = candidates.filter((c) => isTier1(c.key));
-  const rest = candidates.filter((c) => !isTier1(c.key));
-  return [...tier1, ...rest].slice(0, max);
-}
 
 // Opções do run (#524, review): prazo e cobrança de slot sob demanda.
 export type FanOutOptions = {
@@ -234,43 +210,6 @@ export async function runFanOut(
 // ─── Motor code_jev (ADR 0041 §4, #512) ──────────────────────────────────────
 
 type FanOutBase = Parameters<typeof runFanOut>[0];
-
-/**
- * Mercado que o motor code_jev decide em código (partition precificável pela
- * matriz de placar), no cartucho EFETIVO (extraLines). Os demais (placar exato,
- * scorer, assist) seguem no caminho LLM, uma chamada paga cada.
- */
-export function isCodeJevFanOutMarket(m: FanOutMarket): boolean {
-  return isCodeJevMarket(
-    getCartridge(m.marketKey, { extraLines: m.extraLines }).descriptor,
-  );
-}
-
-/**
- * Unidades de cobrança de rate-limit (1 slot = 1 chamada paga, #492/#512; a 2ª
- * tentativa da narração reprovada pela nossa conferência não conta, #669): cada
- * item é a própria unidade, exceto os `grouped`, que formam UMA unidade na posição
- * do 1º deles (ordem preservada). Sem agrupados = um item por unidade (o fan-out
- * de hoje).
- */
-export function groupSlotUnits<T>(
-  items: readonly T[],
-  grouped: (item: T) => boolean,
-): T[][] {
-  const units: T[][] = [];
-  let group: T[] | null = null;
-  for (const item of items) {
-    if (!grouped(item)) {
-      units.push([item]);
-    } else if (group) {
-      group.push(item);
-    } else {
-      group = [item];
-      units.push(group);
-    }
-  }
-  return units;
-}
 
 // Slot de rate-limit negado no meio do run: o mercado vira "não analisado" (ou
 // "indisponível" no fail-closed), sem gasto.

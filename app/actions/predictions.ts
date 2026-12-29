@@ -15,7 +15,6 @@ import {
   ANALYSES_UNAVAILABLE_MESSAGE,
   RATE_LIMITED_MARKET_MESSAGE,
   capCandidates,
-  groupSlotUnits,
   isCodeJevFanOutMarket,
   runCodeJevFanOut,
   runFanOut,
@@ -110,6 +109,7 @@ import {
   type MatchPhase,
 } from "@/lib/view/match-availability";
 import { ExactScoreParamsSchema } from "@/lib/ai/palpites/cartridges/cartridge";
+import { fanOutSlotUnits, resolveExtraLines } from "@/lib/ai/analysis-units";
 import { palpitesLimitMessage } from "@/lib/ai/palpites-limit";
 import { RUN_BUSY_MESSAGE, withRunLock } from "@/lib/ai/run-lock";
 import { toBestBetView } from "@/lib/view/best-bet";
@@ -620,25 +620,6 @@ function splitNotRun(outcomes: FanOutOutcome[]): {
   return { ran, notRun };
 }
 
-// Resolve extraLines pra UM mercado — port VERBATIM do bloco inline do analyzeMatch
-// (L166-174), sem reler a flag (vem por parâmetro). Descriptor-driven, SEM literal de
-// mercado: getCartridge(extraLines) devolve a variante onde existir (over_under→v3),
-// `candidateLines` a distingue da base, `coveredLeagues` restringe às ligas validadas.
-// analyzeMatch NÃO adota este helper neste PR (mantém o single-market intocado/golden).
-function resolveExtraLines(
-  marketKey: string,
-  league: string,
-  flagEnabled: boolean,
-): boolean {
-  const d = getCartridge(marketKey, { extraLines: flagEnabled }).descriptor;
-  return (
-    flagEnabled &&
-    d.candidateLines !== undefined &&
-    (d.coveredLeagues === undefined ||
-      d.coveredLeagues.some((l) => l === league))
-  );
-}
-
 /**
  * Fan-out cross-mercado: analisa TODOS os mercados ativos do jogo (audiência ∩ liga),
  * uma predição REAL por mercado (cada uma logada em ai_calls), ranqueadas no cliente.
@@ -772,10 +753,7 @@ export async function analyzeBestBet(
   // mercado não analisado aparece em "Mercados indisponíveis" com o motivo, então o "melhor"
   // fica explicitamente limitado aos analisados. A ordem de `candidates` (marketsForAudience,
   // capCandidates Tier-1-first) faz over/under + 1X2 serem os primeiros concedidos.
-  const units = groupSlotUnits(
-    markets,
-    engine === "code_jev" ? isCodeJevFanOutMarket : () => false,
-  );
+  const units = fanOutSlotUnits(markets, engine);
   const budget = await chargeRunBudget(session.user.id, session.user.role);
   if (!budget.ok) return { ok: false, error: budget.error };
   const grantedKeys = new Set(

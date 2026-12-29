@@ -8,6 +8,22 @@ import { TOUR_RESTART_HREF } from "@/lib/tour/steps";
 import { MATCH_TAB_IDS } from "@/lib/view/match-tabs";
 
 const html = renderToStaticMarkup(<ComoUsarContent />);
+const textWith = (analysisUnits?: number) =>
+  renderToStaticMarkup(<ComoUsarContent analysisUnits={analysisUnits} />)
+    .replace(/<[^>]+>/g, "")
+    .replace(/\s+/g, " ");
+
+describe("limite diário (#701)", () => {
+  it("diz a mesma conta da cobrança", () => {
+    expect(textWith(1)).toContain(
+      "Cada Analisar com IA usa 1 análise do seu limite do dia, com todos os mercados juntos.",
+    );
+    expect(textWith(4)).toContain(
+      "Cada Analisar com IA usa até 4 análises do seu limite do dia. Refazer",
+    );
+    expect(textWith()).toContain("Cada Analisar com IA usa análises do seu limite do dia.");
+  });
+});
 
 // Código de UI fora deste guia: os rótulos que o guia cita têm que existir de verdade.
 function uiSource(dir: string): string {

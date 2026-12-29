@@ -108,6 +108,9 @@ export type MatchListRowView = MatchRowView & {
   // O palpite mais recente do usuário neste jogo (manchete + placar provável), no meio
   // da linha no desktop. Ausente = sem palpite com manchete (fica o "analisado").
   palpite?: ListPalpiteView | null;
+  // Análises do limite do dia que "analisar" usa nesta liga (#701). Ausente = não deu
+  // pra ler: o texto fala do limite sem número.
+  analysisUnits?: number;
 };
 
 // Resumo do palpite na lista: só campos da manchete (firewall ADR 0030: sem número de
