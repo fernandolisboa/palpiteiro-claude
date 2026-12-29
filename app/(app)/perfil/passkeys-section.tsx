@@ -6,6 +6,7 @@ import { signIn } from "next-auth/webauthn";
 import { KeyRound } from "lucide-react";
 
 import { removePasskey } from "@/app/actions/profile";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { guardAction } from "@/lib/client/guard-action";
@@ -43,6 +44,8 @@ export function PasskeysSection({ authenticators }: Props) {
     ok: boolean;
     text: string;
   } | null>(null);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
@@ -75,6 +78,7 @@ export function PasskeysSection({ authenticators }: Props) {
 
   function onRemove(credentialID: string) {
     setRemovingId(credentialID);
+    setRemoveError(null);
     setMessage(null);
     const formData = new FormData();
     formData.set("credentialID", credentialID);
@@ -82,10 +86,11 @@ export function PasskeysSection({ authenticators }: Props) {
       const res = await guardAction(() => removePasskey(null, formData));
       setRemovingId(null);
       if (res.ok) {
+        setConfirmingId(null);
         setMessage({ ok: true, text: "Passkey removida." });
         router.refresh();
       } else {
-        setMessage({ ok: false, text: res.error ?? "Falha ao remover." });
+        setRemoveError(res.error ?? "Falha ao remover.");
       }
     });
   }
@@ -112,16 +117,37 @@ export function PasskeysSection({ authenticators }: Props) {
                   {a.credentialID.slice(0, 12)}…
                 </span>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                pending={removingId === a.credentialID}
-                onClick={() => onRemove(a.credentialID)}
-                className="text-destructive hover:text-destructive"
-              >
-                {removingId === a.credentialID ? "Removendo…" : "Remover"}
-              </Button>
+              <ConfirmDialog
+                open={confirmingId === a.credentialID}
+                busy={removingId !== null}
+                onOpenChange={(open) => {
+                  setConfirmingId(open ? a.credentialID : null);
+                  setRemoveError(null);
+                }}
+                trigger={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="text-destructive hover:text-destructive"
+                  >
+                    Remover
+                  </Button>
+                }
+                title="Remover esta passkey?"
+                description="Ela deixa de entrar na sua conta. Pra usar de novo, é preciso registrar outra; o link por e-mail continua valendo."
+                error={removeError}
+                confirm={
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    pending={removingId === a.credentialID}
+                    onClick={() => onRemove(a.credentialID)}
+                  >
+                    {removingId === a.credentialID ? "Removendo…" : "Remover passkey"}
+                  </Button>
+                }
+              />
             </li>
           ))}
         </ul>

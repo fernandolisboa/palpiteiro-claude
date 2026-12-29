@@ -534,7 +534,7 @@ function PopulatedHero({
             aria-expanded={open}
             aria-controls={detailId}
             onClick={() => setOpen((v) => !v)}
-            className="-mt-3 inline-flex items-center gap-1 self-start rounded-sm py-1 text-meta font-medium tracking-tight text-palpite-strong-fg hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="tap-target -mt-3 inline-flex items-center gap-1 self-start rounded-sm py-1 text-meta font-medium tracking-tight text-palpite-strong-fg hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {open ? "Ler menos" : "Ler mais"}
             <ChevronDown
@@ -866,7 +866,7 @@ function UserContextField({
       onToggle={(e) => onOpenChange(e.currentTarget.open)}
       className="group max-w-reading"
     >
-      <summary className="-my-1 w-fit cursor-pointer py-1 rounded-sm text-body-sm tracking-tight text-palpite-strong-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-palpite-border">
+      <summary className="tap-target -my-1 w-fit cursor-pointer py-1 rounded-sm text-body-sm tracking-tight text-palpite-strong-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-palpite-border">
         Contexto extra (opcional)
       </summary>
       <div className="mt-2 flex flex-col gap-1.5">

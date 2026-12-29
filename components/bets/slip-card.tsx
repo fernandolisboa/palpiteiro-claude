@@ -101,7 +101,7 @@ function LegRow({
       )}
       {view.details.length > 0 && (
         <details>
-          <summary className="w-fit cursor-pointer text-meta text-muted-foreground hover:text-foreground">
+          <summary className="tap-target w-fit cursor-pointer text-meta text-muted-foreground hover:text-foreground">
             detalhes
           </summary>
           <p className="pt-1 font-mono text-meta tabular-nums text-muted-foreground">

@@ -221,9 +221,8 @@ export function AddEntryForm({
   );
 }
 
-// Placar "Time A [ ] × [ ] Time B" numa linha só, também no celular (#574 linha 9):
-// os nomes ocupam as colunas flexíveis e truncam (nome inteiro no title); os campos
-// têm largura fixa.
+// Placar "Time A [ ] × [ ] Time B" numa linha só (#574 linha 9). No celular o nome fica em
+// cima do campo dele: ao lado sobram uns 40px e ele saía cortado (#709).
 function ScoreInputsRow({
   homeTeam,
   awayTeam,
@@ -236,8 +235,8 @@ function ScoreInputsRow({
   required?: boolean;
 }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_3.5rem_auto_3.5rem_minmax(0,1fr)] items-center gap-2">
-      <span className="truncate text-right text-body-sm" title={homeTeam}>
+    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(0,1fr)_3.5rem_auto_3.5rem_minmax(0,1fr)] sm:gap-2">
+      <span className="self-end break-words text-center text-body-sm sm:self-auto sm:text-right">
         {homeTeam}
       </span>
       <Input
@@ -248,9 +247,11 @@ function ScoreInputsRow({
         maxLength={2}
         defaultValue={defaults?.home ?? ""}
         aria-label={`Gols ${ofTeam(homeTeam)}`}
-        className="w-14 text-center"
+        className="row-start-2 w-full text-center sm:row-start-auto sm:w-14"
       />
-      <span aria-hidden>×</span>
+      <span aria-hidden className="row-start-2 sm:row-start-auto">
+        ×
+      </span>
       <Input
         name="away"
         required={required}
@@ -259,9 +260,9 @@ function ScoreInputsRow({
         maxLength={2}
         defaultValue={defaults?.away ?? ""}
         aria-label={`Gols ${ofTeam(awayTeam)}`}
-        className="w-14 text-center"
+        className="row-start-2 w-full text-center sm:row-start-auto sm:w-14"
       />
-      <span className="truncate text-body-sm" title={awayTeam}>
+      <span className="col-start-3 row-start-1 self-end break-words text-center text-body-sm sm:col-start-auto sm:row-start-auto sm:self-auto sm:text-left">
         {awayTeam}
       </span>
     </div>
