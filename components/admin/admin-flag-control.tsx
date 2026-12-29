@@ -35,7 +35,7 @@ export function AdminFlagControl({ flag, current }: Props) {
             size="sm"
             variant={current ? "outline" : "default"}
             pending={pending}
-            aria-label={`${current ? "Desligar" : "Ligar"} ${flag.label}`}
+            aria-label={`${pending ? "Salvando…" : current ? "Desligar" : "Ligar"} ${flag.label}`}
           >
             {pending ? "Salvando…" : current ? "Desligar" : "Ligar"}
           </Button>

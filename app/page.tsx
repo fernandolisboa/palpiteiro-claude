@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { IntentLink } from "@/components/intent-link";
 
 import { PageContainer } from "@/components/page-container";
-import { MAIN_ID } from "@/components/skip-link";
+import { MAIN_ID } from "@/lib/nav/main-id";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Wordmark } from "@/components/wordmark";
 
@@ -94,7 +94,7 @@ export default function LandingPage() {
         </div>
       </header>
 
-      <main id={MAIN_ID} tabIndex={-1} className="outline-none">
+      <main id={MAIN_ID}>
         <PageContainer width="content">
           <LandingContent />
         </PageContainer>

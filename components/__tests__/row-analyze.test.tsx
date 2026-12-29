@@ -7,6 +7,7 @@ import {
 } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { MatchRow } from "@/components/match-row";
 import { UpcomingMatchesDesktop } from "@/components/upcoming-matches-desktop";
 import { UpcomingMatchesMobile } from "@/components/upcoming-matches-mobile";
 import {
@@ -136,7 +137,7 @@ describe("selo na linha (render do servidor)", () => {
     const desktop = renderToStaticMarkup(
       <UpcomingMatchesDesktop matches={[m]} analyzeEnabled />,
     );
-    expect(desktop).toContain('aria-label="Analisar com IA de novo: Palmeiras x Flamengo"');
+    expect(desktop).toContain('aria-label="Reanalisar com IA: Palmeiras x Flamengo"');
     expect(desktop).toContain(`title="${rowAnalyzeTitle(true, undefined)}"`);
     const below = renderToStaticMarkup(
       <UpcomingMatchesDesktop matches={[m]} analyzeEnabled placement="embaixo" />,
@@ -144,7 +145,7 @@ describe("selo na linha (render do servidor)", () => {
     expect(below).toContain(">reanalisar<");
     const mobile = renderToStaticMarkup(<UpcomingMatchesMobile matches={[m]} analyzeEnabled />);
     expect(mobile).toContain('aria-label="Analisado, ver palpite ou reanalisar: Palmeiras x Flamengo"');
-    expect(mobile).not.toContain('aria-label="Analisar com IA de novo: Palmeiras x Flamengo"');
+    expect(mobile).not.toContain('aria-label="Reanalisar com IA: Palmeiras x Flamengo"');
   });
 
   it("posição no desktop: ícone no lugar da setinha (padrão) ou botão largo embaixo das odds", () => {
@@ -268,7 +269,7 @@ describe("run pela linha", () => {
     expect(container.textContent).toContain("Lendo os preços do mercado");
     expect(container.querySelector('button[aria-label="Analisar com IA: Palmeiras x Flamengo"]')).toBeNull();
     // Celular: "analisando" abre as etapas; desktop: "ver progresso".
-    expect(container.querySelector('button[aria-label="Ver o progresso da análise: Palmeiras x Flamengo"]')).not.toBeNull();
+    expect(container.querySelector('button[aria-label="Analisando, ver o progresso: Palmeiras x Flamengo"]')).not.toBeNull();
     expect(container.textContent).toContain("ver progresso");
 
     await act(async () => {
@@ -279,7 +280,7 @@ describe("run pela linha", () => {
     expect(container.textContent).not.toContain("Lendo os preços do mercado");
     expect(container.querySelector('button[aria-label="Analisar com IA: Palmeiras x Flamengo"]')).toBeNull();
     // Já analisado: o desktop oferece reanalisar; o celular, o menu do "analisado".
-    expect(container.querySelector('button[aria-label="Analisar com IA de novo: Palmeiras x Flamengo"]')).not.toBeNull();
+    expect(container.querySelector('button[aria-label="Reanalisar com IA: Palmeiras x Flamengo"]')).not.toBeNull();
     expect(
       container.querySelector('button[aria-label="Analisado, ver palpite ou reanalisar: Palmeiras x Flamengo"]'),
     ).not.toBeNull();
@@ -309,7 +310,7 @@ describe("run pela linha", () => {
     );
     expect(container.textContent).toContain("Palmeiras vence em casa");
     await act(async () => {
-      container.querySelector<HTMLButtonElement>('button[aria-label="Analisar com IA de novo: Palmeiras x Flamengo"]')!.click();
+      container.querySelector<HTMLButtonElement>('button[aria-label="Reanalisar com IA: Palmeiras x Flamengo"]')!.click();
       await settle();
     });
     expect(container.textContent).not.toContain("Palmeiras vence em casa");
@@ -319,7 +320,7 @@ describe("run pela linha", () => {
       await settle();
     });
     expect(container.textContent).toContain("Palmeiras vence em casa");
-    expect(container.querySelector('button[aria-label="Analisar com IA de novo: Palmeiras x Flamengo"]')).not.toBeNull();
+    expect(container.querySelector('button[aria-label="Reanalisar com IA: Palmeiras x Flamengo"]')).not.toBeNull();
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -397,7 +398,7 @@ describe("run pela linha", () => {
     });
     expect(container.textContent).toContain("Você atingiu o limite de 10 análises por dia.");
     expect(
-      container.querySelector('button[aria-label="Tentar a análise com IA de novo: Palmeiras x Flamengo"]'),
+      container.querySelector('button[aria-label="Tentar de novo a análise com IA: Palmeiras x Flamengo"]'),
     ).not.toBeNull();
     expect(refresh).not.toHaveBeenCalled();
     // Sem o botão (flag desligada), a falha antiga não aparece nem oferece "tentar de novo".
@@ -432,7 +433,7 @@ describe("run pela linha", () => {
       await act(async () => {
         container
           .querySelector<HTMLButtonElement>(
-            'button[aria-label="Analisar com IA de novo: Palmeiras x Flamengo"]',
+            'button[aria-label="Reanalisar com IA: Palmeiras x Flamengo"]',
           )!
           .click();
         await settle();
@@ -447,7 +448,7 @@ describe("run pela linha", () => {
       expect(container.textContent).not.toContain("Palmeiras vence em casa");
       expect(
         container.querySelector(
-          'button[aria-label="Tentar a análise com IA de novo: Palmeiras x Flamengo"]',
+          'button[aria-label="Tentar de novo a análise com IA: Palmeiras x Flamengo"]',
         ),
       ).not.toBeNull();
       expect(refresh).toHaveBeenCalledTimes(1);
@@ -464,6 +465,40 @@ describe("run pela linha", () => {
       });
       expect(document.body.textContent).toContain("Palpite anterior");
       expect(document.body.textContent).not.toContain("Seu palpite");
+    });
+
+    it("run que termina com a página do time aberta: o aviso continua valendo em /jogos", async () => {
+      vi.stubGlobal(
+        "fetch",
+        streamingFetch({
+          t: "result",
+          outcome: { ok: true, analysis: true, palpiteError: PARTIAL },
+        }),
+      );
+      mount(true, old);
+      await act(async () => {
+        container
+          .querySelector<HTMLButtonElement>(
+            'button[aria-label="Reanalisar com IA: Palmeiras x Flamengo"]',
+          )!
+          .click();
+        await settle();
+      });
+      // /time/[team]: a mesma linha, sem o palpite e sem o botão.
+      act(() => {
+        root.render(
+          <AppRouterContext.Provider value={router as unknown as AppRouterInstance}>
+            <MatchRow m={{ ...old, palpite: undefined } as MatchListRowView} last />
+          </AppRouterContext.Provider>,
+        );
+      });
+      await act(async () => {
+        release!();
+        await settle();
+      });
+      mount(true, old);
+      expect(container.textContent).toContain(PARTIAL);
+      expect(container.textContent).not.toContain("Palmeiras vence em casa");
     });
 
     it("um palpite mais novo aposenta o aviso", async () => {

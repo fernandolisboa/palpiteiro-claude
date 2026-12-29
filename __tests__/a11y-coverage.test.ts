@@ -40,8 +40,10 @@ describe("acessibilidade", () => {
     );
     expect(mains.length).toBeGreaterThan(0);
     expect(
-      mains.filter((m) => !/id=\{MAIN_ID\}/.test(m.tag) || !/tabIndex=\{-1\}/.test(m.tag)),
+      mains.filter((m) => !/id=\{MAIN_ID\}/.test(m.tag)),
     ).toEqual([]);
+    // Com tabindex fixo, clicar num texto foca o <main> e o Tab recomeça do topo.
+    expect(mains.filter((m) => /tabIndex/.test(m.tag))).toEqual([]);
   });
 
   it("nas telas do AppShell o <main> é um só, o dele", () => {

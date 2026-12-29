@@ -32,7 +32,7 @@ Ele não rola a página, não mostra o anel para quem clicou com o mouse e não 
 
 ### 3. Estrutura
 
-- Um `<main id="conteudo">` por página, com o link "Pular para o conteúdo" como primeiro Tab.
+- Um `<main id="conteudo">` por página, com o link "Pular para o conteúdo" como primeiro Tab. O `<main>` não tem `tabIndex` fixo: com ele, clicar num texto focaria a página inteira e o próximo Tab recomeçaria do topo. O guardião e o link põem o `tabIndex` só enquanto o foco está ali.
 - Um `<h1>` por página e `<h2>`/`<h3>` nas seções.
 - Resultado que chega depois é anunciado por uma região viva que já estava montada: região que nasce junto com o texto não é lida.
 

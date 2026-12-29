@@ -132,11 +132,11 @@ export function RowPalpiteSummary({
         // Caixa que rola sem filho focável vira parada de Tab no Chrome; o link já leva
         // ao jogo e a linha tem o link principal.
         tabIndex={-1}
-        // Só rola com o mouse em cima: em repouso não é uma região rolável que o teclado
+        // Só rola com o mouse em cima (ou no toque): em repouso não é uma região rolável que o teclado
         // não alcança (o texto inteiro está no jogo, a um Enter do link da linha).
         onScroll={(e) => setEdge(edgeOf(e.currentTarget))}
         className={cn(
-          "h-[54px] [scrollbar-width:none] overflow-y-hidden hover:overflow-y-auto [&::-webkit-scrollbar]:hidden",
+          "h-[54px] [scrollbar-width:none] overflow-y-hidden hover:overflow-y-auto [@media(hover:none)]:overflow-y-auto [&::-webkit-scrollbar]:hidden",
           overflows && MASK[edge]
         )}
       >

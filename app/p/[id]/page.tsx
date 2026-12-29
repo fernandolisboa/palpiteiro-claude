@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { IntentLink } from "@/components/intent-link";
 
-import { MAIN_ID } from "@/components/skip-link";
+import { MAIN_ID } from "@/lib/nav/main-id";
 import { Wordmark } from "@/components/wordmark";
 import { PublicPalpite } from "@/components/palpites/public-palpite";
 import { leagueToKey } from "@/lib/format";
@@ -87,7 +87,7 @@ export default async function PublicPalpitePage({ params }: PageProps) {
           <Wordmark />
         </IntentLink>
       </header>
-      <main id={MAIN_ID} tabIndex={-1} className="mx-auto w-full max-w-content px-5 py-8 outline-none">
+      <main id={MAIN_ID} className="mx-auto w-full max-w-content px-5 py-8">
         <PublicPalpite view={shared.view} match={shared.match} />
       </main>
     </div>

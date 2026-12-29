@@ -35,8 +35,8 @@ export type RowAnalysis =
   | { kind: "idle" }
   | { kind: "running"; step: string | null; steps: ProgressStepView[] }
   | { kind: "done" }
-  // palpiteId = o palpite que a linha tinha na falha: outro palpite depois dela (refeito no
-  // jogo, outra aba) aposenta o aviso. Ausente = vale enquanto o run estiver no store.
+  // palpiteId = o palpite que valia quando o run começou: outro palpite na linha (refeito
+  // no jogo, outra aba) aposenta o aviso. Ausente = vale enquanto o run estiver no store.
   | { kind: "error"; message: string; palpiteId?: string | null };
 
 // As análises podem sair sem o palpite novo (a síntese falhou). O palpite da linha é o de
@@ -140,7 +140,10 @@ export function useRowAnalysis(
     if (finished.outcome && !finished.outcome.ok) return;
     // Terminou bem (ou sem desfecho conhecido): a lista relida decide pelo
     // `hasPrediction`; "analisado" só quando o run disse que deu certo.
-    if (finished.outcome) setRowState(matchId, rowOutcome(finished.outcome, palpiteId));
+    // O palpite de partida vem do run, não desta linha: a do /time não sabe o dela.
+    if (finished.outcome) {
+      setRowState(matchId, rowOutcome(finished.outcome, finished.baseSetId));
+    }
     // Sem o palpite novo, o registro fica no store: o HERO também avisa no jogo.
     if (!finished.outcome?.palpiteError) consumeRun(matchId);
     if (!finished.refresh) return;
@@ -152,7 +155,7 @@ export function useRowAnalysis(
     void serverReachable().then((reachable) => {
       if (reachable) router?.refresh();
     });
-  }, [finished, matchId, palpiteId, router]);
+  }, [finished, matchId, router]);
 
   const start = useCallback(() => {
     const formData = new FormData();
@@ -186,9 +189,10 @@ export function useRowAnalysis(
     if (entry?.status === "running") {
       return { kind: "running", step: currentStep(entry), steps: entry.steps };
     }
-    if (rowState && !(rowState.kind === "error" && rowState.palpiteId !== palpiteId)) {
-      return rowState;
-    }
+    // Linha sem palpite não mostra nada velho como novo: o aviso fica.
+    const outdated =
+      rowState?.kind === "error" && palpiteId !== null && rowState.palpiteId !== palpiteId;
+    if (rowState && !outdated) return rowState;
     if (finished && isRowRun(finished) && finished.outcome && !finished.outcome.ok) {
       return { kind: "error", message: finished.outcome.error };
     }
@@ -216,10 +220,11 @@ export function showsAnalyzed(
   return hasPrediction || state.kind === "done";
 }
 
+// Começam pela palavra do botão: quem usa comando de voz fala o que lê.
 const ANALYZE_LABEL = "Analisar com IA";
-export const REANALYZE_LABEL = "Analisar com IA de novo";
-const RETRY_LABEL = "Tentar a análise com IA de novo";
-export const PROGRESS_LABEL = "Ver o progresso da análise";
+const REANALYZE_LABEL = "Reanalisar com IA";
+const RETRY_LABEL = "Tentar de novo a análise com IA";
+const PROGRESS_LABEL = "Ver o progresso da análise";
 
 /**
  * A ação da linha: "analisar", "reanalisar" quando o jogo já tem análise, "analisando"
@@ -283,7 +288,7 @@ export function RowAnalyzeChip({
           type="button"
           onClick={onShowProgress}
           data-focus-fallback=""
-          aria-label={`${PROGRESS_LABEL}: ${match}`}
+          aria-label={`Analisando, ver o progresso: ${match}`}
           title={PROGRESS_LABEL}
           className={cn(running, "cursor-pointer", ROW_FOCUS)}
         >

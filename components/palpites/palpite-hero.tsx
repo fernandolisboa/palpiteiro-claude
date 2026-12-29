@@ -223,13 +223,17 @@ export function PalpiteHero({
   const error = !state
     ? null
     : state.ok
-      ? setId === baseSetId
+      ? setId === baseSetId || !heroPalpite
         ? (state.palpiteError ?? null)
         : null
       : state.error;
   // Fim do run pra quem está com o foco em outra parte da página (o foco que estava no
   // botão vai pro palpite novo ou pro erro, ADR 0076).
-  const finishedNotice = error ? "Não rolou dessa vez." : state?.ok ? "Palpite pronto." : null;
+  const finishedNotice = error
+    ? "Não rolou dessa vez."
+    : state?.ok && state.palpiteError === undefined
+      ? "Palpite pronto."
+      : null;
   // "Ver raciocínio" (ADR 0065): durante o run, as etapas ao vivo; depois, as gravadas
   // com o palpite exibido. Run que terminou sem set novo (falhou, ou a síntese não saiu)
   // segue mostrando as próprias etapas, nunca as do palpite anterior. Um diálogo só,

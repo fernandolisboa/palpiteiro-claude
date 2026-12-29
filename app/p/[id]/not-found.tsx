@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { MAIN_ID } from "@/components/skip-link";
+import { MAIN_ID } from "@/lib/nav/main-id";
 import { Wordmark } from "@/components/wordmark";
 import { NEUTRAL_DESCRIPTION } from "@/app/p/[id]/load-shared-palpite";
 
@@ -30,8 +30,7 @@ export default function PublicPalpiteNotFound() {
       </header>
       <main
         id={MAIN_ID}
-        tabIndex={-1}
-        className="mx-auto flex w-full max-w-content flex-col gap-2 px-5 py-16 outline-none"
+        className="mx-auto flex w-full max-w-content flex-col gap-2 px-5 py-16"
       >
         <h1 className="text-display-md font-medium tracking-tight">
           Esse palpite não está disponível.

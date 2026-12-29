@@ -852,6 +852,22 @@ describe("PalpiteHero — Contexto extra (#565)", () => {
     await h.cleanup();
   });
 
+  it("análise sem palpite novo: a região viva não diz que ficou pronto", async () => {
+    vi.mocked(analyzeBestBet).mockResolvedValue({
+      ok: true,
+      view: { entries: [], errors: [] } as never,
+      palpite: null,
+      palpiteError: "As análises saíram, mas o palpite não.",
+    });
+    const h = await mount();
+    await h.submit();
+    expect(h.container.querySelector('[role="status"]')?.textContent).toBe(
+      "Não rolou dessa vez.",
+    );
+    expect(h.container.textContent).toContain("As análises saíram, mas o palpite não.");
+    await h.cleanup();
+  });
+
   it("run que falha: o texto sobrevive ao pending pra tentar de novo", async () => {
     vi.mocked(analyzeBestBet).mockResolvedValue({ ok: false, error: "Falhou." });
     const h = await mount();

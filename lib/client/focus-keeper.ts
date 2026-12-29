@@ -107,6 +107,11 @@ function asLanding(el: Element | null): HTMLElement | null {
   return el;
 }
 
+/** Foca um bloco sem foco próprio (o "Pular para o conteúdo"). */
+export function focusLanding(el: HTMLElement): void {
+  asLanding(el)?.focus({ preventScroll: true });
+}
+
 function destination(doc: Document, history: FocusRecord[]): HTMLElement | null {
   for (const rec of [...history].reverse()) {
     if (rec.path !== window.location.pathname) break;

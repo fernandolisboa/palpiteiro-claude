@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 function page(html: string) {
-  document.body.innerHTML = `<main id="conteudo" tabindex="-1">${html}</main>`;
+  document.body.innerHTML = `<main id="conteudo">${html}</main>`;
 }
 
 describe("installFocusKeeper", () => {
@@ -73,6 +73,20 @@ describe("installFocusKeeper", () => {
     dialog.remove();
     await settle();
     expect(document.activeElement).toBe($("#open"));
+  });
+
+  it("diálogo aberto que devolveu o foco a si mesmo: segue pro título do resultado", async () => {
+    page("");
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<div role="dialog" tabindex="-1"><div data-focus-scope id="s"><button id="reg">Registrar</button></div></div>',
+    );
+    $("#reg").focus();
+    $("#s").innerHTML = '<h3 id="t" tabindex="-1" data-focus-fallback>Registrada</h3>';
+    // O Radix faz isto quando o controle de dentro some.
+    $('[role="dialog"]').focus();
+    await settle();
+    expect(document.activeElement).toBe($("#t"));
   });
 
   it("trocou de página: o <main>", async () => {

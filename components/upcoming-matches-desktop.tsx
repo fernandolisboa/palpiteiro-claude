@@ -245,7 +245,7 @@ function DesktopMatchRow({
             />
           )
         )}
-        {analyzeEnabled && <RowAnalyzeLive state={analysis.state} match={match} />}
+        <RowAnalyzeLive state={analysis.state} match={match} />
       </div>
       <div className="flex flex-col items-end">
         <div className="flex flex-col items-stretch gap-2">

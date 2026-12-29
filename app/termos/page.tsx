@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { IntentLink } from "@/components/intent-link";
 
-import { MAIN_ID } from "@/components/skip-link";
+import { MAIN_ID } from "@/lib/nav/main-id";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Wordmark } from "@/components/wordmark";
 import { LEGAL_CONTACT_EMAIL, controllerIdentification } from "@/lib/legal/controller";
@@ -41,9 +41,8 @@ export default function TermosPage() {
 
       <main
         id={MAIN_ID}
-        tabIndex={-1}
         data-page-width="reading"
-        className="outline-none mx-auto w-full max-w-reading px-5 py-12 sm:py-16 lg:px-8"
+        className="mx-auto w-full max-w-reading px-5 py-12 sm:py-16 lg:px-8"
       >
         <p className="text-meta uppercase tracking-eyebrow text-muted-foreground">
           Documento legal

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
-import { MAIN_ID } from "@/components/skip-link";
+import { MAIN_ID } from "@/lib/nav/main-id";
 import { Wordmark } from "@/components/wordmark";
 import { safeCallbackPath, signInHref } from "@/lib/auth/callback-path";
 
@@ -56,8 +56,7 @@ export default async function SignInPage({ searchParams }: PageProps) {
   return (
     <main
       id={MAIN_ID}
-      tabIndex={-1}
-      className="flex min-h-screen items-center justify-center bg-background px-5 text-foreground outline-none"
+      className="flex min-h-screen items-center justify-center bg-background px-5 text-foreground"
     >
       {/* data-page-width: o rodapé global segue esta coluna (ADR 0059, globals.css). */}
       <div className="flex w-full max-w-form flex-col gap-6" data-page-width="form">

@@ -7,7 +7,7 @@ import { getSession } from "@/lib/auth/session";
 import { AccountMenu, type Viewer } from "@/components/nav/account-menu";
 import { DesktopNav } from "@/components/nav/desktop-nav";
 import { MobileTabBar } from "@/components/nav/mobile-tab-bar";
-import { MAIN_ID } from "@/components/skip-link";
+import { MAIN_ID } from "@/lib/nav/main-id";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Wordmark } from "@/components/wordmark";
 
@@ -26,7 +26,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Suspense fallback={<AppHeader viewer="pending" />}>
         <SessionHeader />
       </Suspense>
-      <main id={MAIN_ID} tabIndex={-1} className="flex-1 outline-none">
+      <main id={MAIN_ID} className="flex-1 scroll-mt-14">
         {children}
       </main>
       {/* Fora do <header>: o backdrop-blur dele vira containing block de `fixed`. */}

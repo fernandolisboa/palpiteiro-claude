@@ -183,7 +183,7 @@ export function MatchRow({
         </div>
       </div>
       <RowAnalyzeStatus state={analysis.state} className="pt-2" />
-      {analyzeEnabled && <RowAnalyzeLive state={analysis.state} match={match} />}
+      <RowAnalyzeLive state={analysis.state} match={match} />
       {/* Etiquetas de mesa de amigos (ADR 0070): linha própria, pra não disputar a
           largura do cabeçalho com a liga e o "analisado" no celular. */}
       {m.tags && <MatchTags tags={m.tags} className="relative z-10 w-fit pt-2" />}
