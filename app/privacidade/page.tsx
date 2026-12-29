@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IntentLink } from "@/components/intent-link";
 
+import { MAIN_ID } from "@/lib/nav/main-id";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Wordmark } from "@/components/wordmark";
 import {
@@ -52,6 +53,7 @@ export default function PrivacidadePage() {
       </header>
 
       <main
+        id={MAIN_ID}
         data-page-width="reading"
         className="mx-auto w-full max-w-reading px-5 py-12 sm:py-16 lg:px-8"
       >

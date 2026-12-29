@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
+import { MAIN_ID } from "@/lib/nav/main-id";
 import { Wordmark } from "@/components/wordmark";
 import { safeCallbackPath, signInHref } from "@/lib/auth/callback-path";
 
@@ -53,11 +54,15 @@ export default async function SignInPage({ searchParams }: PageProps) {
   const linkSent = !errorMessage && params.type === "email";
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-5 text-foreground">
+    <main
+      id={MAIN_ID}
+      className="flex min-h-screen items-center justify-center bg-background px-5 text-foreground"
+    >
       {/* data-page-width: o rodapé global segue esta coluna (ADR 0059, globals.css). */}
       <div className="flex w-full max-w-form flex-col gap-6" data-page-width="form">
         <div className="flex flex-col gap-1.5">
           <Wordmark />
+          {!linkSent && <h1 className="sr-only">Entrar no Palpiteiro</h1>}
           {!linkSent && (
             <p className="text-body text-muted-foreground tracking-tight">
               Entre com sua conta Google, com uma passkey ou com um link por
@@ -78,6 +83,6 @@ export default async function SignInPage({ searchParams }: PageProps) {
           />
         )}
       </div>
-    </div>
+    </main>
   );
 }

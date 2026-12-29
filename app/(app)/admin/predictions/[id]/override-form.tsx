@@ -81,7 +81,7 @@ export function OverrideForm({ predictionId, defaultResult }: Props) {
         o stake). Predição sem odd só pode ser anulada (void).
       </p>
 
-      <Button type="submit" disabled={pending} className="w-fit">
+      <Button type="submit" pending={pending} className="w-fit">
         {pending ? "Salvando…" : "Salvar override"}
       </Button>
 

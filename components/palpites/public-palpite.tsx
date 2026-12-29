@@ -67,9 +67,9 @@ export function PublicPalpite({
       className="flex flex-col gap-4 rounded-xl border border-palpite-border bg-palpite-soft/40 p-5 ring-1 ring-palpite-border/40 lg:p-6"
     >
       <div className="flex flex-col gap-1.5">
-        <span className="text-meta uppercase tracking-eyebrow text-muted-foreground">
+        <h1 className="text-meta uppercase tracking-eyebrow text-muted-foreground">
           {teams.home} x {teams.away}
-        </span>
+        </h1>
         <div className="flex flex-wrap items-center gap-2">
           <Kicker />
           {settled ? (
@@ -87,9 +87,9 @@ export function PublicPalpite({
 
       {/* Veredito + placar agrupados (uma fala). */}
       <div className="flex flex-col gap-2">
-        <p className="max-w-reading text-balance text-display-lg font-medium leading-[1.08] tracking-tight text-foreground lg:text-display-xl">
+        <h2 className="max-w-reading text-balance text-display-lg font-medium leading-[1.08] tracking-tight text-foreground lg:text-display-xl">
           {view.verdict}
-        </p>
+        </h2>
         {settled ? (
           <SettledReceipt
             probableScore={view.probableScore}

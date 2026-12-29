@@ -132,9 +132,11 @@ export function RowPalpiteSummary({
         // Caixa que rola sem filho focável vira parada de Tab no Chrome; o link já leva
         // ao jogo e a linha tem o link principal.
         tabIndex={-1}
+        // Só rola com o mouse em cima (ou no toque): em repouso não é uma região rolável que o teclado
+        // não alcança (o texto inteiro está no jogo, a um Enter do link da linha).
         onScroll={(e) => setEdge(edgeOf(e.currentTarget))}
         className={cn(
-          "h-[54px] [scrollbar-width:none] overflow-y-auto [&::-webkit-scrollbar]:hidden",
+          "h-[54px] [scrollbar-width:none] overflow-y-hidden hover:overflow-y-auto [@media(hover:none)]:overflow-y-auto [&::-webkit-scrollbar]:hidden",
           overflows && MASK[edge]
         )}
       >
@@ -161,11 +163,16 @@ export function RowPalpiteSummary({
  */
 export function AnalyzedMenu({
   palpite,
+  stale = false,
+  match,
   href,
   onReanalyze,
   analysisUnits,
 }: {
   palpite: ListPalpiteView | null;
+  // A última análise não trouxe palpite novo: o do menu é o de antes dela.
+  stale?: boolean;
+  match: string;
   href: string;
   onReanalyze: () => void;
   analysisUnits?: number;
@@ -175,7 +182,8 @@ export function AnalyzedMenu({
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
-        aria-label="Analisado: ver palpite ou reanalisar"
+        data-focus-fallback=""
+        aria-label={`Analisado, ver palpite ou reanalisar: ${match}`}
         className={cn(
           "border-accent-border bg-accent-soft text-meta text-accent-fg relative z-10 inline-flex h-6 shrink-0 cursor-pointer items-center gap-0.5 rounded-full border pr-1 pl-2.5 font-medium whitespace-nowrap transition-colors hover:brightness-110 data-[state=open]:brightness-110",
           // Toque de ~44px sem crescer a pílula.
@@ -192,7 +200,7 @@ export function AnalyzedMenu({
           <>
             <DropdownMenuLabel className="flex flex-col gap-0.5">
               <span className="text-meta text-muted-foreground tracking-tight">
-                Seu palpite
+                {stale ? "Palpite anterior" : "Seu palpite"}
               </span>
               <span className="text-body-sm text-foreground font-medium tracking-tight">
                 {palpite.verdict}

@@ -387,10 +387,11 @@ describe("toPalpiteHeadlineView — palpite ao vivo (#594)", () => {
 });
 
 describe("toListPalpiteView (lista de jogos, #662)", () => {
-  const base = { verdict: "Casa vence", narrative: "Resumo.", confidence: "alta" };
+  const base = { id: "set-1", verdict: "Casa vence", narrative: "Resumo.", confidence: "alta" };
 
   it("passa veredito, narrativa, confiança e placar", () => {
     expect(toListPalpiteView({ ...base, probableScore: { home: 2, away: 1 } })).toEqual({
+      id: "set-1",
       verdict: "Casa vence",
       narrative: "Resumo.",
       confidence: "alta",

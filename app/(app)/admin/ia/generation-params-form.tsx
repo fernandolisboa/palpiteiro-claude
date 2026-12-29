@@ -103,7 +103,7 @@ export function GenerationParamsForm({ current }: Props) {
         </span>
       </label>
 
-      <Button type="submit" disabled={!enabled || pending} className="w-fit">
+      <Button type="submit" disabled={!enabled} pending={pending} className="w-fit">
         {pending ? "Salvando…" : "Salvar parâmetros"}
       </Button>
 

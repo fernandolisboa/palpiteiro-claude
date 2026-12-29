@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getSession } from "@/lib/auth/session";
 import { notFound } from "next/navigation";
 
@@ -10,6 +11,8 @@ import { OverrideForm } from "./override-form";
 import { RevisitRefresh } from "@/components/revisit-refresh";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Corrigir resultado" };
 
 type PageProps = {
   params: Promise<{ id: string }>;

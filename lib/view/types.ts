@@ -118,6 +118,8 @@ export type MatchListRowView = MatchRowView & {
 // Resumo do palpite na lista: só campos da manchete (firewall ADR 0030: sem número de
 // valor; a P da confiança não cruza).
 export type ListPalpiteView = {
+  // O set: a linha sabe se o palpite mudou desde uma análise que não trouxe palpite novo.
+  id: string;
   verdict: string;
   probableScore: { home: number; away: number } | null;
   confidence: "baixa" | "media" | "alta" | null;

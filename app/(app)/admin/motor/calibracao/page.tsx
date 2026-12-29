@@ -1,9 +1,11 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { IntentLink } from "@/components/intent-link";
 
 import { AdminSubTabs } from "@/components/admin/admin-sub-tabs";
 import { PageHeading } from "@/components/admin/page-heading";
+import { ScrollTable } from "@/components/admin/scroll-table";
 import { EmptyState } from "@/components/empty-state";
 import {
   ANALYSIS_ENGINES,
@@ -41,6 +43,8 @@ import { getPalpiteConfidenceRows } from "@/lib/db/queries/palpite-confidence";
 import { RevisitRefresh } from "@/components/revisit-refresh";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Calibração" };
 
 // Gateado por app/(app)/admin/layout.tsx (role === "admin" → notFound pra outros).
 // Harness de calibração (Report 03 rec. 3, ADR 0037): mede o P(seleção) do modelo
@@ -208,7 +212,7 @@ export default async function AdminCalibrationPage({ searchParams }: PageProps) 
                 resultado com a análise original e ficam fora do resumo e das outras
                 tabelas.
               </p>
-              <div className="overflow-x-auto rounded-md border border-border">
+              <ScrollTable label="Por versão">
                 <table className="w-full text-body-sm tabular-nums">
                   <thead>
                     <tr className="border-b border-border text-left font-mono text-meta uppercase tracking-label text-muted-foreground">
@@ -228,7 +232,7 @@ export default async function AdminCalibrationPage({ searchParams }: PageProps) 
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollTable>
             </section>
 
             {/* Confiabilidade agregada (10 bins) */}
@@ -242,7 +246,7 @@ export default async function AdminCalibrationPage({ searchParams }: PageProps) 
                 {isNary &&
                   ` Em ${marketLabel} cada seleção entra como um evento sim/não (um-contra-o-resto), então a faixa mistura as seleções e o n conta pares, não predições.`}
               </p>
-              <div className="overflow-x-auto rounded-md border border-border">
+              <ScrollTable label="Confiabilidade do modelo">
                 <table className="w-full text-body-sm tabular-nums">
                   <thead>
                     <tr className="border-b border-border text-left font-mono text-meta uppercase tracking-label text-muted-foreground">
@@ -260,7 +264,7 @@ export default async function AdminCalibrationPage({ searchParams }: PageProps) 
                       ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollTable>
             </section>
           </>
         )}
@@ -278,7 +282,7 @@ function GateSection({ gate }: { gate: KellyGate }) {
       <h2 className="pb-3 font-mono text-meta uppercase tracking-label text-muted-foreground">
         gate do kelly · {gate.ready ? "pronto" : "ainda não"}
       </h2>
-      <div className="overflow-x-auto rounded-md border border-border">
+      <ScrollTable label="Gate do Kelly">
         <table className="w-full text-body-sm tabular-nums">
           <tbody>
             {gate.checks.map((c) => (
@@ -298,7 +302,7 @@ function GateSection({ gate }: { gate: KellyGate }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollTable>
       <p className="pt-2 text-meta leading-relaxed text-muted-foreground tracking-tight">
         CLV = Δ no-vig contra a linha de fechamento (+ = bateu o mercado). Skill =
         log-loss do mercado − do modelo por análise de over/under, passes incluídos.
@@ -364,7 +368,7 @@ function ConfidenceSection({
       <h2 className="pb-3 font-mono text-meta uppercase tracking-label text-muted-foreground">
         confiança do palpite · resultado do placar provável
       </h2>
-      <div className="overflow-x-auto rounded-md border border-border">
+      <ScrollTable label="Confiança do palpite">
         <table className="w-full text-body-sm tabular-nums">
           <thead>
             <tr className="border-b border-border text-left font-mono text-meta uppercase tracking-label text-muted-foreground">
@@ -394,7 +398,7 @@ function ConfidenceSection({
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollTable>
       <p className="pt-2 text-meta leading-relaxed text-muted-foreground tracking-tight">
         Desde o #649 a confiança é a chance que o modelo dá ao resultado (casa, empate ou
         fora) do placar provável: abaixo de {media}% é baixa, de {media}% a menos de{" "}
@@ -428,7 +432,7 @@ function EngineSection({
       <h2 className="pb-3 font-mono text-meta uppercase tracking-label text-muted-foreground">
         por motor · {CALIBRATED_MARKET_LABEL[market]}
       </h2>
-      <div className="overflow-x-auto rounded-md border border-border">
+      <ScrollTable label="Por motor">
         <table className="w-full text-body-sm tabular-nums">
           <thead>
             <tr className="border-b border-border text-left font-mono text-meta uppercase tracking-label text-muted-foreground">
@@ -448,7 +452,7 @@ function EngineSection({
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollTable>
       <nav
         aria-label="Recorte por motor"
         className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-3 font-mono text-meta uppercase tracking-label"
@@ -496,7 +500,7 @@ function MarketSection({
       <h2 className="pb-3 font-mono text-meta uppercase tracking-label text-muted-foreground">
         por mercado · {segmentLabel}
       </h2>
-      <div className="overflow-x-auto rounded-md border border-border">
+      <ScrollTable label="Por mercado">
         <table className="w-full text-body-sm tabular-nums">
           <thead>
             <tr className="border-b border-border text-left font-mono text-meta uppercase tracking-label text-muted-foreground">
@@ -521,7 +525,7 @@ function MarketSection({
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollTable>
       <p className="pt-2 text-meta leading-relaxed text-muted-foreground tracking-tight">
         n = predições liquidadas, passes incluídos. Over/under e ambos marcam
         medem o lado positivo (over, sim); 1X2 e dupla chance medem cada seleção

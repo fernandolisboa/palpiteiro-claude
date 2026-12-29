@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { DefinitionRow } from "@/components/admin/definition-row";
@@ -17,6 +18,8 @@ import {
 import { RevisitRefresh } from "@/components/revisit-refresh";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Custos da IA" };
 
 // Assistente de IA · custos (#633; antes /admin/costs). Gateado por
 // app/(app)/admin/layout.tsx (role === "admin" → notFound pra outros).

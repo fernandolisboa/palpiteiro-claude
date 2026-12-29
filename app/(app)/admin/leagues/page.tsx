@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { AlertTriangle } from "lucide-react";
@@ -29,6 +30,8 @@ import { LeagueToggle } from "./league-toggle";
 import { RevisitRefresh } from "@/components/revisit-refresh";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Ligas e odds" };
 
 function teamsLabel(league: SupportedLeague, count: number): string {
   if (RUNTIME_TEAM_ID_LEAGUES.has(league)) {

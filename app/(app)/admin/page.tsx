@@ -29,7 +29,7 @@ export default async function AdminIndexPage() {
           subtitle="painel · acesso restrito a administradores"
         />
 
-        <nav className="border-border rounded-md border">
+        <nav aria-label="Áreas do admin" className="border-border rounded-md border">
           {ADMIN_SECTIONS.map((section) => (
             <IntentLink
               key={section.href}

@@ -7,6 +7,7 @@ import {
 } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { MatchRow } from "@/components/match-row";
 import { UpcomingMatchesDesktop } from "@/components/upcoming-matches-desktop";
 import { UpcomingMatchesMobile } from "@/components/upcoming-matches-mobile";
 import {
@@ -73,7 +74,7 @@ describe("selo na linha (render do servidor)", () => {
 
   it("mostra 'analisar' com o aviso do limite, fora do link do jogo", () => {
     for (const html of both(row(), true)) {
-      expect(html).toContain('aria-label="Analisar com IA"');
+      expect(html).toContain('aria-label="Analisar com IA: Palmeiras x Flamengo"');
       expect(html).toContain(`title="${rowAnalyzeTitle(false, undefined)}"`);
       // Botão dentro de <a> é HTML inválido: o link fecha antes do botão.
       const link = html.slice(html.indexOf("<a "), html.indexOf("</a>"));
@@ -136,15 +137,15 @@ describe("selo na linha (render do servidor)", () => {
     const desktop = renderToStaticMarkup(
       <UpcomingMatchesDesktop matches={[m]} analyzeEnabled />,
     );
-    expect(desktop).toContain('aria-label="Analisar com IA de novo"');
+    expect(desktop).toContain('aria-label="Reanalisar com IA: Palmeiras x Flamengo"');
     expect(desktop).toContain(`title="${rowAnalyzeTitle(true, undefined)}"`);
     const below = renderToStaticMarkup(
       <UpcomingMatchesDesktop matches={[m]} analyzeEnabled placement="embaixo" />,
     );
     expect(below).toContain(">reanalisar<");
     const mobile = renderToStaticMarkup(<UpcomingMatchesMobile matches={[m]} analyzeEnabled />);
-    expect(mobile).toContain('aria-label="Analisado: ver palpite ou reanalisar"');
-    expect(mobile).not.toContain('aria-label="Analisar com IA de novo"');
+    expect(mobile).toContain('aria-label="Analisado, ver palpite ou reanalisar: Palmeiras x Flamengo"');
+    expect(mobile).not.toContain('aria-label="Reanalisar com IA: Palmeiras x Flamengo"');
   });
 
   it("posição no desktop: ícone no lugar da setinha (padrão) ou botão largo embaixo das odds", () => {
@@ -162,6 +163,7 @@ describe("selo na linha (render do servidor)", () => {
     const m = row({
       hasPrediction: true,
       palpite: {
+        id: "set-1",
         verdict: "Palmeiras vence em casa",
         probableScore: { home: 2, away: 1 },
         confidence: "media",
@@ -257,17 +259,17 @@ describe("run pela linha", () => {
       streamingFetch({ t: "result", outcome: { ok: true, analysis: true } }),
     );
     mount();
-    const button = container.querySelector<HTMLButtonElement>('button[aria-label="Analisar com IA"]')!;
-    expect(container.querySelectorAll('button[aria-label="Analisar com IA"]')).toHaveLength(2);
+    const button = container.querySelector<HTMLButtonElement>('button[aria-label="Analisar com IA: Palmeiras x Flamengo"]')!;
+    expect(container.querySelectorAll('button[aria-label="Analisar com IA: Palmeiras x Flamengo"]')).toHaveLength(2);
     await act(async () => {
       button.click();
       await settle();
     });
     expect(container.textContent).toContain("analisando");
     expect(container.textContent).toContain("Lendo os preços do mercado");
-    expect(container.querySelector('button[aria-label="Analisar com IA"]')).toBeNull();
+    expect(container.querySelector('button[aria-label="Analisar com IA: Palmeiras x Flamengo"]')).toBeNull();
     // Celular: "analisando" abre as etapas; desktop: "ver progresso".
-    expect(container.querySelector('button[aria-label="Ver o progresso da análise"]')).not.toBeNull();
+    expect(container.querySelector('button[aria-label="Analisando, ver o progresso: Palmeiras x Flamengo"]')).not.toBeNull();
     expect(container.textContent).toContain("ver progresso");
 
     await act(async () => {
@@ -276,11 +278,11 @@ describe("run pela linha", () => {
     });
     expect(container.textContent).toContain("analisado");
     expect(container.textContent).not.toContain("Lendo os preços do mercado");
-    expect(container.querySelector('button[aria-label="Analisar com IA"]')).toBeNull();
+    expect(container.querySelector('button[aria-label="Analisar com IA: Palmeiras x Flamengo"]')).toBeNull();
     // Já analisado: o desktop oferece reanalisar; o celular, o menu do "analisado".
-    expect(container.querySelector('button[aria-label="Analisar com IA de novo"]')).not.toBeNull();
+    expect(container.querySelector('button[aria-label="Reanalisar com IA: Palmeiras x Flamengo"]')).not.toBeNull();
     expect(
-      container.querySelector('button[aria-label="Analisado: ver palpite ou reanalisar"]'),
+      container.querySelector('button[aria-label="Analisado, ver palpite ou reanalisar: Palmeiras x Flamengo"]'),
     ).not.toBeNull();
     // Uma releitura só, mesmo com as duas árvores olhando o mesmo jogo; e o run sai do
     // store (o HERO não reabre as etapas de um run já visto na lista).
@@ -298,6 +300,7 @@ describe("run pela linha", () => {
       row({
         hasPrediction: true,
         palpite: {
+          id: "set-1",
           verdict: "Palmeiras vence em casa",
           probableScore: { home: 2, away: 1 },
           confidence: "media",
@@ -307,7 +310,7 @@ describe("run pela linha", () => {
     );
     expect(container.textContent).toContain("Palmeiras vence em casa");
     await act(async () => {
-      container.querySelector<HTMLButtonElement>('button[aria-label="Analisar com IA de novo"]')!.click();
+      container.querySelector<HTMLButtonElement>('button[aria-label="Reanalisar com IA: Palmeiras x Flamengo"]')!.click();
       await settle();
     });
     expect(container.textContent).not.toContain("Palmeiras vence em casa");
@@ -317,7 +320,7 @@ describe("run pela linha", () => {
       await settle();
     });
     expect(container.textContent).toContain("Palmeiras vence em casa");
-    expect(container.querySelector('button[aria-label="Analisar com IA de novo"]')).not.toBeNull();
+    expect(container.querySelector('button[aria-label="Reanalisar com IA: Palmeiras x Flamengo"]')).not.toBeNull();
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -337,7 +340,7 @@ describe("run pela linha", () => {
       await settle();
     });
     expect(container.textContent).not.toContain("analisado");
-    expect(container.querySelectorAll('button[aria-label="Analisar com IA"]')).toHaveLength(2);
+    expect(container.querySelectorAll('button[aria-label="Analisar com IA: Palmeiras x Flamengo"]')).toHaveLength(2);
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -369,7 +372,7 @@ describe("run pela linha", () => {
     );
     mount();
     await act(async () => {
-      container.querySelector<HTMLButtonElement>('button[aria-label="Analisar com IA"]')!.click();
+      container.querySelector<HTMLButtonElement>('button[aria-label="Analisar com IA: Palmeiras x Flamengo"]')!.click();
       await settle();
       await settle();
     });
@@ -388,19 +391,151 @@ describe("run pela linha", () => {
     );
     mount();
     await act(async () => {
-      container.querySelector<HTMLButtonElement>('button[aria-label="Analisar com IA"]')!.click();
+      container.querySelector<HTMLButtonElement>('button[aria-label="Analisar com IA: Palmeiras x Flamengo"]')!.click();
       await settle();
       release!();
       await settle();
     });
     expect(container.textContent).toContain("Você atingiu o limite de 10 análises por dia.");
     expect(
-      container.querySelector('button[aria-label="Tentar a análise com IA de novo"]'),
+      container.querySelector('button[aria-label="Tentar de novo a análise com IA: Palmeiras x Flamengo"]'),
     ).not.toBeNull();
     expect(refresh).not.toHaveBeenCalled();
     // Sem o botão (flag desligada), a falha antiga não aparece nem oferece "tentar de novo".
     mount(false);
     expect(container.textContent).not.toContain("limite");
     expect(container.querySelector("button")).toBeNull();
+  });
+
+  // Achado 16 da revisão geral: as análises saíram, a síntese do palpite não.
+  describe("reanálise sem palpite novo", () => {
+    const old = row({
+      hasPrediction: true,
+      palpite: {
+        id: "set-1",
+        verdict: "Palmeiras vence em casa",
+        probableScore: { home: 2, away: 1 },
+        confidence: "media",
+        narrative: "Resumo.",
+      },
+    });
+    const PARTIAL = "As análises saíram, mas o palpite não.";
+
+    async function reanalyze() {
+      vi.stubGlobal(
+        "fetch",
+        streamingFetch({
+          t: "result",
+          outcome: { ok: true, analysis: true, palpiteError: PARTIAL },
+        }),
+      );
+      mount(true, old);
+      await act(async () => {
+        container
+          .querySelector<HTMLButtonElement>(
+            'button[aria-label="Reanalisar com IA: Palmeiras x Flamengo"]',
+          )!
+          .click();
+        await settle();
+        release!();
+        await settle();
+      });
+    }
+
+    it("avisa e não mostra o palpite antigo como novo, relendo a lista", async () => {
+      await reanalyze();
+      expect(container.textContent).toContain(PARTIAL);
+      expect(container.textContent).not.toContain("Palmeiras vence em casa");
+      expect(
+        container.querySelector(
+          'button[aria-label="Tentar de novo a análise com IA: Palmeiras x Flamengo"]',
+        ),
+      ).not.toBeNull();
+      expect(refresh).toHaveBeenCalledTimes(1);
+      // O registro fica pro HERO avisar também, comparando com o palpite que a linha tinha.
+      expect(getRun(old.id)?.baseSetId).toBe("set-1");
+    });
+
+    it("no celular, o menu chama o palpite de 'anterior'", async () => {
+      await reanalyze();
+      await act(async () => {
+        container
+          .querySelector('button[aria-haspopup="menu"]')!
+          .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      });
+      expect(document.body.textContent).toContain("Palpite anterior");
+      expect(document.body.textContent).not.toContain("Seu palpite");
+    });
+
+    it("run que termina com a página do time aberta: o aviso continua valendo em /jogos", async () => {
+      vi.stubGlobal(
+        "fetch",
+        streamingFetch({
+          t: "result",
+          outcome: { ok: true, analysis: true, palpiteError: PARTIAL },
+        }),
+      );
+      mount(true, old);
+      await act(async () => {
+        container
+          .querySelector<HTMLButtonElement>(
+            'button[aria-label="Reanalisar com IA: Palmeiras x Flamengo"]',
+          )!
+          .click();
+        await settle();
+      });
+      // /time/[team]: a mesma linha, sem o palpite e sem o botão.
+      act(() => {
+        root.render(
+          <AppRouterContext.Provider value={router as unknown as AppRouterInstance}>
+            <MatchRow m={{ ...old, palpite: undefined } as MatchListRowView} last />
+          </AppRouterContext.Provider>,
+        );
+      });
+      await act(async () => {
+        release!();
+        await settle();
+      });
+      mount(true, old);
+      expect(container.textContent).toContain(PARTIAL);
+      expect(container.textContent).not.toContain("Palmeiras vence em casa");
+    });
+
+    it("um palpite mais novo aposenta o aviso", async () => {
+      await reanalyze();
+      mount(
+        true,
+        row({
+          hasPrediction: true,
+          palpite: { ...old.palpite!, id: "set-2", verdict: "Dá empate" },
+        }),
+      );
+      expect(container.textContent).not.toContain(PARTIAL);
+      expect(container.textContent).toContain("Dá empate");
+    });
+  });
+
+  it("a região viva da linha existe antes do run e anuncia etapa e fim", async () => {
+    vi.stubGlobal(
+      "fetch",
+      streamingFetch({ t: "result", outcome: { ok: true, analysis: true } }),
+    );
+    mount();
+    const live = [...container.querySelectorAll('[role="status"]')];
+    expect(live).toHaveLength(2);
+    expect(live.map((n) => n.textContent)).toEqual(["", ""]);
+    await act(async () => {
+      container
+        .querySelector<HTMLButtonElement>('button[aria-label="Analisar com IA: Palmeiras x Flamengo"]')!
+        .click();
+      await settle();
+    });
+    expect(live[0].isConnected).toBe(true);
+    expect(live[0].textContent).toBe("Lendo os preços do mercado");
+    await act(async () => {
+      release!();
+      await settle();
+    });
+    expect(live[0].textContent).toBe("Análise pronta: Palmeiras x Flamengo");
   });
 });

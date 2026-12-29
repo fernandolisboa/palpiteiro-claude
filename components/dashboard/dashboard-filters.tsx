@@ -80,7 +80,10 @@ function PillGroup({
       <span className="shrink-0 text-meta uppercase tracking-label text-muted-foreground">
         {label}
       </span>
-      <nav className="inline-flex h-8 max-w-full items-center overflow-x-auto rounded-md border border-border bg-surface-2 p-1 [scrollbar-width:none]">
+      <nav
+        aria-label={`Filtrar por ${label}`}
+        className="inline-flex h-8 max-w-full items-center overflow-x-auto rounded-md border border-border bg-surface-2 p-1 [scrollbar-width:none]"
+      >
         {options.map((opt) => {
           const active = opt.value === current;
           return (

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { AdminSubTabs } from "@/components/admin/admin-sub-tabs";
@@ -9,6 +10,8 @@ import { TeamRatingsPanel } from "./team-ratings-panel";
 import { RevisitRefresh } from "@/components/revisit-refresh";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Motor de análise" };
 // "Reajustar agora" roda o refit do Dixon-Coles na server action desta página.
 export const maxDuration = 300;
 

@@ -64,7 +64,14 @@ export function PalpiteProgress({
         )}
         <div className="flex flex-col gap-1">
           {/* div: o título pode trazer escudos (lista de jogos), e o monograma é div. */}
-          <div className="text-display-sm text-foreground font-medium tracking-tight">
+          <div
+            role="heading"
+            aria-level={2}
+            // Recebe o foco do botão que começou o run e saiu da tela (ADR 0076).
+            tabIndex={-1}
+            data-focus-fallback=""
+            className="text-display-sm text-foreground font-medium tracking-tight outline-none"
+          >
             {title}
           </div>
           <p className="text-body-sm text-muted-foreground tracking-tight">

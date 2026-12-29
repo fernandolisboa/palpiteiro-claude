@@ -116,7 +116,7 @@ export function PasskeysSection({ authenticators }: Props) {
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={removingId === a.credentialID}
+                pending={removingId === a.credentialID}
                 onClick={() => onRemove(a.credentialID)}
                 className="text-destructive hover:text-destructive"
               >
@@ -129,7 +129,7 @@ export function PasskeysSection({ authenticators }: Props) {
 
       <Button
         type="button"
-        disabled={registering}
+        pending={registering}
         onClick={onRegister}
         className="w-fit"
       >

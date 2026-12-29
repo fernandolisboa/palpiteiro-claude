@@ -93,7 +93,7 @@ export function RouteError({
             </code>
           )}
           <div className="flex gap-2 pt-2">
-            <Button size="sm" onClick={retry} disabled={retrying}>
+            <Button size="sm" onClick={retry} pending={retrying}>
               <RefreshCcw className="size-3.5" />{" "}
               {retrying ? "Tentando…" : "Tentar novamente"}
             </Button>

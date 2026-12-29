@@ -72,7 +72,8 @@ export function UserAdminControls({ userId, role, allowed, isSelf }: Props) {
               type="submit"
               variant="outline"
               size="sm"
-              disabled={roleForm.pending || isSelf}
+              disabled={isSelf}
+              pending={roleForm.pending}
             >
               {role === "admin" ? "Rebaixar p/ usuário" : "Tornar admin"}
             </Button>
@@ -96,7 +97,8 @@ export function UserAdminControls({ userId, role, allowed, isSelf }: Props) {
               type="submit"
               variant="outline"
               size="sm"
-              disabled={accessForm.pending || (isSelf && allowed)}
+              disabled={isSelf && allowed}
+              pending={accessForm.pending}
             >
               {allowed ? "Revogar acesso" : "Conceder acesso"}
             </Button>

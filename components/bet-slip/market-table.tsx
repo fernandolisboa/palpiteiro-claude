@@ -367,7 +367,7 @@ function FreeText({ slip }: { slip: BetSlipContextValue }) {
             className="rounded-md border border-border bg-transparent px-3 py-2 text-body-sm tracking-tight focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           />
         </label>
-        <Button type="submit" size="sm" variant="outline" disabled={slip.parsing} className="w-fit">
+        <Button type="submit" size="sm" variant="outline" pending={slip.parsing} className="w-fit">
           {slip.parsing ? "Lendo…" : "Preencher com o texto"}
         </Button>
       </form>
