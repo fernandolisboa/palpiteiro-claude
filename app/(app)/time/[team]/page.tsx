@@ -9,7 +9,11 @@ import { PageContainer } from "@/components/page-container";
 import { PageHeader } from "@/components/page-header";
 import { SectionLabel } from "@/components/section-label";
 import { auth } from "@/auth";
-import { getMatchesByTeam, type DbMatch } from "@/lib/db/queries/matches";
+import {
+  getMatchesByTeam,
+  getMatchIdsWithPredictionsByUser,
+  type DbMatch,
+} from "@/lib/db/queries/matches";
 import {
   getLatestOverUnderSnapshotsForMatches,
   getLatestSelectionOddsSnapshotsForMatches,
@@ -86,18 +90,25 @@ export default async function TeamHistoryPage({ params }: PageProps) {
   const futureIds = future.map((m) => m.id);
   // Placar ao vivo (#580): só as rows já gravadas, nunca o provider. O jogo rolando
   // pode estar em qualquer fatia (o corte é da query).
-  const [snapshotByMatch, matchResultByMatch, inPlayByMatch] = await Promise.all([
+  const [snapshotByMatch, matchResultByMatch, inPlayByMatch, analyzed] = await Promise.all([
     getLatestOverUnderSnapshotsForMatches(futureIds).catch((err: unknown) => {
-      logOddsReadError(err);
+      logReadError("odds_read_failed", err);
       return new Map<string, OverUnderSnapshot>();
     }),
     getLatestSelectionOddsSnapshotsForMatches(futureIds, "match_result").catch(
       (err: unknown) => {
-        logOddsReadError(err);
+        logReadError("odds_read_failed", err);
         return new Map<string, OrderedSelectionSnapshot>();
       },
     ),
     loadListInPlayStates([...past, ...future], now),
+    getMatchIdsWithPredictionsByUser({
+      matchIds: [...past, ...future].map((m) => m.id),
+      userId: session.user.id,
+    }).catch((err: unknown) => {
+      logReadError("analyzed_read_failed", err);
+      return new Set<string>();
+    }),
   ]);
 
   const toRow = (m: DbMatch): MatchRowView => {
@@ -126,7 +137,7 @@ export default async function TeamHistoryPage({ params }: PageProps) {
           }
         : null,
       matchResultOdds: matchResultByMatch.get(m.id) ?? null,
-      hasPrediction: false,
+      hasPrediction: analyzed.has(m.id),
       now,
       timeZone,
       inPlay: inPlayByMatch.get(m.id) ?? null,
@@ -159,11 +170,11 @@ export default async function TeamHistoryPage({ params }: PageProps) {
   );
 }
 
-function logOddsReadError(err: unknown) {
+function logReadError(error: string, err: unknown) {
   console.error(
     JSON.stringify({
       scope: "team-page",
-      error: "odds_read_failed",
+      error,
       message: err instanceof Error ? err.message : String(err),
     }),
   );

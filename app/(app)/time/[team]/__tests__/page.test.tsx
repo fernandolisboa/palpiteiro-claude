@@ -13,13 +13,16 @@ vi.mock("next/navigation", () => ({
   }),
   redirect: vi.fn(),
 }));
-vi.mock("@/lib/db/queries/matches", () => ({ getMatchesByTeam: vi.fn() }));
+vi.mock("@/lib/db/queries/matches", () => ({
+  getMatchesByTeam: vi.fn(),
+  getMatchIdsWithPredictionsByUser: vi.fn(async () => new Set<string>()),
+}));
 vi.mock("@/lib/db/queries/odds-snapshots", () => ({
   getLatestOverUnderSnapshotsForMatches: vi.fn(),
   getLatestSelectionOddsSnapshotsForMatches: vi.fn(),
 }));
 
-import { getMatchesByTeam } from "@/lib/db/queries/matches";
+import { getMatchesByTeam, getMatchIdsWithPredictionsByUser } from "@/lib/db/queries/matches";
 import {
   getLatestOverUnderSnapshotsForMatches,
   getLatestSelectionOddsSnapshotsForMatches,
@@ -104,6 +107,17 @@ describe("página do time — odds dos próximos jogos (#574)", () => {
     expect(html).toContain('>Empate</span><span class="font-mono text-body-sm tabular-nums">2,87</span>');
     expect(html).toContain('>Mais de 2,5</span><span class="font-mono text-body-sm tabular-nums">1,85</span>');
     expect(html).not.toContain("sem odd");
+  });
+
+  it("jogo já analisado pela pessoa, passado ou futuro, ganha o selo (#709)", async () => {
+    vi.mocked(getMatchIdsWithPredictionsByUser).mockResolvedValueOnce(new Set(["p-1"]));
+    const html = await render();
+    expect(getMatchIdsWithPredictionsByUser).toHaveBeenLastCalledWith({
+      matchIds: ["p-1", "f-1", "f-2"],
+      userId: "u-1",
+    });
+    // A página monta celular e computador: um selo em cada.
+    expect(html.match(/analisado/g)).toHaveLength(2);
   });
 
   it("erro de leitura das odds vira 'sem odd', sem derrubar a página", async () => {

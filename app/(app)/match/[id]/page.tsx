@@ -945,7 +945,7 @@ function PoolLink({ matchId }: { matchId: string }) {
   return (
     <IntentLink
       href={`/bolao?jogo=${matchId}`}
-      className="text-body-sm text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center gap-1.5 rounded-sm tracking-tight focus-visible:ring-[3px] focus-visible:outline-none"
+      className="tap-target text-body-sm text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center gap-1.5 rounded-sm tracking-tight focus-visible:ring-[3px] focus-visible:outline-none"
     >
       <Users className="size-3.5" aria-hidden />
       criar bolão

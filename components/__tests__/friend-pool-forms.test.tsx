@@ -126,7 +126,7 @@ describe("ManualScoreForm", () => {
   });
 });
 
-describe("placar numa linha só (#574 linha 9)", () => {
+describe("placar com os dois times (#574 linha 9, #709)", () => {
   function scoreRow(container: HTMLElement) {
     const home = container.querySelector<HTMLInputElement>('input[name="home"]')!;
     const away = container.querySelector<HTMLInputElement>('input[name="away"]')!;
@@ -134,16 +134,16 @@ describe("placar numa linha só (#574 linha 9)", () => {
     return { home, away, row };
   }
 
-  it("AddEntryForm: campos e nomes no mesmo grid, nomes truncam com title", async () => {
+  it("AddEntryForm: campos e nomes no mesmo grid, nome sempre inteiro", async () => {
     const { container, root } = await mount();
     const { home, away, row } = scoreRow(container);
     expect(row.className).toContain("grid");
     expect(away.parentElement).toBe(row);
     expect(home.getAttribute("aria-label")).toBe("Gols do Flamengo");
     expect(home.required).toBe(true);
-    const names = Array.from(row.querySelectorAll("span[title]"));
+    const names = Array.from(row.querySelectorAll("span:not([aria-hidden])"));
     expect(names.map((n) => n.textContent)).toEqual(["Flamengo", "Palmeiras"]);
-    for (const n of names) expect(n.className).toContain("truncate");
+    for (const n of names) expect(n.className).not.toContain("truncate");
     await act(async () => root.unmount());
   });
 

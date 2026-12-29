@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
 import { IntentLink } from "@/components/intent-link";
 import { notFound, redirect } from "next/navigation";
-import { Trophy, X } from "lucide-react";
+import { Trophy } from "lucide-react";
 import { z } from "zod";
 
 import { auth } from "@/auth";
@@ -10,11 +10,11 @@ import {
   closeFriendPoolBets,
   extendFriendPoolBets,
   removeFriendPool,
-  removeFriendPoolEntry,
 } from "@/app/actions/friend-pools";
 import { AddEntryForm, ManualScoreForm, ReopenBetsForm } from "@/components/friend-pool-forms";
 import { PageContainer } from "@/components/page-container";
 import { PageHeader } from "@/components/page-header";
+import { RemovePoolEntry } from "@/components/remove-pool-entry";
 import { ResultBadge } from "@/components/result-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -328,19 +328,12 @@ export default async function BolaoDetailPage({ params }: PageProps) {
                     </span>
                     {hit !== null && <ResultBadge result={hit ? "won" : "lost"} />}
                     {removable && (
-                      <ActionForm action={removeFriendPoolEntry} className="flex max-w-40 flex-col items-end" errorClassName="text-right text-meta">
-                        <input type="hidden" name="poolId" value={pool.id} />
-                        <input type="hidden" name="entryId" value={e.id} />
-                        <Button
-                          type="submit"
-                          size="sm"
-                          variant="ghost"
-                          aria-label={`Tirar a aposta de ${e.bettorName}`}
-                          className="text-muted-fg-2"
-                        >
-                          <X className="size-3.5" />
-                        </Button>
-                      </ActionForm>
+                      <RemovePoolEntry
+                        poolId={pool.id}
+                        entryId={e.id}
+                        bettorName={e.bettorName}
+                        bet={`${kindLabel}: ${bet}`}
+                      />
                     )}
                   </li>
                 );
@@ -365,7 +358,7 @@ export default async function BolaoDetailPage({ params }: PageProps) {
 
         {canClose && (
           <details className="mb-8">
-            <summary className="text-muted-foreground cursor-pointer text-meta uppercase tracking-label hover:text-foreground">
+            <summary className="tap-target text-muted-foreground cursor-pointer text-meta uppercase tracking-label hover:text-foreground">
               fechar a mesa
             </summary>
             <ActionForm action={closeFriendPoolBets} className="flex flex-col gap-2 pt-3">
@@ -430,7 +423,7 @@ export default async function BolaoDetailPage({ params }: PageProps) {
         )}
 
         <details className="mb-8">
-          <summary className="text-muted-foreground cursor-pointer text-meta uppercase tracking-label hover:text-foreground">
+          <summary className="tap-target text-muted-foreground cursor-pointer text-meta uppercase tracking-label hover:text-foreground">
             excluir bolão
           </summary>
           <ActionForm action={removeFriendPool} className="flex flex-col gap-2 pt-3">
