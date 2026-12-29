@@ -13,8 +13,9 @@ import { guardAction, type ActionFailed } from "@/lib/client/guard-action";
 /**
  * Props do `<form>` que envia sem o reset automático do React 19: com `<form action>`, o
  * React limpa os campos depois de QUALQUER resposta, e uma recusa apagaria o que a
- * pessoa digitou. O `action` fica pro envio feito antes da hidratação (o React guarda e
- * repete); depois dela o `onSubmit` assume e o `preventDefault` cancela o `action`.
+ * pessoa digitou. O `action` fica pro envio feito antes da hidratação, que o React guarda
+ * e repete por ele (só nesse caso o reset ainda vale); depois dela o `onSubmit` assume e
+ * o `preventDefault` cancela o `action`.
  */
 export function submitKeepingFields(dispatch: (formData: FormData) => void) {
   return {

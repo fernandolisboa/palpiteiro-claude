@@ -334,16 +334,16 @@ function ExactScoreRow({ grid, slip }: { grid: BetGridView; slip: BetSlipContext
 }
 
 function FreeText({ slip }: { slip: BetSlipContextValue }) {
-  const { parseState } = slip;
-  // O texto só some quando virou seleção na lista: recusa, rede que caiu ou nenhuma
-  // perna aproveitada deixam o campo como estava, pra corrigir e mandar de novo.
+  const { parseState, parseFills } = slip;
+  // O texto só some quando virou seleção na lista: recusa, rede que caiu, lista cheia ou
+  // nenhuma perna aproveitada deixam o campo como estava, pra corrigir e mandar de novo.
   const formRef = useRef<HTMLFormElement>(null);
-  const seen = useRef(parseState);
+  const seen = useRef(parseFills);
   useEffect(() => {
-    if (parseState === seen.current) return;
-    seen.current = parseState;
-    if (parseState?.ok && parseState.legs.length > 0) formRef.current?.reset();
-  }, [parseState]);
+    if (parseFills === seen.current) return;
+    seen.current = parseFills;
+    formRef.current?.reset();
+  }, [parseFills]);
   const parseError = parseState && !parseState.ok ? parseState.error : null;
   const parseWarnings = parseState?.ok ? parseState.warnings : [];
   return (

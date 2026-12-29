@@ -94,6 +94,7 @@ export type BetSlipContextValue = {
   parseForm: SubmitProps;
   parsing: boolean;
   parseState: ParseBetResult | ActionFailed | null;
+  parseFills: number;
   // "Explicar com IA" (#562): aqui e não no painel, porque os dois painéis (coluna e
   // folha) mostram a mesma avaliação.
   explainForm: SubmitProps;
@@ -186,6 +187,10 @@ export function BetSlipProvider({
 }) {
   const [grid, setGrid] = useState<BetGridView | null>(null);
   const [legs, setLegs] = useState<SlipLeg[]>([]);
+  // A lista mais nova, com o que já foi pedido e ainda não desenhou: o fim do registro e
+  // a leitura do texto podem chegar juntos, e somar à lista do render traria de volta uma
+  // aposta já registrada. Toda mudança passa por `commitLegs`.
+  const latestLegs = useRef<SlipLeg[]>([]);
   const [mode, setMode] = useState<SlipMode>("simples");
   const [comboOddInput, setComboOddInput] = useState("");
   const [comboStakeInput, setComboStakeInput] = useState("");
@@ -193,16 +198,22 @@ export function BetSlipProvider({
   const [notice, setNotice] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
 
+  // Vezes que o texto livre virou seleção na lista (o campo só limpa aí).
+  const [parseFills, setParseFills] = useState(0);
+  // Falha de registro de uma lista que a pessoa já esvaziou: não volta na próxima.
+  const [dismissedFailure, setDismissedFailure] = useState<unknown>(null);
+
   const submitted = useRef<Submission | null>(null);
 
   const {
-    state: registerState,
+    state: lastRegister,
     dispatch: dispatchRegister,
     pending: registering,
   } = useFormAction(registerBetSlip, {
     hint: "A lista continua aqui. Confira em Suas apostas se ela já entrou antes de registrar de novo.",
     onSuccess: dropRegistered,
   });
+  const registerState = lastRegister === dismissedFailure ? null : lastRegister;
   const {
     state: parseState,
     dispatch: parseAction,
@@ -234,10 +245,16 @@ export function BetSlipProvider({
   const canCombine = legs.length >= 2 && legs.length <= MAX_LEGS;
   const effectiveMode: SlipMode = mode === "combinada" && canCombine ? "combinada" : "simples";
 
+  function commitLegs(next: SlipLeg[]) {
+    latestLegs.current = next;
+    setLegs(next);
+    if (next.length === 0 && lastRegister && !lastRegister.ok) setDismissedFailure(lastRegister);
+  }
+
   // Devolve quantas entraram, quantas já estavam e se a lista encheu (o "Seu palpite"
   // usa isso pra não dizer "adicionado" à toa).
   function addLegs(next: SlipLeg[]): { added: number; duplicates: number; full: boolean } {
-    let out = [...legs];
+    let out = [...latestLegs.current];
     let full = false;
     let added = 0;
     let duplicates = 0;
@@ -257,13 +274,13 @@ export function BetSlipProvider({
       out.push(leg);
       added++;
     }
-    setLegs(out);
+    commitLegs(out);
     setNotice(full ? slipFullNotice : null);
     return { added, duplicates, full };
   }
 
   function clear() {
-    setLegs([]);
+    commitLegs([]);
     setNotice(null);
     setComboOddInput("");
     setComboStakeInput("");
@@ -283,7 +300,7 @@ export function BetSlipProvider({
     const sent = submitted.current;
     if (!sent) return;
     submitted.current = null;
-    setLegs((prev) => prev.filter((l) => !sent.legIds.has(l.id)));
+    commitLegs(latestLegs.current.filter((l) => !sent.legIds.has(l.id)));
     setNotice(null);
     // Texto lido depois do envio: a odd da combinada na tela já é a dele.
     if (parseMeta !== sent.parseMeta) return;
@@ -324,7 +341,10 @@ export function BetSlipProvider({
         modelProbPct: fromGrid?.modelProbPct ?? null,
       };
     });
-    addLegs(parsedLegs);
+    const { added, duplicates, full } = addLegs(parsedLegs);
+    // Nada entrou (texto sem aposta ou lista cheia): fica tudo como estava, o texto também.
+    if (added + duplicates === 0) return;
+    if (!full) setParseFills((n) => n + 1);
     setParseMeta({ rawInput: parseState.rawInput, parseAiCallId: parseState.parseAiCallId });
     if (parseState.comboUserOdd !== null && parsedLegs.length >= 2) {
       setMode("combinada");
@@ -379,7 +399,7 @@ export function BetSlipProvider({
     setSheetOpen,
     toggle(s) {
       if (legs.some((l) => l.id === s.id)) {
-        setLegs((prev) => prev.filter((l) => l.id !== s.id));
+        commitLegs(latestLegs.current.filter((l) => l.id !== s.id));
         setNotice(null);
         return;
       }
@@ -405,11 +425,11 @@ export function BetSlipProvider({
       return r.added > 0 ? "added" : r.full ? "full" : "duplicate";
     },
     remove(id) {
-      setLegs((prev) => prev.filter((l) => l.id !== id));
+      commitLegs(latestLegs.current.filter((l) => l.id !== id));
       setNotice(null);
     },
     update(id, patch) {
-      setLegs((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+      commitLegs(latestLegs.current.map((l) => (l.id === id ? { ...l, ...patch } : l)));
     },
     clear,
     registerGrid,
@@ -420,6 +440,7 @@ export function BetSlipProvider({
     parseForm: submitKeepingFields(parseAction),
     parsing,
     parseState,
+    parseFills,
     explainForm: submitKeepingFields(explainAction),
     explaining,
     explainState,

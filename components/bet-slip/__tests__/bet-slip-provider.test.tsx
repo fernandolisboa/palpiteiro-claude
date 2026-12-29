@@ -233,6 +233,72 @@ describe("BetSlipProvider", () => {
     expect(bar()).not.toContain(notice);
   });
 
+  it("lista esvaziada: a falha do registro antigo não volta na próxima seleção (#691)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(registerBetSlip).mockRejectedValue(new TypeError("Failed to fetch"));
+    await mountPage();
+    await click(cell(/^Empate/));
+    await submitSlip();
+    expect(bar()).toContain("A conexão caiu");
+    await click(cell(/^Empate/));
+    await click(cell(/^Flamengo(?! ou)/));
+    expect(bar()).toContain("Suas apostas (1)");
+    expect(bar()).not.toContain("A conexão caiu");
+    expect(panel("a")).not.toContain("A conexão caiu");
+  });
+
+  const PARSED_BTTS = {
+    ok: true,
+    rawInput: "Ambas marcam, odd 1,90",
+    parseAiCallId: null,
+    comboUserOdd: null,
+    warnings: [],
+    legs: [
+      {
+        kind: "btts",
+        params: { selection: "yes" },
+        selectionLabel: "Ambas marcam: sim",
+        userOdd: 1.9,
+      },
+    ],
+  } as unknown as ParseBetResult;
+
+  it("registro e leitura do texto chegam juntos: a aposta registrada não volta (#691)", async () => {
+    let registered = (_: RegisterBetSlipResult) => {};
+    let parsed = (_: ParseBetResult) => {};
+    vi.mocked(registerBetSlip).mockImplementation(() => new Promise((r) => (registered = r)));
+    vi.mocked(parseBet).mockImplementation(() => new Promise((r) => (parsed = r)));
+    await mountPage();
+    await click(cell(/^Empate/));
+    await submitSlip();
+    const text = container.querySelector<HTMLTextAreaElement>("textarea")!;
+    text.value = "Ambas marcam, odd 1,90";
+    await act(async () => text.form!.requestSubmit());
+    await act(async () => registered(REGISTERED));
+    await act(async () => parsed(PARSED_BTTS));
+    expect(panel("a")).toContain("aposta registrada");
+    expect(panel("a")).toContain("suas apostas (1)");
+    expect(panel("a")).toContain("Ambas marcam: sim");
+    expect(panel("a")).not.toContain("Empate");
+  });
+
+  it("lista cheia: a leitura não entra e o texto fica (#691)", async () => {
+    vi.mocked(parseBet).mockResolvedValue(PARSED_BTTS);
+    await mountPage();
+    const scores = Array.from(
+      container.querySelectorAll<HTMLButtonElement>("button[aria-pressed]"),
+    ).filter((b) => /^\d × \d/.test(b.textContent ?? ""));
+    for (const b of scores) await click(b);
+    const others = [/^Flamengo(?! ou)/, /^Mais de 1,5/, /^Mais de 2,5/, /^Mais de 3,5/];
+    for (const o of others.slice(0, MAX_SLIP_SELECTIONS - scores.length)) await click(cell(o));
+    expect(panel("a")).toContain(`suas apostas (${MAX_SLIP_SELECTIONS})`);
+    const text = container.querySelector<HTMLTextAreaElement>("textarea")!;
+    text.value = "Ambas marcam, odd 1,90";
+    await act(async () => text.form!.requestSubmit());
+    expect(bar()).toContain(`No máximo ${MAX_SLIP_SELECTIONS} seleções por vez.`);
+    expect(text.value).toBe("Ambas marcam, odd 1,90");
+  });
+
   describe("texto livre (#691)", () => {
     const textarea = () => container.querySelector<HTMLTextAreaElement>("textarea")!;
     async function sendText(result: () => Promise<ParseBetResult>) {

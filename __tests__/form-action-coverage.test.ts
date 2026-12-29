@@ -46,4 +46,12 @@ describe("forms com server action (#691)", () => {
       expect(source, file).toContain("guardAction(");
     }
   });
+
+  it("nenhum outro <form> recebe a action direto", () => {
+    // `action="/rota"` é GET comum; `action={...}` é server action.
+    const found = files
+      .filter((f) => /<form\b[^>]*?\saction=\{/.test(readFileSync(f, "utf8")))
+      .map((f) => relative(ROOT, f));
+    expect(found.filter((f) => !ALLOWED.has(f))).toEqual([]);
+  });
 });

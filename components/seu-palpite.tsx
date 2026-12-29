@@ -71,6 +71,15 @@ const ALL_GOALS = Array.from({ length: MAX_PALPITE_GOALS + 1 }, (_, i) => i);
 
 type Mode = "score" | "result";
 
+// A action não revalida (a tela mostra o retorno): a página do jogo guardada no cache do
+// roteador é relida quando reaberta (#639). Aqui e não no `onSuccess`, que não roda se a
+// pessoa sai da página antes da resposta.
+const analyzeAndMarkStale: typeof analyzeUserPalpite = async (prev, formData) => {
+  const result = await analyzeUserPalpite(prev, formData);
+  if (result.ok) markRouterCacheStale();
+  return result;
+};
+
 export function SeuPalpite({
   matchId,
   teams,
@@ -134,11 +143,8 @@ export function SeuPalpite({
     state,
     formProps: analyzeFormProps,
     pending: analyzing,
-  } = useFormAction(analyzeUserPalpite, {
+  } = useFormAction(analyzeAndMarkStale, {
     hint: "A análise pode ter sido salva: atualize a página antes de pedir de novo.",
-    // A action não revalida (a tela mostra o retorno): a página do jogo guardada no
-    // cache do roteador é relida quando reaberta (#639).
-    onSuccess: markRouterCacheStale,
   });
   const analysis = state?.ok ? state.analysis : latest;
 

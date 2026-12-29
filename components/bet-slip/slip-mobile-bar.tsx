@@ -64,18 +64,24 @@ export function SlipMobileBar() {
   // Com a folha fechada, o painel não está à vista: o aviso ("no máximo 8 seleções") e a
   // falha de um registro que terminou depois de fechar aparecem aqui.
   const failure =
-    count > 0 && slip.registerState && !slip.registerState.ok ? slip.registerState.error : null;
+    !slip.registering && slip.registerState && !slip.registerState.ok
+      ? slip.registerState.error
+      : null;
   const message = slip.notice ?? failure;
   const hasButton = count > 0 || slip.registerState?.ok === true;
   const visible = hasButton || message !== null;
 
   return (
     <>
+      {/* Sempre montada: região viva que nasce junto com o texto não é anunciada. */}
+      <p role="status" className="sr-only lg:hidden">
+        {message}
+      </p>
       {visible && (
         <div className={BAR}>
           {message && (
             <p
-              role="status"
+              aria-hidden
               className={cn(
                 "pb-2 text-center text-body-sm tracking-tight",
                 slip.notice ? "text-foreground" : "text-destructive",
