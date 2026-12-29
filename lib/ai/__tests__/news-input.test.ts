@@ -174,4 +174,37 @@ describe("news-input: funções", () => {
     }));
     expect(sanitizeNews(many)).toHaveLength(10);
   });
+
+  it("dropBookmakers: título, link ou frase com casa de apostas saem; o resto fica (#701)", () => {
+    const news = [
+      { title: "Tabela do Brasileirão Betano 2026", url: "https://ge.globo.com/a" },
+      { title: "Onde assistir", url: "https://ge.globo.com/brasileirao-betano/b" },
+      {
+        title: "Pedro volta aos treinos",
+        url: "https://ge.globo.com/c",
+        snippet: "Pedro treinou ontem. O jogo vale pelo Brasileirão Betano. Arrascaeta segue fora.",
+      },
+    ];
+    expect(sanitizeNews(news, { dropBookmakers: true })).toEqual([
+      {
+        title: "Pedro volta aos treinos",
+        url: "https://ge.globo.com/c",
+        snippet: "Pedro treinou ontem. Arrascaeta segue fora.",
+      },
+    ]);
+    // O extrator de fatos segue vendo tudo.
+    expect(sanitizeNews(news)).toHaveLength(3);
+  });
+
+  it("a síntese (v13 e v14) nunca recebe nome de casa de apostas", () => {
+    const a = args([
+      {
+        title: "Palpites do Brasileirão Betano",
+        url: "https://ge.globo.com/a",
+        snippet: "Rodada cheia.",
+      },
+    ]);
+    expect(buildPredictionInput(a).news).toEqual([]);
+    expect(buildModelPickInput(a).news).toEqual([]);
+  });
 });

@@ -1,4 +1,5 @@
 import type { PalpiteHeadline } from "@/db/schema";
+import { namesBookmaker } from "@/lib/ai/language-guards";
 import { ExactScoreParamsSchema } from "@/lib/ai/palpites/cartridges/cartridge";
 import { parseReasoning, type ReasoningStep } from "@/lib/ai/progress/protocol";
 import type { PalpiteSetWithLines } from "@/lib/db/queries/palpites";
@@ -107,7 +108,8 @@ export function toPalpiteHeadlineView(
     dimensions: source.dimensions ?? [],
     // #378: passthrough das fontes persistidas (undefined em sets pré-#377). NÃO derramamos
     // em prosa nem cruzamos pelo guard de valor — é tool output, renderizado verbatim como link.
-    sources: source.headline.sources,
+    // Exceção: fonte que cita casa de apostas não aparece (#701).
+    sources: visibleSources(source.headline.sources),
     ...(source.live?.isLive
       ? { liveLabel: livePalpiteLabel(readLiveStamp(source.live.liveState)) }
       : {}),
@@ -116,11 +118,21 @@ export function toPalpiteHeadlineView(
   };
 }
 
+// Sets gravados antes do #701 podem ter "Brasileirão Betano" no título da fonte.
+function visibleSources(
+  sources: PalpiteHeadline["sources"],
+): PalpiteHeadlineView["sources"] {
+  const visible = sources?.filter(
+    (s) => !namesBookmaker(s.title) && !namesBookmaker(s.url),
+  );
+  return visible && visible.length > 0 ? visible : undefined;
+}
+
 // jsonb sem schema no banco: o pick cru vai pelo Zod do view model.
 function weighedField(source: PalpiteHeadlineSource): { weighed?: PalpiteWeighedView } {
   if (!source.teams) return {};
   const weighed = toWeighedView(source.headline.pick, source.teams, {
-    newsCount: source.headline.sources?.length ?? 0,
+    newsCount: visibleSources(source.headline.sources)?.length ?? 0,
   });
   return weighed ? { weighed } : {};
 }

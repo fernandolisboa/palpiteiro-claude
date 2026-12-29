@@ -579,7 +579,8 @@ export function buildPredictionInput(args: BuildPalpitesInputArgs): PalpitesInpu
     homeStanding: findStanding(args.standings, args.match.homeTeam),
     awayStanding: findStanding(args.standings, args.match.awayTeam),
     // ADR 0032 / #377 — fontes de notícia reais (cap 10 no schema). Default [].
-    news: sanitizeNews(args.news ?? []),
+    // Título e link viram "fontes" na tela: item que cita casa de apostas nem entra (#701).
+    news: sanitizeNews(args.news ?? [], { dropBookmakers: true }),
     ...(args.newsStatus ? { newsStatus: args.newsStatus } : {}),
     // #379 — fatos PRÉ-CONTADOS (espelham o tally de forma v4). Derivam do que JÁ chega
     // no input (h2h/homeForm/awayForm): ZERO fetch novo, ZERO chamada de LLM.

@@ -40,6 +40,16 @@ export const BOOKMAKER_NAME_RE =
   /(?<![\p{L}\d])(?:betano|bet365|bet\s?nacional|betfair|betsson|betway|betmgm|betboo|betwarrior|pinnacle|sportingbet|superbet|novibet|kto|pixbet|esportes\s+da\s+sorte|estrela\s*bet|galera\s*\.?\s*bet|rei\s+do\s+pitaco|parimatch|bwin|[\p{L}\d]+bet)(?![\p{L}\d])/iu;
 export const HOUSE_RE =
   /casas?\s+de\s+apostas?|(?:odds?|margem)\s+da\s+(?:sua\s+)?casa/iu;
+
+/**
+ * O texto (ou link) cita casa de apostas, por marca ou por "casa de apostas". Regra do
+ * produto: nenhum nome de casa chega à tela (#571), inclusive o patrocínio na notícia
+ * ("Brasileirão Betano").
+ */
+export function namesBookmaker(text: string): boolean {
+  return BOOKMAKER_NAME_RE.test(text) || HOUSE_RE.test(text);
+}
+
 export const URL_RE = /https?:\/\/|www\.|\.com\b|\.bet\b/iu;
 
 // Mandar apostar (ou falar de aposta) não cabe numa leitura de probabilidade. Lookarounds

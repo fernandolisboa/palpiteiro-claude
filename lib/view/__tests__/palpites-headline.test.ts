@@ -143,6 +143,18 @@ describe("toPalpiteHeadlineView", () => {
     expect(v.sources).toEqual(sources);
   });
 
+  it("#701: fonte gravada com casa de apostas no título ou no link não aparece", () => {
+    const ok = { title: "Pedro volta", url: "https://ge.globo.com/a" };
+    const bad = [
+      { title: "Tabela do Brasileirão Betano", url: "https://ge.globo.com/b" },
+      { title: "Onde assistir", url: "https://ge.globo.com/brasileirao-betano/c" },
+    ];
+    const view = (sources: typeof bad) =>
+      toPalpiteHeadlineView(source({ headline: { ...headline, sources } }));
+    expect(view([ok, ...bad]).sources).toEqual([ok]);
+    expect(view(bad).sources).toBeUndefined();
+  });
+
   it("#378: view.sources é undefined quando a manchete não carrega sources (sets pré-#377)", () => {
     // O fixture `headline` não tem sources → o passthrough rende undefined (seção escondida).
     expect(toPalpiteHeadlineView(source()).sources).toBeUndefined();
