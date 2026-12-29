@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { BODY_CLASS } from "@/app/fonts";
+import { FocusKeeper } from "@/components/focus-keeper";
 import { SiteFooter } from "@/components/site-footer";
+import { SkipLink } from "@/components/skip-link";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeScript } from "@/components/theme-script";
 import { TimezoneSync } from "@/components/timezone-sync";
@@ -47,9 +49,11 @@ export default function RootLayout({
       <body className={BODY_CLASS}>
         <ThemeScript />
         <ThemeProvider {...THEME_PROVIDER_PROPS}>
+          <SkipLink />
           {children}
           <SiteFooter />
         </ThemeProvider>
+        <FocusKeeper />
         <TimezoneSync />
         <VersionChecker />
       </body>

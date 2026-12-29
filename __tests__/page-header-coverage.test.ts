@@ -64,8 +64,13 @@ describe("cabeçalho único nas telas logadas", () => {
     expect(missing).toEqual([]);
   });
 
-  it("em components/, só o PageHeader e o PageHeading do admin têm <h1>", () => {
+  it("em components/, só o PageHeader, o PageHeading do admin e o palpite público têm <h1>", () => {
     const withH1 = tsxFiles(join(ROOT, "components")).filter(hasH1).map(rel).sort();
-    expect(withH1).toEqual(["components/admin/page-heading.tsx", "components/page-header.tsx"]);
+    // O palpite público (/p/[id]) não tem cabeçalho de página: o título é o do cartão.
+    expect(withH1).toEqual([
+      "components/admin/page-heading.tsx",
+      "components/page-header.tsx",
+      "components/palpites/public-palpite.tsx",
+    ]);
   });
 });

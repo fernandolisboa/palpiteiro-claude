@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 
@@ -10,6 +11,8 @@ import { toPredictionDetailView } from "@/lib/view/dashboard";
 import { RevisitRefresh } from "@/components/revisit-refresh";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Análise do usuário" };
 
 type PageProps = {
   params: Promise<{ userId: string; predictionId: string }>;

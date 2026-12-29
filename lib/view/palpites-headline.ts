@@ -222,6 +222,7 @@ export function toPalpiteHeadlineViewFromSet(
  * forma inválida vira null (sem placar), confiança fora das três palavras vira null.
  */
 export function toListPalpiteView(source: {
+  id: string;
   verdict: string;
   narrative: string;
   confidence: string | null;
@@ -233,6 +234,7 @@ export function toListPalpiteView(source: {
       ? source.confidence
       : null;
   return {
+    id: source.id,
     verdict: source.verdict,
     probableScore: score.success ? { home: score.data.home, away: score.data.away } : null,
     confidence,

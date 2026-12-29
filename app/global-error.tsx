@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import "./globals.css";
 import { BODY_CLASS } from "@/app/fonts";
 import { ThemeProvider } from "@/components/theme-provider";
+import { MAIN_ID } from "@/components/skip-link";
 import { Button } from "@/components/ui/button";
 import { serverReachable } from "@/lib/client/server-reachable";
 import { THEME_PROVIDER_PROPS } from "@/lib/theme";
@@ -46,7 +47,7 @@ export default function GlobalError({
       <body className={BODY_CLASS}>
         <title>Algo deu errado · Palpiteiro</title>
         <ThemeProvider {...THEME_PROVIDER_PROPS}>
-          <main className="mx-auto flex min-h-screen max-w-narrow flex-col items-center justify-center gap-4 bg-background px-6 text-center text-foreground">
+          <main id={MAIN_ID} tabIndex={-1} className="outline-none mx-auto flex min-h-screen max-w-narrow flex-col items-center justify-center gap-4 bg-background px-6 text-center text-foreground">
             <TriangleAlert className="size-9 text-warn-fg" strokeWidth={1.25} />
             <h1 className="text-display-sm font-medium tracking-tight">
               Algo deu errado
@@ -62,7 +63,7 @@ export default function GlobalError({
               </code>
             )}
             <div className="flex items-center gap-2 pt-2">
-              <Button size="sm" onClick={retry} disabled={retrying}>
+              <Button size="sm" onClick={retry} pending={retrying}>
                 <RefreshCcw className="size-3.5" />{" "}
                 {retrying ? "Tentando…" : "Tentar novamente"}
               </Button>

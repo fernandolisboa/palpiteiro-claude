@@ -227,6 +227,9 @@ export function PalpiteHero({
         ? (state.palpiteError ?? null)
         : null
       : state.error;
+  // Fim do run pra quem está com o foco em outra parte da página (o foco que estava no
+  // botão vai pro palpite novo ou pro erro, ADR 0076).
+  const finishedNotice = error ? "Não rolou dessa vez." : state?.ok ? "Palpite pronto." : null;
   // "Ver raciocínio" (ADR 0065): durante o run, as etapas ao vivo; depois, as gravadas
   // com o palpite exibido. Run que terminou sem set novo (falhou, ou a síntese não saiu)
   // segue mostrando as próprias etapas, nunca as do palpite anterior. Um diálogo só,
@@ -245,6 +248,7 @@ export function PalpiteHero({
   return (
     <form
       data-tour="palpite"
+      data-focus-scope=""
       action={formAction}
       onSubmit={(e) => {
         // Com JS o envio vai pela rota de streaming; o `action` do form só atende antes
@@ -281,7 +285,7 @@ export function PalpiteHero({
       {/* Região viva sempre montada (o corpo desmonta no pending): o leitor de tela anuncia
           quando o texto troca. Vazia durante o envio, pra repetir o mesmo aviso. */}
       <p role="status" className="sr-only">
-        {pending ? "" : (contextNotice ?? "")}
+        {pending ? "" : [finishedNotice, contextNotice].filter(Boolean).join(" ")}
       </p>
       <HeroBody
         heroPalpite={heroPalpite}
@@ -474,9 +478,13 @@ function PopulatedHero({
             ("Vai dar Palmeiras / provável 2–1"), o registro D-leaning que o dono
             escolheu — não veredito + stat-row separado. */}
         <div className="flex flex-col gap-2">
-          <p className="max-w-reading text-balance text-display-lg font-medium leading-[1.08] tracking-tight text-foreground lg:text-display-xl">
+          <h2
+            tabIndex={-1}
+            data-focus-fallback=""
+            className="max-w-reading text-balance text-display-lg font-medium leading-[1.08] tracking-tight text-foreground outline-none lg:text-display-xl"
+          >
             {view.verdict}
-          </p>
+          </h2>
           {settled ? (
             <SettledReceipt
               probableScore={view.probableScore}
@@ -553,6 +561,7 @@ function PopulatedHero({
         <div className="@container">
           <div
             data-testid="palpite-actions"
+            data-focus-scope=""
             className="grid grid-cols-1 items-start justify-items-start gap-x-2 gap-y-1 @min-[18.75rem]:grid-cols-[repeat(2,max-content)] @min-[40rem]:grid-cols-[repeat(4,max-content)]"
           >
             {analyzable && (
@@ -703,7 +712,9 @@ function ShareButton({
         size="sm"
         variant="ghost"
         onClick={onClick}
-        disabled={busy}
+        pending={busy}
+        // "Parar de compartilhar" some depois do clique: o foco vem pra cá.
+        data-focus-fallback=""
         aria-live="polite"
         className="self-start text-palpite-strong-fg hover:bg-palpite-soft"
       >
@@ -720,7 +731,7 @@ function ShareButton({
           size="sm"
           variant="ghost"
           onClick={onUnshare}
-          disabled={busy}
+          pending={busy}
           // Linha própria: é a ação secundária e a mais longa; numa coluna ela alargaria
           // o par de cima e estouraria o card no celular.
           className="col-span-full self-start text-muted-foreground hover:bg-palpite-soft"
@@ -729,7 +740,10 @@ function ShareButton({
         </Button>
       )}
       {error && (
-        <span className="col-span-full text-meta tracking-tight text-muted-foreground">
+        <span
+          role="alert"
+          className="col-span-full text-meta tracking-tight text-muted-foreground"
+        >
           {error}
         </span>
       )}
@@ -767,7 +781,11 @@ function EmptyHero({
         <div className="flex flex-col gap-2">
           {error && <InlineError error={error} />}
           <Kicker />
-          <p className="text-body tracking-tight text-muted-foreground">
+          <p
+            tabIndex={-1}
+            data-focus-fallback=""
+            className="text-body tracking-tight text-muted-foreground outline-none"
+          >
             {EMPTY_HERO_UNAVAILABLE_COPY[unavailable ?? "finished"]}
           </p>
         </div>
@@ -781,9 +799,13 @@ function EmptyHero({
         {error && <InlineError error={error} />}
         {contextNotice && <ContextNotice notice={contextNotice} />}
         <Kicker />
-        <p className="max-w-reading text-balance text-display-md font-medium leading-tight tracking-tight text-foreground">
+        <h2
+          tabIndex={-1}
+          data-focus-fallback=""
+          className="max-w-reading text-balance text-display-md font-medium leading-tight tracking-tight text-foreground outline-none"
+        >
           E aí, quem leva esse jogo?
-        </p>
+        </h2>
         {fanOutEnabled ? (
           <>
             <p className="max-w-reading text-body leading-relaxed tracking-tight text-muted-foreground">
@@ -840,7 +862,7 @@ function UserContextField({
       onToggle={(e) => onOpenChange(e.currentTarget.open)}
       className="group max-w-reading"
     >
-      <summary className="w-fit cursor-pointer rounded-sm text-body-sm tracking-tight text-palpite-strong-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-palpite-border">
+      <summary className="-my-1 w-fit cursor-pointer py-1 rounded-sm text-body-sm tracking-tight text-palpite-strong-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-palpite-border">
         Contexto extra (opcional)
       </summary>
       <div className="mt-2 flex flex-col gap-1.5">
@@ -1174,6 +1196,9 @@ function InlineError({ error }: { error: string }) {
       variant="warn"
       icon={<TriangleAlert className="size-4" />}
       title="Não rolou dessa vez"
+      tabIndex={-1}
+      data-focus-fallback=""
+      className="outline-none"
     >
       <span className="text-body-sm leading-relaxed tracking-tight text-muted-foreground">
         {error}

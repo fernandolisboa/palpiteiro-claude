@@ -6,16 +6,16 @@ import { Card } from "@/components/ui/card";
 
 export default function BolaoNotFound() {
   return (
-    <main className="bg-background text-foreground">
+    <div className="bg-background text-foreground">
       <div className="mx-auto w-full max-w-narrow px-5 pt-16">
         <Card className="px-6 py-10 text-center">
           <div className="flex flex-col items-center gap-4">
             <span className="text-meta uppercase tracking-eyebrow text-muted-foreground">
               404
             </span>
-            <span className="text-display-sm font-medium tracking-tight">
+            <h1 className="text-display-sm font-medium tracking-tight">
               Bolão não encontrado
-            </span>
+            </h1>
             <span className="max-w-[280px] text-body-sm text-muted-foreground tracking-tight">
               Ele pode ter sido excluído, ou o link não é de um bolão seu.
             </span>
@@ -27,6 +27,6 @@ export default function BolaoNotFound() {
           </div>
         </Card>
       </div>
-    </main>
+    </div>
   );
 }

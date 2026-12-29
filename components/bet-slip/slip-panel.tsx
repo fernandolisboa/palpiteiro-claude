@@ -8,6 +8,7 @@ import { SlipExplain } from "@/components/bet-slip/slip-explain";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { pendingProps } from "@/lib/client/pending-props";
 import { formatOdd, formatPct } from "@/lib/format-number";
 import { cn } from "@/lib/utils";
 import type {
@@ -42,17 +43,22 @@ export function SlipPanel() {
   // seleções na tabela, que ficam pro próximo registro.
   const { legs, mode, registering } = slip;
   return (
-    <Card className="gap-0 overflow-hidden p-0">
+    <Card data-focus-scope className="gap-0 overflow-hidden p-0">
       <div className="flex items-center justify-between px-4 pt-3 pb-2">
-        <span className="text-meta uppercase tracking-eyebrow text-muted-foreground">
+        {/* Recebe o foco quando a lista esvazia (limpar, remover a última); com a avaliação
+            na tela, quem recebe é o título dela. */}
+        <h2
+          tabIndex={-1}
+          data-focus-fallback={slip.registerState?.ok ? undefined : ""}
+          className="text-meta uppercase tracking-eyebrow text-muted-foreground outline-none"
+        >
           suas apostas{legs.length > 0 ? ` (${legs.length})` : ""}
-        </span>
+        </h2>
         {legs.length > 0 && (
           <button
             type="button"
-            onClick={slip.clear}
-            disabled={registering}
-            className="text-meta uppercase tracking-label text-muted-foreground hover:text-foreground disabled:opacity-40"
+            {...pendingProps(registering, slip.clear)}
+            className="text-meta uppercase tracking-label text-muted-foreground hover:text-foreground aria-disabled:opacity-40"
           >
             limpar
           </button>
@@ -74,13 +80,14 @@ export function SlipPanel() {
           >
             <ModeButton
               active={mode === "simples"}
-              disabled={registering}
+              pending={registering}
               onClick={() => slip.setMode("simples")}>
               Simples
             </ModeButton>
             <ModeButton
               active={mode === "combinada"}
-              disabled={!slip.canCombine || registering}
+              disabled={!slip.canCombine}
+              pending={registering}
               onClick={() => slip.setMode("combinada")}
             >
               Combinada
@@ -99,9 +106,8 @@ export function SlipPanel() {
                 <button
                   type="button"
                   aria-label={`remover ${leg.label}`}
-                  onClick={() => slip.remove(leg.id)}
-                  disabled={registering}
-                  className="rounded-sm text-muted-fg-2 hover:text-destructive disabled:opacity-40"
+                  {...pendingProps(registering, () => slip.remove(leg.id))}
+                  className="rounded-sm text-muted-fg-2 hover:text-destructive aria-disabled:opacity-40"
                 >
                   <X className="size-4" />
                 </button>
@@ -199,7 +205,7 @@ export function SlipPanel() {
             <p className="text-body-sm text-muted-foreground tracking-tight">{slip.notice}</p>
           )}
 
-          <Button type="submit" disabled={slip.registering}>
+          <Button type="submit" pending={slip.registering}>
             {slip.registering ? "Registrando…" : "Registrar apostas"}
           </Button>
         </form>
@@ -237,11 +243,13 @@ export function SlipPanel() {
 function ModeButton({
   active,
   disabled,
+  pending,
   onClick,
   children,
 }: {
   active: boolean;
   disabled?: boolean;
+  pending?: boolean;
   onClick: () => void;
   children: React.ReactNode;
 }) {
@@ -250,9 +258,9 @@ function ModeButton({
       type="button"
       aria-pressed={active}
       disabled={disabled}
-      onClick={onClick}
+      {...pendingProps(pending, onClick)}
       className={cn(
-        "rounded-sm px-3 py-1 text-meta uppercase tracking-label transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-40",
+        "rounded-sm px-3 py-1 text-meta uppercase tracking-label transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-40 aria-disabled:opacity-40",
         active ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
       )}
     >
@@ -266,10 +274,14 @@ function ModeButton({
 function Evaluation({ view, registered }: { view: SlipEvaluationView; registered: number }) {
   return (
     <div className="flex flex-col gap-3 px-4 py-3" aria-live="polite">
-      <span className="text-meta uppercase tracking-eyebrow text-muted-foreground">
+      <h3
+        tabIndex={-1}
+        data-focus-fallback=""
+        className="text-meta uppercase tracking-eyebrow text-muted-foreground outline-none"
+      >
         {registered === 1 ? "aposta registrada" : `${registered} apostas registradas`} ·
         nossa avaliação
-      </span>
+      </h3>
       {view.legs.map((leg, i) => (
         <LegEvaluation key={i} leg={leg} />
       ))}

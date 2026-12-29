@@ -380,6 +380,7 @@ export async function getPendingPalpiteSettlements(
 
 /** Os campos da manchete que a lista de jogos mostra (sem o resto do jsonb). */
 export type ListPalpiteHeadlineRow = {
+  id: string;
   verdict: string;
   narrative: string;
   confidence: string | null;
@@ -401,6 +402,7 @@ export async function getLatestPalpiteHeadlinesForMatches(args: {
   const rows = await db
     .selectDistinctOn([palpiteSets.matchId], {
       matchId: palpiteSets.matchId,
+      id: palpiteSets.id,
       verdict: sql<string | null>`${palpiteSets.headline}->>'verdict'`,
       narrative: sql<string | null>`${palpiteSets.headline}->>'narrative'`,
       confidence: sql<string | null>`${palpiteSets.headline}->>'confidence'`,
@@ -419,6 +421,7 @@ export async function getLatestPalpiteHeadlinesForMatches(args: {
   for (const r of rows) {
     if (!r.verdict) continue;
     out.set(r.matchId, {
+      id: r.id,
       verdict: r.verdict,
       narrative: r.narrative ?? "",
       confidence: r.confidence,

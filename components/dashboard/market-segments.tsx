@@ -179,9 +179,9 @@ export function MarketSegments({
   if (segments.length === 0) return null;
   return (
     <section className="flex flex-col gap-3">
-      <span className="text-meta uppercase tracking-eyebrow text-muted-foreground">
+      <h3 className="text-meta uppercase tracking-eyebrow text-muted-foreground">
         por mercado
-      </span>
+      </h3>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {segments.map((segment) => (
           <MarketSegmentCard key={segment.marketKey} segment={segment} />

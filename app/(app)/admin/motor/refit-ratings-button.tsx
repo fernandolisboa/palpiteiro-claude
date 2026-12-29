@@ -33,11 +33,8 @@ export function RefitRatingsButton() {
         type="submit"
         size="sm"
         variant="outline"
-        aria-disabled={pending}
+        pending={pending}
         aria-busy={pending}
-        onClick={(e) => {
-          if (pending) e.preventDefault();
-        }}
       >
         {pending ? "Reajustando…" : "Reajustar agora"}
       </Button>

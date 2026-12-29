@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { IntentLink } from "@/components/intent-link";
 
+import { MAIN_ID } from "@/components/skip-link";
 import { Wordmark } from "@/components/wordmark";
 import { PublicPalpite } from "@/components/palpites/public-palpite";
 import { leagueToKey } from "@/lib/format";
@@ -74,7 +75,7 @@ export default async function PublicPalpitePage({ params }: PageProps) {
   if (!shared) notFound();
 
   return (
-    <main className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Chrome público mínimo e auto-contido: só a marca, sem nav/back/AppShell (que
           puxam contexto autenticado). A marca linka pra landing `/` (on-ramp de crescimento,
           #444) — firewall-safe: `/` é pública/estática, sem linguagem de valor. */}
@@ -86,9 +87,9 @@ export default async function PublicPalpitePage({ params }: PageProps) {
           <Wordmark />
         </IntentLink>
       </header>
-      <div className="mx-auto w-full max-w-content px-5 py-8">
+      <main id={MAIN_ID} tabIndex={-1} className="mx-auto w-full max-w-content px-5 py-8 outline-none">
         <PublicPalpite view={shared.view} match={shared.match} />
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

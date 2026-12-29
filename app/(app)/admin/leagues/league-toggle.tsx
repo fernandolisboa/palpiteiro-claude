@@ -24,7 +24,7 @@ export function LeagueToggle({ league, label, active }: Props) {
         type="submit"
         size="sm"
         variant={active ? "outline" : "default"}
-        disabled={pending}
+        pending={pending}
         aria-label={`${active ? "Desligar" : "Ligar"} ${label}`}
       >
         {pending ? "Salvando…" : active ? "Desligar" : "Ligar"}

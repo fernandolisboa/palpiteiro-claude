@@ -14,7 +14,7 @@ const sameIds = (a: readonly string[], b: readonly string[]) =>
 // leitor de tela anuncia a explicação quando chega.
 export function SlipExplain({ slipIds }: { slipIds: string[] }) {
   return (
-    <div aria-live="polite">
+    <div data-focus-scope aria-live="polite">
       <SlipExplainContent slipIds={slipIds} />
     </div>
   );
@@ -32,9 +32,13 @@ function SlipExplainContent({ slipIds }: { slipIds: string[] }) {
     const { explanation } = state;
     return (
       <div className="flex flex-col gap-3 px-4 pb-3">
-        <span className="text-meta tracking-eyebrow text-muted-foreground uppercase">
+        <h3
+          tabIndex={-1}
+          data-focus-fallback=""
+          className="text-meta tracking-eyebrow text-muted-foreground uppercase outline-none"
+        >
           explicação com IA
-        </span>
+        </h3>
         <p className="text-body-sm text-foreground leading-relaxed tracking-tight">
           {explanation.summary}
         </p>
@@ -76,7 +80,7 @@ function SlipExplainContent({ slipIds }: { slipIds: string[] }) {
         size="sm"
         variant="outline"
         className="w-fit"
-        disabled={slip.explaining}
+        pending={slip.explaining}
       >
         {slip.explaining ? "Explicando…" : "Explicar com IA"}
       </Button>

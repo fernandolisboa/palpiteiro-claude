@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 // (o `app/not-found.tsx` embrulha no AppShell, que lê a sessão).
 export function NotFoundContent() {
   return (
-    <main className="bg-background text-foreground">
+    <div className="bg-background text-foreground">
       <div className="mx-auto w-full max-w-narrow px-5 pt-16">
         <Card className="px-6 py-10 text-center">
           <div className="flex flex-col items-center gap-4">
@@ -29,6 +29,6 @@ export function NotFoundContent() {
           </div>
         </Card>
       </div>
-    </main>
+    </div>
   );
 }

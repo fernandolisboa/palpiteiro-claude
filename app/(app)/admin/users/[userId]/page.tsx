@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Inbox } from "lucide-react";
 import { z } from "zod";
@@ -26,6 +27,8 @@ import { firstParams, type RawSearchParams } from "@/lib/view/search-params";
 import { RevisitRefresh } from "@/components/revisit-refresh";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Usuário" };
 
 type PageProps = {
   params: Promise<{ userId: string }>;

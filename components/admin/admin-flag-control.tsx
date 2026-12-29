@@ -34,7 +34,7 @@ export function AdminFlagControl({ flag, current }: Props) {
             type="submit"
             size="sm"
             variant={current ? "outline" : "default"}
-            disabled={pending}
+            pending={pending}
             aria-label={`${current ? "Desligar" : "Ligar"} ${flag.label}`}
           >
             {pending ? "Salvando…" : current ? "Desligar" : "Ligar"}
@@ -56,7 +56,7 @@ export function AdminFlagControl({ flag, current }: Props) {
               </option>
             ))}
           </Select>
-          <Button type="submit" size="sm" disabled={pending}>
+          <Button type="submit" size="sm" pending={pending}>
             {pending ? "Salvando…" : "Salvar"}
           </Button>
         </div>

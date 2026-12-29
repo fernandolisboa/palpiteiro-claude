@@ -469,7 +469,7 @@ function AnalyzeForm({
         modelo recalcula. Conta 1 do seu limite diário de palpites. Não escreva dados
         pessoais.
       </p>
-      <Button type="submit" size="sm" disabled={!ready || pending} className="w-fit">
+      <Button type="submit" size="sm" disabled={!ready} pending={pending} className="w-fit">
         {pending ? "Analisando…" : "Analisar meu palpite"}
       </Button>
       {palpite === null && (
@@ -497,9 +497,9 @@ function AnalysisCard({
   return (
     <Card className="gap-0 overflow-hidden p-0" data-testid="seu-palpite-analysis">
       <div className="flex flex-col gap-1 px-4 pt-3.5 pb-3">
-        <span className="text-meta uppercase tracking-eyebrow text-muted-foreground">
+        <h2 className="text-meta uppercase tracking-eyebrow text-muted-foreground">
           sua última análise{a.liveLabel ? ` · ${a.liveLabel}` : ""} · {a.createdAgo}
-        </span>
+        </h2>
         <span className="text-body font-medium tracking-tight">{a.palpiteLabel}</span>
       </div>
       <Separator />

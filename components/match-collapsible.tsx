@@ -24,21 +24,23 @@ export function MatchCollapsible({ title, meta, defaultOpen = false, children }:
   return (
     <Card className="gap-0 overflow-hidden p-0">
       <Collapsible open={open} onOpenChange={setOpen}>
-        <CollapsibleTrigger className="flex w-full items-center justify-between px-4 py-3.5 text-left transition-colors hover:bg-surface-2">
-          <span className="flex items-center gap-2 text-body font-medium tracking-tight">
-            <span className="text-muted-fg-2">
-              <ChevronRight
-                className={cn("size-3.5 transition-transform", open && "rotate-90")}
-              />
+        <h2>
+          <CollapsibleTrigger className="flex w-full items-center justify-between px-4 py-3.5 text-left transition-colors hover:bg-surface-2">
+            <span className="flex items-center gap-2 text-body font-medium tracking-tight">
+              <span className="text-muted-fg-2">
+                <ChevronRight
+                  className={cn("size-3.5 transition-transform", open && "rotate-90")}
+                />
+              </span>
+              {title}
             </span>
-            {title}
-          </span>
-          {meta && (
-            <span className="font-mono text-meta tabular-nums text-muted-foreground">
-              {meta}
-            </span>
-          )}
-        </CollapsibleTrigger>
+            {meta && (
+              <span className="font-mono text-meta tabular-nums text-muted-foreground">
+                {meta}
+              </span>
+            )}
+          </CollapsibleTrigger>
+        </h2>
         {children && (
           <CollapsibleContent>
             <Separator />

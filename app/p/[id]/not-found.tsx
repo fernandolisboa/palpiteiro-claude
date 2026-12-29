@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { MAIN_ID } from "@/components/skip-link";
 import { Wordmark } from "@/components/wordmark";
 import { NEUTRAL_DESCRIPTION } from "@/app/p/[id]/load-shared-palpite";
 
@@ -23,18 +24,22 @@ export const metadata: Metadata = {
 // limpa (sem nav/AppShell autenticados). Não é o 404 da raiz autenticada/landing.
 export default function PublicPalpiteNotFound() {
   return (
-    <main className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border/60 px-5 py-4">
         <Wordmark />
       </header>
-      <div className="mx-auto flex w-full max-w-content flex-col gap-2 px-5 py-16">
+      <main
+        id={MAIN_ID}
+        tabIndex={-1}
+        className="mx-auto flex w-full max-w-content flex-col gap-2 px-5 py-16 outline-none"
+      >
         <h1 className="text-display-md font-medium tracking-tight">
           Esse palpite não está disponível.
         </h1>
         <p className="text-body tracking-tight text-muted-foreground">
           O link pode ter expirado ou o palpite deixou de ser compartilhado.
         </p>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

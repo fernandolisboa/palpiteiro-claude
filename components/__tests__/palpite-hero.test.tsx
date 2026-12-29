@@ -846,7 +846,7 @@ describe("PalpiteHero — Contexto extra (#565)", () => {
     await h.submit();
     // O MESMO nó (não remontado) com o texto novo.
     expect(h.container.querySelector('[role="status"]')).toBe(live);
-    expect(live?.textContent).toBe(NOTICE);
+    expect(live?.textContent).toBe(`Palpite pronto. ${NOTICE}`);
     expect(h.container.querySelector("details")!.open).toBe(true);
     expect(h.textarea().value).toBe(TEXT);
     await h.cleanup();

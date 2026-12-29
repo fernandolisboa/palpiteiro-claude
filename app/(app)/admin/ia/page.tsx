@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { AdminSubTabs } from "@/components/admin/admin-sub-tabs";
@@ -21,6 +22,8 @@ import {
 import { RevisitRefresh } from "@/components/revisit-refresh";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Assistente de IA" };
 
 // Assistente de IA · modelos (#633; antes /admin/settings): o modelo de linguagem,
 // seus parâmetros e as flags de IA. As flags do motor e o Dixon-Coles moram em
