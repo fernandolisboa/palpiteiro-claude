@@ -75,3 +75,7 @@ A notícia do ge passa a ser dado guardado por jogo e insumo do modelo (ADR 0052
 4. **`makeSnippet` cai no começo do corpo** quando o item não tem linha fina (`atom:subtitle`). O trecho pode ser só a abertura da matéria, e a extração lê com isso em mente.
 5. **Feed robusto.** Feed que falha mantém o último lote usável. Feed parcial (um lado caiu) completa o lado que caiu com os itens desse lado no último lote usável, na ordem do ranking em que o lote foi montado (dentro da janela de 72h), então o lote não "esquece" a notícia nem troca uma matéria prioritária por outra mais nova. Sem lote anterior, usa o que está em `match_news` na janela, mais novo primeiro. Lote vazio com adversário fora da tabela (`unknown_opponent`) não é usável.
 6. **A análise lê o lote na C2.** Nesta etapa a análise por usuário segue intocada: continua buscando a notícia ao vivo pra síntese (adendo #670). Na C2 o predict passa a ler o lote guardado (`resolveMatchNews`).
+
+## Adendo (2026-12-29, #701): a taxa por busca entra no custo gravado
+
+`ai_calls.costUsd` tinha só os tokens, e o painel mostrava menos do que a Anthropic cobra. Agora o adapter lê `usage.server_tool_use.web_search_requests` (somado entre retomadas de `pause_turn`) e `calculateCost` soma US$ 0,01 por busca (US$ 10 por 1.000, conferido na documentação oficial nesta data; busca que falha não é cobrada nem contada). Sem coluna nova. As linhas antigas ficam como estão, com o custo a menos.

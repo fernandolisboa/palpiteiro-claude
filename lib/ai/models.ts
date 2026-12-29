@@ -71,6 +71,10 @@ export type AIModel = {
 // Escrita no cache com TTL de 5 min (o único que o app usa): 1,25× o preço de input.
 export const CACHE_WRITE_MULTIPLIER = 1.25;
 
+// Busca na web da Anthropic: US$ 10 por 1.000 buscas, além dos tokens, igual em todo
+// modelo (conferido na documentação oficial em 2026-12-29).
+export const WEB_SEARCH_PRICE_PER_REQUEST = 0.01;
+
 // Modelo do registry estático: o id é um dos conferidos.
 export type PinnedModel = AIModel & { id: AIModelId };
 

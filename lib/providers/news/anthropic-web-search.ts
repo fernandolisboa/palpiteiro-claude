@@ -264,9 +264,8 @@ export async function getNewsByMatchViaWebSearch(
     );
   }
 
-  // Loga o ai_call (status ok). costUsd = SÓ tokens (pelo preço do modelo que serviu); a
-  // taxa de ~$0,01/busca da web search NÃO entra aqui — é metered out-of-band (ADR 0032
-  // §4 / CLAUDE.md). Swallow do insert que falha (mirror generatePalpites 12a): o
+  // Loga o ai_call (status ok). costUsd = tokens (pelo preço do modelo que serviu) + a
+  // taxa por busca (`webSearchRequests` do usage, #701). Swallow do insert que falha (mirror generatePalpites 12a): o
   // resultado SOBREVIVE à falha do log de auditoria.
   const cost = calculateCost({
     model: served,

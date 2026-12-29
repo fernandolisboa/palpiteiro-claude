@@ -30,6 +30,18 @@ describe("calculateCost — preço lido do AIModel", () => {
     ).toBe(24);
   });
 
+  it("busca na web (#701): US$ 0,01 por busca, somado aos tokens", () => {
+    const tokens = {
+      model: MODEL_REGISTRY["claude-haiku-5-5"],
+      inputTokens: 10_000,
+      outputTokens: 1_000,
+    };
+    expect(calculateCost({ ...tokens, webSearchRequests: 3 })).toBeCloseTo(
+      calculateCost(tokens) + 0.03,
+      10,
+    );
+  });
+
   it("Sonnet 5.5: $2 in + $10 out per 1M → 12 for 1M+1M", () => {
     expect(
       calculateCost({

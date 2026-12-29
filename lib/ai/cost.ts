@@ -1,6 +1,7 @@
 import {
   CACHE_WRITE_MULTIPLIER,
   TYPESAFE_PRICE_PER_MTOK_INPUT,
+  WEB_SEARCH_PRICE_PER_REQUEST,
   type AIModel,
 } from "./models";
 
@@ -14,12 +15,15 @@ import {
 // Prompt caching (ADR 0071): da parte do input que foi escrita no cache cobra-se 1,25×,
 // da lida, `cacheReadMultiplier`× e o resto sai pelo preço cheio. Sem os campos de
 // cache, tudo sai pelo preço cheio (o custo de antes, nunca a menos).
+//
+// Busca na web (#701): cobrada por busca, fora dos tokens.
 export function calculateCost(args: {
   model: AIModel;
   inputTokens: number;
   outputTokens: number;
   cacheCreationInputTokens?: number;
   cacheReadInputTokens?: number;
+  webSearchRequests?: number;
 }): number {
   const m = args.model;
   const rates =
@@ -33,7 +37,9 @@ export function calculateCost(args: {
     uncached * rates.inputPricePerMTok +
     written * rates.inputPricePerMTok * CACHE_WRITE_MULTIPLIER +
     read * rates.inputPricePerMTok * m.cacheReadMultiplier;
-  return (inputCost + args.outputTokens * rates.outputPricePerMTok) / 1_000_000;
+  const tokenCost =
+    (inputCost + args.outputTokens * rates.outputPricePerMTok) / 1_000_000;
+  return tokenCost + (args.webSearchRequests ?? 0) * WEB_SEARCH_PRICE_PER_REQUEST;
 }
 
 // Custo de uma chamada de julgamentos JEV (ADR 0041): só input é cobrado.
