@@ -6,13 +6,10 @@ import {
   ODDS_SNAPSHOT_FRESHNESS_MS,
   oddsFreshnessMsForKickoff,
 } from "@/lib/odds/freshness-window";
-import { CLV_CAPTURE_LOOKAHEAD_MS } from "@/lib/odds/clv-window";
 
 // oddsFreshnessMsForKickoff é PURA (now injetável). A janela larga (60min) só vale
-// pra jogos distantes (>24h); o piso (30min) cobre os iminentes — incluindo, por
-// construção, o conjunto de captura do CLV (KO ≤90min). O cutoff de 24h NUNCA pode
-// descer abaixo do CLV_CAPTURE_LOOKAHEAD_MS (90min), senão um snapshot de 31-59min
-// seria "fresco", o fetch de fechamento seria pulado e o CLV degradaria pra ≈0.
+// pra jogos distantes (>24h); o piso (30min) cobre os iminentes. A validade do cron de
+// fechamento é outra (closingCaptureFreshnessMs, closing-line.pglite.test.ts).
 describe("oddsFreshnessMsForKickoff", () => {
   const now = new Date("2026-05-15T12:00:00Z");
 
@@ -35,16 +32,6 @@ describe("oddsFreshnessMsForKickoff", () => {
     expect(oddsFreshnessMsForKickoff(kickoff, now)).toBe(
       ODDS_SNAPSHOT_FRESHNESS_MS,
     );
-  });
-
-  it("KO em 90min (boundary de captura do CLV) → piso (30min): protege a closing line", () => {
-    const kickoff = new Date(now.getTime() + CLV_CAPTURE_LOOKAHEAD_MS); // 90min
-    expect(oddsFreshnessMsForKickoff(kickoff, now)).toBe(
-      ODDS_SNAPSHOT_FRESHNESS_MS,
-    );
-    // Invariante explícita: o cutoff de "distante" tem que ficar acima da janela de
-    // captura do CLV, senão a janela larga vazaria pro conjunto de fechamento.
-    expect(KICKOFF_FAR_THRESHOLD_MS).toBeGreaterThan(CLV_CAPTURE_LOOKAHEAD_MS);
   });
 
   it("kickoff undefined → piso (30min, back-compat)", () => {

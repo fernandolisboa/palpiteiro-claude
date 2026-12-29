@@ -163,7 +163,7 @@ export async function getLatestSelectionOddsSnapshots(args: {
  * callers que o omitem (predict.ts, leituras) mantêm EXATAMENTE o comportamento de
  * hoje (back-compat por construção). `ensureOddsSnapshotsFresh` passa uma janela em
  * função do tempo-até-kickoff (oddsFreshnessMsForKickoff) — mais larga só pra jogos
- * distantes (>24h), nunca pro conjunto de captura do CLV (KO ≤90min).
+ * distantes (>24h) — ou a do cron de fechamento (closingCaptureFreshnessMs).
  */
 export async function getLatestFreshSelectionOddsSnapshots(
   args: { matchId: string; dbMarketKey: string; params?: { line: number } },
