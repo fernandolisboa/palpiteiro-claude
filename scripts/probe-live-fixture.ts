@@ -18,7 +18,7 @@ import {
 } from "@/lib/providers/sports-data/api-football/schemas";
 import {
   API_FOOTBALL_LEAGUE_IDS,
-  currentSeason,
+  seasonForDate,
   SUPPORTED_LEAGUES,
   type SupportedLeague,
 } from "@/lib/providers/sports-data/leagues";
@@ -75,7 +75,7 @@ async function resolveIds(
   const fixtures = await getFixturesByDate(
     date,
     API_FOOTBALL_LEAGUE_IDS[league],
-    currentSeason(league, new Date(`${date}T12:00:00Z`))
+    seasonForDate(league, date)
   );
   const needle = team?.toLowerCase();
   const picked = fixtures.filter(

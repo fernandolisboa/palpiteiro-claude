@@ -854,46 +854,32 @@ describe("wrapApiFootballError", () => {
 // The adapter's free `getFixturesByDate` falls back to the per-league season
 // logic in leagues.ts (Brasileirão calendar-year, Champions cross-year) via
 // `seasonForApiFootballLeagueId`. These tests pin the boundary months that
-// the previous local `currentSeason(leagueId)` in constants.ts got wrong
-// (Jan–Mar for Brasileirão returning current year instead of previous, and
-// July for Champions returning current year instead of previous).
+// matter: January for Brasileirão (new season) and July/August for Champions.
 
 describe("seasonForApiFootballLeagueId — Brasileirão (id 71)", () => {
-  it("January → previous year (off-season)", () => {
-    expect(
-      seasonForApiFootballLeagueId(71, new Date("2026-01-15T12:00:00Z"))
-    ).toBe(2025);
+  it("January → current year (the league kicks off in late January)", () => {
+    expect(seasonForApiFootballLeagueId(71, "2027-01-27")).toBe(2027);
   });
 
-  it("March → previous year (final off-season month)", () => {
-    expect(
-      seasonForApiFootballLeagueId(71, new Date("2026-03-31T23:59:59Z"))
-    ).toBe(2025);
-  });
-
-  it("April → current year (season kicks off)", () => {
-    expect(
-      seasonForApiFootballLeagueId(71, new Date("2026-04-15T12:00:00Z"))
-    ).toBe(2026);
+  it("December → current year (last round)", () => {
+    expect(seasonForApiFootballLeagueId(71, "2026-12-02")).toBe(2026);
   });
 });
 
 describe("seasonForApiFootballLeagueId — Champions League (id 2)", () => {
-  it("July → previous year (final off-season month)", () => {
-    expect(
-      seasonForApiFootballLeagueId(2, new Date("2026-07-15T12:00:00Z"))
-    ).toBe(2025);
+  it("July → current year (qualifiers of the new season)", () => {
+    expect(seasonForApiFootballLeagueId(2, "2026-07-15")).toBe(2026);
   });
 
   it("August → current year (new season starts)", () => {
     expect(
-      seasonForApiFootballLeagueId(2, new Date("2026-08-15T12:00:00Z"))
+      seasonForApiFootballLeagueId(2, "2026-08-15")
     ).toBe(2026);
   });
 
   it("January → previous year (season started prior August)", () => {
     expect(
-      seasonForApiFootballLeagueId(2, new Date("2026-01-15T12:00:00Z"))
+      seasonForApiFootballLeagueId(2, "2026-01-15")
     ).toBe(2025);
   });
 });
@@ -901,7 +887,7 @@ describe("seasonForApiFootballLeagueId — Champions League (id 2)", () => {
 describe("seasonForApiFootballLeagueId — unmapped id", () => {
   it("throws so callers can't silently use a wrong season", () => {
     expect(() =>
-      seasonForApiFootballLeagueId(999999, new Date("2026-05-15T12:00:00Z"))
+      seasonForApiFootballLeagueId(999999, "2026-05-15")
     ).toThrow(/No SupportedLeague mapped/);
   });
 });
@@ -1360,6 +1346,75 @@ describe("ApiFootballAdapter.getInjuriesByFixture — logs WARN when fixture not
     warnSpy.mockRestore();
     vi.restoreAllMocks();
     vi.useRealTimers();
+  });
+});
+
+// ─── Virada de temporada ─────────────────────────────────────────────────────
+// A API-Football filtra por data E temporada. Depois de 1º de janeiro, buscar um jogo
+// de dezembro com a temporada de hoje volta vazio: o palpite nunca fecharia.
+
+describe("jogo da temporada passada consultado depois da virada", () => {
+  const cacheKey =
+    "sports-data:api-football:fixtures:date:2026-12-02:league:71:season:2026";
+  const december = makeFixture();
+  december.fixture.date = "2026-12-02T22:00:00+00:00";
+  december.fixture.timestamp = Date.parse("2026-12-02T22:00:00Z") / 1000;
+  december.fixture.status.short = "FT";
+  december.teams.home.name = "Santos";
+  december.teams.away.name = "Botafogo";
+  december.score.fulltime = { home: 4, away: 0 };
+  const ref = {
+    league: "brasileirao_a" as const,
+    kickoffAt: "2026-12-02T22:00:00.000Z",
+    homeTeam: "Santos FC",
+    awayTeam: "Botafogo FR",
+  };
+
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2027-01-05T12:00:00.000Z"));
+    // Só a temporada certa está no cache; qualquer outra iria à rede e falharia.
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("sem rede"));
+    await inMemoryCache.set(cacheKey, { response: [december] }, 60_000);
+  });
+
+  afterEach(async () => {
+    await inMemoryCache.delete(cacheKey);
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it("getFixtureResult acha o placar", async () => {
+    const result = await new ApiFootballAdapter().getFixtureResult(ref);
+    expect(result?.regulationScore).toEqual({ home: 4, away: 0 });
+  });
+
+  it("eventos, escalação e desfalques também buscam 2026", async () => {
+    await inMemoryCache.delete(cacheKey);
+    process.env.API_FOOTBALL_KEY = "test-key";
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => new Response("{}", { status: 404 }));
+    const a = new ApiFootballAdapter();
+    vi.spyOn(a, "getFixtureByMatch").mockResolvedValue(
+      toNormalizedFixture(december, "brasileirao_a")
+    );
+    for (const call of [
+      () => a.getFixtureEvents(ref),
+      () => a.getLineups(ref),
+      () => a.getInjuriesByFixture(ref),
+    ]) {
+      fetchSpy.mockClear();
+      await call().catch(() => {});
+      const url = new URL(String(fetchSpy.mock.calls[0]![0]));
+      expect(url.searchParams.get("season")).toBe("2026");
+      expect(url.searchParams.get("date")).toBe("2026-12-02");
+    }
+  });
+
+  it("getFixtureByMatch acha o jogo", async () => {
+    const fixture = await new ApiFootballAdapter().getFixtureByMatch(ref);
+    expect(fixture?.homeTeam).toBe("Santos FC");
   });
 });
 

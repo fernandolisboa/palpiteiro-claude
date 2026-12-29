@@ -21,7 +21,7 @@ import type { NewsMatchContext, NewsResult } from "./types";
 // fail-open (qualquer falha vira "esse feed falhou", nunca exceção). Único lugar que
 // faz fetch do ge (fronteira de lib/providers).
 
-const GE_FEED_BASE = "https://ge.globo.com/rss/ge/futebol/times/";
+const GE_FEED_BASE = "https://ge.globo.com/rss/ge/";
 // User-Agent explícito, genérico (sem dado do usuário).
 const USER_AGENT = "Mozilla/5.0 (compatible; PalpiteiroNews/1.0)";
 
@@ -39,10 +39,11 @@ const STALE_FEED_MS = 7 * 24 * 3_600_000;
 const PER_TEAM_CAP = 5;
 const TOTAL_CAP = 10;
 
-// Só matéria de futebol masculino do ge: /futebol/ ou /<uf>/futebol/, menos blog,
+// Só matéria de futebol masculino do ge: /futebol/, /<uf>/futebol/ ou
+// /<uf>/<praça>/futebol/ (interior de SP: sp/tem-esporte), menos blog,
 // fantasy (gato-mestre/cartola), internacional e feminino.
 const GE_ORIGIN = "https://ge.globo.com";
-const GE_PATH_ALLOW = /^https:\/\/ge\.globo\.com\/(?:[a-z]{2}\/)?futebol\//;
+const GE_PATH_ALLOW = /^https:\/\/ge\.globo\.com\/(?:[a-z]{2}\/(?:[a-z-]+\/)?)?futebol\//;
 const GE_PATH_DENY =
   /\/(?:blogs|gato-mestre|cartola|futebol-internacional|futebol-feminino|basquete|volei)\//;
 
@@ -52,8 +53,8 @@ const GE_PATH_DENY =
 const PRIORITY_TERMS =
   /desfalc|\bles(?:ao|oes)\b|lesionad|suspens|escala|pendurad|amarelo|vetad|duvida|\bfora d[oe]\b(?!\s+casa)|poupa|\bdemit|\bdemiss|\bnovo\s+(?:tecnico|treinador)/;
 
-export function geFeedUrl(slug: string): string {
-  return `${GE_FEED_BASE}${slug}/`;
+export function geFeedUrl(slug: string, region?: string): string {
+  return `${GE_FEED_BASE}${region ? `${region}/` : ""}futebol/times/${slug}/`;
 }
 
 type FeedResult =
@@ -263,7 +264,7 @@ export async function getNewsViaTeamFeeds(
     { team: ctx.awayTeam, opponent: ctx.homeTeam, side: "away" as const },
   ].flatMap((side) => {
     const source = resolveTeamSources(side.team);
-    return source ? [{ ...side, url: geFeedUrl(source.geSlug) }] : [];
+    return source ? [{ ...side, url: geFeedUrl(source.geSlug, source.geRegion) }] : [];
   });
   if (sides.length === 0) return { kind: "no_sources" };
 

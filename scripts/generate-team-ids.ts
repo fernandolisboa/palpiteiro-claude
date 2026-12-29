@@ -40,6 +40,8 @@ import {
   RUNTIME_TEAM_ID_LEAGUES,
   type SupportedLeague,
 } from "@/lib/providers/sports-data/leagues";
+import { API_FOOTBALL_TEAM_IDS } from "@/lib/providers/sports-data/api-football/team-ids";
+import { FOOTBALL_DATA_ORG_TEAM_IDS } from "@/lib/providers/sports-data/football-data-org/team-ids";
 import { canonicalizeTeamName } from "@/lib/providers/sports-data/team-names";
 
 type Provider = "football-data-org" | "api-football";
@@ -141,7 +143,8 @@ function loadCanonicalTeams(): Record<SupportedLeague, string[]> {
   for (const league of SUPPORTED_LEAGUES) {
     const m = src.match(new RegExp(`${league}:\\s*\\[([^\\]]*)\\]`, "s"));
     if (!m) continue;
-    const inner = m[1] ?? "";
+    // Quotes inside a comment are not club names.
+    const inner = (m[1] ?? "").replace(/^\s*\/\/.*$/gm, "");
     const names = Array.from(inner.matchAll(/"([^"]+)"/g)).map((mm) => mm[1]);
     out[league] = names.filter((n): n is string => Boolean(n));
   }
@@ -226,7 +229,15 @@ function writeProviderTeamIds(
     `lib/providers/sports-data/${folder}/team-ids.ts`,
   );
 
-  const mapByLeague = emptyByLeague<Record<string, number>>(() => ({}));
+  // Start from the committed ids: the endpoint only lists the current season, and
+  // relegated clubs stay canonical because their past games still need an id.
+  const current =
+    provider === "football-data-org"
+      ? FOOTBALL_DATA_ORG_TEAM_IDS
+      : API_FOOTBALL_TEAM_IDS;
+  const mapByLeague = Object.fromEntries(
+    SUPPORTED_LEAGUES.map((l) => [l, { ...current[l] }]),
+  ) as Record<SupportedLeague, Record<string, number>>;
   let missingTotal = 0;
   let unmatchedTotal = 0;
   for (const league of SUPPORTED_LEAGUES) {

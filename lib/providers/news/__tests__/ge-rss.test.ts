@@ -263,6 +263,7 @@ describe("filterFeedItems — feed real do ge", () => {
     const xml = feed(
       [
         "https://ge.globo.com/pr/futebol/brasileirao-serie-a/noticia/a.ghtml",
+        "https://ge.globo.com/sp/tem-esporte/futebol/times/mirassol/noticia/h.ghtml",
         "https://ge.globo.com/blogs/meia-encarnada/post/b.ghtml",
         "https://ge.globo.com/rs/blogs/vida-real/post/c.ghtml",
         "https://ge.globo.com/cartola/noticia/d.ghtml",
@@ -283,7 +284,17 @@ describe("filterFeedItems — feed real do ge", () => {
     });
     expect(out.map((r) => r.url)).toEqual([
       "https://ge.globo.com/pr/futebol/brasileirao-serie-a/noticia/a.ghtml",
+      "https://ge.globo.com/sp/tem-esporte/futebol/times/mirassol/noticia/h.ghtml",
     ]);
+  });
+
+  it("feed regional quando o clube tem região; nacional sem ela", () => {
+    expect(geFeedUrl("flamengo")).toBe(
+      "https://ge.globo.com/rss/ge/futebol/times/flamengo/"
+    );
+    expect(geFeedUrl("vila-nova", "go")).toBe(
+      "https://ge.globo.com/rss/ge/go/futebol/times/vila-nova/"
+    );
   });
 });
 
