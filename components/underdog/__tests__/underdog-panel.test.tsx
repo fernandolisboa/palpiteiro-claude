@@ -146,6 +146,24 @@ describe("UnderdogPanel — fechado (#671)", () => {
     expect(header().getAttribute("aria-disabled")).toBeNull();
   });
 
+  it("depois do resultado: dado novo do servidor vence; texto que não foi guardado fica", async () => {
+    vi.mocked(openUnderdogView).mockResolvedValue({ ok: true, view: VIEW, charged: true });
+    await render({ teaser: TEASER, view: null });
+    await act(async () => header().click());
+    expect(header().textContent).toContain("24%");
+    // O servidor não tem o texto (não foi guardado): o painel pago não some.
+    await render({ teaser: { underdogName: "Flamengo", pct: "19%" }, view: null });
+    expect(header().getAttribute("aria-expanded")).toBe("true");
+    expect(region().textContent).toContain("chance passa de 24%");
+    // Análise nova com texto guardado: a página mostra a nova.
+    await render({
+      teaser: { underdogName: "Flamengo", pct: "19%" },
+      view: { ...VIEW, chances: { ...VIEW.chances, underdog: "19%" } },
+    });
+    expect(header().textContent).toContain("19%");
+    expect(header().textContent).not.toContain("24%");
+  });
+
   it("erro da action aparece no status e não abre o painel", async () => {
     vi.mocked(openUnderdogView).mockResolvedValue({
       ok: false,

@@ -95,7 +95,7 @@ function PillGroup({
                 "h-6 shrink-0 whitespace-nowrap rounded-sm px-2.5 text-meta font-medium leading-6 transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
                 // O toque já move a seleção, antes de o servidor responder.
                 active
-                  ? "bg-card text-foreground shadow-sm group-has-[[data-nav-pending]]/pills:bg-transparent group-has-[[data-nav-pending]]/pills:text-muted-foreground group-has-[[data-nav-pending]]/pills:shadow-none"
+                  ? "bg-card text-foreground shadow-sm group-has-[a:not([aria-current])>[data-nav-pending]]/pills:bg-transparent group-has-[a:not([aria-current])>[data-nav-pending]]/pills:text-muted-foreground group-has-[a:not([aria-current])>[data-nav-pending]]/pills:shadow-none"
                   : "text-muted-foreground hover:text-foreground has-[[data-nav-pending]]:bg-card has-[[data-nav-pending]]:text-foreground has-[[data-nav-pending]]:shadow-sm",
               )}
             >

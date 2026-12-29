@@ -1218,6 +1218,18 @@ async function resolveApiFootballTeamId(
 const WORLD_CUP_NO_INJURIES =
   "API-Football has no injury coverage for the World Cup competition";
 
+// Jogo não encontrado no fornecedor não é "ninguém machucado": sai como busca que falhou,
+// e quem chama trata os desfalques como indisponíveis.
+function injuriesFixtureNotMatched(ref: FixtureRef): SportsDataTransientError {
+  return new SportsDataTransientError(
+    "Fixture not matched for injuries",
+    PROVIDER_NAME,
+    "getInjuriesByFixture",
+    null,
+    { ref },
+  );
+}
+
 export class ApiFootballAdapter implements SportsDataProvider {
   readonly capabilities: ProviderCapabilities = {
     name: PROVIDER_NAME,
@@ -1431,7 +1443,7 @@ export class ApiFootballAdapter implements SportsDataProvider {
             awayTeam: ref.awayTeam,
           })
         );
-        return { home: [], away: [] };
+        throw injuriesFixtureNotMatched(ref);
       }
       // We need the API-Football fixture ID, but getFixtureByMatch went
       // through normalization which discarded it. Fetch the raw fixture by
@@ -1460,7 +1472,7 @@ export class ApiFootballAdapter implements SportsDataProvider {
             awayTeam: ref.awayTeam,
           })
         );
-        return { home: [], away: [] };
+        throw injuriesFixtureNotMatched(ref);
       }
       const injuries = await getInjuries({ fixtureId: match.fixture.id });
       const home: NormalizedInjury[] = [];

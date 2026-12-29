@@ -1325,16 +1325,17 @@ describe("ApiFootballAdapter.getInjuriesByFixture — logs WARN when fixture not
     awayTeam: "Fluminense FC",
   };
 
-  it("emits injuries_fixture_not_matched and returns empty arrays", async () => {
+  it("emits injuries_fixture_not_matched and rejects as unavailable", async () => {
     const a = new ApiFootballAdapter();
     // getFixtureByMatch returning undefined simulates canonicalization drift
     // (provider name unmapped) — the line-867 silent-return path.
     vi.spyOn(a, "getFixtureByMatch").mockResolvedValue(undefined);
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    const result = await a.getInjuriesByFixture(ref);
-
-    expect(result).toEqual({ home: [], away: [] });
+    // Rejeita: "não achei o jogo" não pode virar "nenhuma baixa".
+    await expect(a.getInjuriesByFixture(ref)).rejects.toBeInstanceOf(
+      SportsDataTransientError,
+    );
     expect(warnSpy).toHaveBeenCalledTimes(1);
     const payload = JSON.parse(warnSpy.mock.calls[0]![0] as string);
     expect(payload).toEqual({
@@ -1381,9 +1382,10 @@ describe("ApiFootballAdapter.getInjuriesByFixture — logs WARN when fixture not
     );
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    const result = await a.getInjuriesByFixture(ref);
-
-    expect(result).toEqual({ home: [], away: [] });
+    // Rejeita: "não achei o jogo" não pode virar "nenhuma baixa".
+    await expect(a.getInjuriesByFixture(ref)).rejects.toBeInstanceOf(
+      SportsDataTransientError,
+    );
     expect(warnSpy).toHaveBeenCalledTimes(1);
     const payload = JSON.parse(warnSpy.mock.calls[0]![0] as string);
     expect(payload).toEqual({

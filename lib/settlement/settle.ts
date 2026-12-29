@@ -68,7 +68,16 @@ function mergeFixtureEvents(
   const assisters: ResultScorer[] = events.assists
     .filter((a) => a.isRegulation)
     .map((a) => ({ playerId: a.playerId, canonicalName: a.playerName }));
-  return { ...base, eventsAvailable: true, scorers, assisters };
+  const hasUnnamedGoal = events.goals.some(
+    (g) => g.isRegulation && !g.isOwnGoal && g.playerName === null,
+  );
+  return {
+    ...base,
+    eventsAvailable: true,
+    scorers,
+    assisters,
+    ...(hasUnnamedGoal ? { hasUnnamedGoal } : {}),
+  };
 }
 
 async function computeOutcome(

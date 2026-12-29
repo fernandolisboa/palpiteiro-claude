@@ -47,6 +47,9 @@ export const ResultDataSchema = z.object({
   // eventsAvailable !== true, a regra de scorer deixa PENDING (nunca fabrica loss).
   scorers: z.array(ResultScorerSchema).optional(),
   assisters: z.array(ResultScorerSchema).optional(),
+  // Há gol de 90' (que não é contra) sem o nome de quem marcou: o "perdeu" de um
+  // artilheiro fora da lista não é certo.
+  hasUnnamedGoal: z.boolean().optional(),
   // true SÓ quando /fixtures/events foi coletado num fixture finalizado.
   eventsAvailable: z.boolean().optional(),
 });

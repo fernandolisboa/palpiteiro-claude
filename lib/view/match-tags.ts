@@ -1,3 +1,4 @@
+import { forTeam } from "@/lib/text/team-article";
 import type { MatchModelProbabilities } from "@/lib/model-base/types";
 import { MATCH_MODEL_MAX_AGE_MS } from "@/lib/model-base/version";
 
@@ -102,7 +103,7 @@ export function matchRowTags(input: {
       tags.push({
         key: "azarao",
         label: `azarão: ${team}`,
-        title: `O modelo dá menos de ${LONGSHOT_MAX_PCT}% de chance de vitória pro ${team}`,
+        title: `O modelo dá menos de ${LONGSHOT_MAX_PCT}% de chance de vitória ${forTeam(team)}`,
       });
     }
   }
