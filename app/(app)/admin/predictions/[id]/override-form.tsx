@@ -1,14 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
-
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 
-import {
-  overridePredictionOutcome,
-  type OverrideResult,
-} from "@/app/actions/settlement";
+import { overridePredictionOutcome } from "@/app/actions/settlement";
+import { useFormAction } from "@/lib/client/use-form-action";
 
 // Opções selecionáveis no override. Subconjunto explícito do OutcomeResult
 // (mesma união desde #168, que adicionou push). A action valida result_data por
@@ -29,17 +25,12 @@ const RESULT_LABEL: Record<OverrideResultOption, string> = {
 };
 
 export function OverrideForm({ predictionId, defaultResult }: Props) {
-  const [state, action, pending] = useActionState<
-    OverrideResult | null,
-    FormData
-  >(overridePredictionOutcome, null);
+  const { state, pending, formProps } = useFormAction(overridePredictionOutcome);
 
   return (
-    // key = valor persistido: o React 19 reseta o <form> depois de uma action e
-    // volta os campos não controlados pro defaultValue da MONTAGEM (o do select não
-    // acompanha o prop). Remontar quando o servidor devolve o valor novo faz o reset
-    // cair no valor salvo em vez do antigo.
-    <form key={defaultResult} action={action} className="flex flex-col gap-4">
+    // key = valor persistido: remontar quando o servidor devolve o valor novo leva os
+    // campos não controlados pro valor salvo. Uma recusa não limpa nada (useFormAction).
+    <form key={defaultResult} {...formProps} className="flex flex-col gap-4">
       <input type="hidden" name="predictionId" value={predictionId} />
 
       <div className="flex gap-4">

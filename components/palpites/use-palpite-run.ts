@@ -24,6 +24,7 @@ import type {
   RunIntent,
   RunSnapshot,
 } from "@/lib/ai/progress/protocol";
+import { serverReachable } from "@/lib/client/server-reachable";
 
 export { PALPITE_RUN_ENDPOINT, type RunStep } from "@/components/palpites/palpite-run-store";
 
@@ -97,7 +98,15 @@ export function usePalpiteRun(
       baseSetId: done.baseSetId,
       outcome: done.outcome,
     });
-    if (done.refresh) startRefresh(() => router.refresh());
+    if (!done.refresh) return;
+    if (done.outcome?.ok) {
+      startRefresh(() => router.refresh());
+      return;
+    }
+    // Sem o desfecho, o acompanhamento desistiu, e pode ter sido por falta de rede.
+    startRefresh(async () => {
+      if (await serverReachable()) startRefresh(() => router.refresh());
+    });
   }, [finished, matchId, router]);
 
   const start = useCallback(

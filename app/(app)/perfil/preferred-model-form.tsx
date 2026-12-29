@@ -1,14 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
-
-import {
-  updatePreferredModel,
-  type UpdateProfileResult,
-} from "@/app/actions/profile";
+import { updatePreferredModel } from "@/app/actions/profile";
 import { ModelSelect } from "@/components/model-select";
 import { Button } from "@/components/ui/button";
 import { resolveModelId } from "@/lib/ai/models";
+import { useFormAction } from "@/lib/client/use-form-action";
 
 type Props = {
   // Modelos que esta audiência pode escolher ({id,label} serializável,
@@ -28,10 +24,7 @@ export function PreferredModelForm({
   preferredModelId,
   defaultModelLabel,
 }: Props) {
-  const [state, action, pending] = useActionState<
-    UpdateProfileResult | null,
-    FormData
-  >(updatePreferredModel, null);
+  const { state, pending, formProps } = useFormAction(updatePreferredModel);
 
   // Só pré-seleciona a preferência se ela resolver pra um id presente na lista desta
   // audiência (um id de versão antiga mostra o 5.5 da mesma família, como a cascata
@@ -41,11 +34,9 @@ export function PreferredModelForm({
     resolved && models.some((m) => m.id === resolved) ? resolved : "default";
 
   return (
-    // key = valor persistido: o React 19 reseta o <form> depois de uma action e
-    // volta os campos não controlados pro defaultValue da MONTAGEM (o do select não
-    // acompanha o prop). Remontar quando o servidor devolve o valor novo faz o reset
-    // cair no valor salvo em vez do antigo.
-    <form key={initial} action={action} className="flex flex-col gap-4">
+    // key = valor persistido: remontar quando o servidor devolve o valor novo leva os
+    // campos não controlados pro valor salvo. Uma recusa não limpa nada (useFormAction).
+    <form key={initial} {...formProps} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1">
         <span className="text-muted-foreground text-meta tracking-label uppercase">
           modelo preferido

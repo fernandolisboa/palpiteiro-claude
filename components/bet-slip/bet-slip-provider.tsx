@@ -2,7 +2,6 @@
 
 import {
   createContext,
-  useActionState,
   useCallback,
   useContext,
   useEffect,
@@ -21,6 +20,8 @@ import { parseBet, type ParseBetResult } from "@/app/actions/bets";
 import type { BetLegParams } from "@/db/schema";
 import { MAX_LEGS } from "@/lib/ai/bet-parse/schema";
 import { legGroupKey, legSelectionId, MAX_SLIP_SELECTIONS } from "@/lib/bets/slip-markets";
+import type { ActionFailed } from "@/lib/client/guard-action";
+import { submitKeepingFields, useFormAction } from "@/lib/client/use-form-action";
 import { formatOdd } from "@/lib/format-number";
 import { isDecided } from "@/lib/quant/in-play";
 import type { BridgeLeg } from "@/lib/user-palpite/types";
@@ -56,6 +57,12 @@ export type SlipMode = "simples" | "combinada";
 
 type ParseMeta = { rawInput: string; parseAiCallId: string | null };
 
+// O que foi no registro em curso: o que entrar na lista depois do envio não foi junto.
+type Submission = { legIds: ReadonlySet<string>; parseMeta: ParseMeta | null };
+
+// Props de envio de um `<form>` que não limpa os campos sozinho.
+type SubmitProps = ReturnType<typeof submitKeepingFields>;
+
 export type BetSlipContextValue = {
   matchId: string;
   grid: BetGridView | null;
@@ -81,15 +88,15 @@ export type BetSlipContextValue = {
   // A tabela se registra ao montar (é ela que traz odd e chance de cada seleção).
   registerGrid: (grid: BetGridView) => () => void;
   payload: string;
-  registerAction: (fd: FormData) => void;
+  registerForm: SubmitProps;
   registering: boolean;
-  registerState: RegisterBetSlipResult | null;
-  parseAction: (fd: FormData) => void;
+  registerState: RegisterBetSlipResult | ActionFailed | null;
+  parseForm: SubmitProps;
   parsing: boolean;
-  parseState: ParseBetResult | null;
+  parseState: ParseBetResult | ActionFailed | null;
   // "Explicar com IA" (#562): aqui e não no painel, porque os dois painéis (coluna e
   // folha) mostram a mesma avaliação.
-  explainAction: (fd: FormData) => void;
+  explainForm: SubmitProps;
   explaining: boolean;
   explainState: ExplainBetSlipResult | null;
 };
@@ -186,18 +193,33 @@ export function BetSlipProvider({
   const [notice, setNotice] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  const [registerState, registerAction, registering] = useActionState<
-    RegisterBetSlipResult | null,
-    FormData
-  >(registerBetSlip, null);
-  const [parseState, parseAction, parsing] = useActionState<
-    ParseBetResult | null,
-    FormData
-  >(parseBet, null);
-  const [explainState, explainAction, explaining] = useActionState<
-    ExplainBetSlipResult | null,
-    FormData
-  >(explainBetSlip, null);
+  const submitted = useRef<Submission | null>(null);
+
+  const {
+    state: registerState,
+    dispatch: dispatchRegister,
+    pending: registering,
+  } = useFormAction(registerBetSlip, {
+    hint: "A lista continua aqui. Confira em Suas apostas se ela já entrou antes de registrar de novo.",
+    onSuccess: dropRegistered,
+  });
+  const {
+    state: parseState,
+    dispatch: parseAction,
+    pending: parsing,
+  } = useFormAction(parseBet);
+  const {
+    state: explainState,
+    dispatch: explainAction,
+    pending: explaining,
+  } = useFormAction(explainBetSlip, {
+    // O painel só mostra o estado dos ids do registro na tela (ver `sameIds`).
+    onFailure: (error, formData) => ({
+      ok: false as const,
+      slipIds: JSON.parse(String(formData.get("slipIds"))) as string[],
+      error,
+    }),
+  });
 
   // Todas as seleções da tabela por id (pra o atalho em texto e o "Seu palpite" acharem
   // odd e chance).
@@ -242,6 +264,29 @@ export function BetSlipProvider({
 
   function clear() {
     setLegs([]);
+    setNotice(null);
+    setComboOddInput("");
+    setComboStakeInput("");
+    setParseMeta(null);
+    setMode("simples");
+  }
+
+  function registerAction(formData: FormData) {
+    submitted.current = { legIds: new Set(legs.map((l) => l.id)), parseMeta };
+    dispatchRegister(formData);
+  }
+
+  // Registro ok: sai da lista só o que foi enviado (a avaliação fica na tela). Dá pra
+  // escolher outra seleção ou mandar outro texto enquanto o servidor responde, e isso
+  // não foi registrado.
+  function dropRegistered() {
+    const sent = submitted.current;
+    if (!sent) return;
+    submitted.current = null;
+    setLegs((prev) => prev.filter((l) => !sent.legIds.has(l.id)));
+    setNotice(null);
+    // Texto lido depois do envio: a odd da combinada na tela já é a dele.
+    if (parseMeta !== sent.parseMeta) return;
     setComboOddInput("");
     setComboStakeInput("");
     setParseMeta(null);
@@ -254,7 +299,7 @@ export function BetSlipProvider({
   }, []);
 
   // Atalho "digite sua aposta": o parse (1 chamada, validada por Zod) PREENCHE a lista.
-  const lastParse = useRef<ParseBetResult | null>(null);
+  const lastParse = useRef<ParseBetResult | ActionFailed | null>(null);
   useEffect(() => {
     if (!parseState || parseState === lastParse.current) return;
     lastParse.current = parseState;
@@ -288,14 +333,6 @@ export function BetSlipProvider({
     // addLegs/byId/grid são estáveis o bastante pra este efeito de borda (1x por parse).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [parseState]);
-
-  // Registro ok → limpa a lista (a avaliação fica na tela).
-  const lastRegister = useRef<RegisterBetSlipResult | null>(null);
-  useEffect(() => {
-    if (!registerState || registerState === lastRegister.current) return;
-    lastRegister.current = registerState;
-    if (registerState.ok) clear();
-  }, [registerState]);
 
   const payload = JSON.stringify({
     matchId,
@@ -343,6 +380,7 @@ export function BetSlipProvider({
     toggle(s) {
       if (legs.some((l) => l.id === s.id)) {
         setLegs((prev) => prev.filter((l) => l.id !== s.id));
+        setNotice(null);
         return;
       }
       // Célula decidida não é botão; a guarda repete a regra do servidor.
@@ -368,6 +406,7 @@ export function BetSlipProvider({
     },
     remove(id) {
       setLegs((prev) => prev.filter((l) => l.id !== id));
+      setNotice(null);
     },
     update(id, patch) {
       setLegs((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)));
@@ -375,13 +414,13 @@ export function BetSlipProvider({
     clear,
     registerGrid,
     payload,
-    registerAction,
+    registerForm: submitKeepingFields(registerAction),
     registering,
     registerState,
-    parseAction,
+    parseForm: submitKeepingFields(parseAction),
     parsing,
     parseState,
-    explainAction,
+    explainForm: submitKeepingFields(explainAction),
     explaining,
     explainState,
   };

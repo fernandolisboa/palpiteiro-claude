@@ -1,10 +1,9 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
 import { IntentLink } from "@/components/intent-link";
 import { TriangleAlert } from "lucide-react";
-import { useEffect } from "react";
 
+import { useRouteError, type RouteErrorProps } from "@/components/route-error";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -12,16 +11,9 @@ import { Button } from "@/components/ui/button";
  * `app/dashboard/error.tsx`: cobre todas as rotas admin (o menu vem do layout do grupo `(app)`),
  * renderiza bare. Reporta ao Sentry e oferece retry + volta pro painel.
  */
-export default function AdminError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
-  useEffect(() => {
-    Sentry.captureException(error);
-  }, [error]);
+export default function AdminError(props: RouteErrorProps) {
+  const { error } = props;
+  const { retry, retrying, message } = useRouteError(props);
 
   return (
     <div className="bg-background text-foreground">
@@ -33,7 +25,7 @@ export default function AdminError({
           Falha ao carregar o admin
         </h1>
         <p className="text-body text-muted-foreground">
-          Tente novamente em instantes.
+          <span role="status">{message}</span>
           {error.digest ? (
             <span className="block pt-1 font-mono text-meta text-muted-foreground">
               {error.digest}
@@ -41,8 +33,8 @@ export default function AdminError({
           ) : null}
         </p>
         <div className="flex items-center gap-3 pt-2">
-          <Button onClick={reset} size="sm">
-            Tentar novamente
+          <Button onClick={retry} disabled={retrying} size="sm">
+            {retrying ? "Tentando…" : "Tentar novamente"}
           </Button>
           <IntentLink
             href="/admin"

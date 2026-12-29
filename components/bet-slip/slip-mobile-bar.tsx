@@ -14,6 +14,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
 
 // Celular (< lg): "Suas apostas" numa barra fixa no rodapé que abre o painel numa folha.
 // O par lg:hidden / hidden lg:block da página mora aqui e no SlipAside, não em page.tsx
@@ -26,6 +27,10 @@ const BAR =
   "fixed inset-x-0 bottom-[var(--mobile-tabbar-h)] z-40 border-t border-border bg-background/95 px-5 pt-3 pb-[max(0.75rem,var(--mobile-bottom-safe))] backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:hidden";
 const BAR_CLEARANCE =
   "h-[calc(3.0625rem+max(0.75rem,var(--mobile-bottom-safe)))] lg:hidden";
+
+// Mais até duas linhas de aviso.
+const BAR_CLEARANCE_WITH_MESSAGE =
+  "h-[calc(6.0625rem+max(0.75rem,var(--mobile-bottom-safe)))] lg:hidden";
 
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
@@ -56,16 +61,35 @@ export function SlipMobileBar() {
 
   if (!slip) return null;
   const count = slip.legs.length;
-  const visible = count > 0 || slip.registerState !== null;
+  // Com a folha fechada, o painel não está à vista: o aviso ("no máximo 8 seleções") e a
+  // falha de um registro que terminou depois de fechar aparecem aqui.
+  const failure =
+    count > 0 && slip.registerState && !slip.registerState.ok ? slip.registerState.error : null;
+  const message = slip.notice ?? failure;
+  const hasButton = count > 0 || slip.registerState?.ok === true;
+  const visible = hasButton || message !== null;
 
   return (
     <>
       {visible && (
         <div className={BAR}>
-          <Button className="w-full" onClick={() => slip.setSheetOpen(true)}>
-            <Ticket className="size-4" aria-hidden />
-            {count > 0 ? `Suas apostas (${count})` : "Ver avaliação"}
-          </Button>
+          {message && (
+            <p
+              role="status"
+              className={cn(
+                "pb-2 text-center text-body-sm tracking-tight",
+                slip.notice ? "text-foreground" : "text-destructive",
+              )}
+            >
+              {message}
+            </p>
+          )}
+          {hasButton && (
+            <Button className="w-full" onClick={() => slip.setSheetOpen(true)}>
+              <Ticket className="size-4" aria-hidden />
+              {count > 0 ? `Suas apostas (${count})` : "Ver avaliação"}
+            </Button>
+          )}
         </div>
       )}
       {/* Espaço pra barra não cobrir o fim da página: no fim do <body> (depois do
@@ -73,7 +97,10 @@ export function SlipMobileBar() {
           lista ganhar uma seleção. */}
       {visible &&
         mounted &&
-        createPortal(<div aria-hidden className={BAR_CLEARANCE} />, document.body)}
+        createPortal(
+          <div aria-hidden className={message ? BAR_CLEARANCE_WITH_MESSAGE : BAR_CLEARANCE} />,
+          document.body,
+        )}
       <Sheet open={slip.sheetOpen} onOpenChange={slip.setSheetOpen}>
         <SheetContent side="bottom" className="max-h-[88vh] overflow-y-auto p-0">
           <SheetHeader className="pb-0">

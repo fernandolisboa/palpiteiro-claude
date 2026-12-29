@@ -8,6 +8,7 @@ import { KeyRound } from "lucide-react";
 import { removePasskey } from "@/app/actions/profile";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
+import { guardAction } from "@/lib/client/guard-action";
 import type { AuthenticatorSummary } from "@/lib/db/queries/authenticators";
 
 type Props = {
@@ -78,7 +79,7 @@ export function PasskeysSection({ authenticators }: Props) {
     const formData = new FormData();
     formData.set("credentialID", credentialID);
     startTransition(async () => {
-      const res = await removePasskey(null, formData);
+      const res = await guardAction(() => removePasskey(null, formData));
       setRemovingId(null);
       if (res.ok) {
         setMessage({ ok: true, text: "Passkey removida." });

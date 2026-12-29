@@ -1,12 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
-
 import {
   refitTeamRatingsNow,
   type RefitTeamRatingsResult,
 } from "@/app/actions/ai-config";
 import { Button } from "@/components/ui/button";
+import { useFormAction } from "@/lib/client/use-form-action";
 import { LEAGUE_LABEL, leagueToKey } from "@/lib/format";
 
 function describe(state: RefitTeamRatingsResult): {
@@ -25,14 +24,11 @@ function describe(state: RefitTeamRatingsResult): {
 
 /** Dispara o refit do Dixon-Coles na hora (o mesmo job do cron diário, ADR 0051). */
 export function RefitRatingsButton() {
-  const [state, action, pending] = useActionState<
-    RefitTeamRatingsResult | null,
-    FormData
-  >(refitTeamRatingsNow, null);
+  const { state, pending, formProps } = useFormAction(refitTeamRatingsNow);
   const message = state ? describe(state) : null;
 
   return (
-    <form action={action} className="flex flex-col items-end gap-1">
+    <form {...formProps} className="flex flex-col items-end gap-1">
       <Button
         type="submit"
         size="sm"

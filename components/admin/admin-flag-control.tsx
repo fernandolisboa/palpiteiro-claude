@@ -1,13 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
-
-import {
-  updateAdminFlag,
-  type UpdateAdminFlagResult,
-} from "@/app/actions/ai-config";
+import { updateAdminFlag } from "@/app/actions/ai-config";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { useFormAction } from "@/lib/client/use-form-action";
 import type { AdminFlagDef } from "@/lib/config/admin-flags";
 
 type Props = {
@@ -20,19 +16,14 @@ type Props = {
  * LeagueToggle); enum → select + salvar. O server revalida key e valor.
  */
 export function AdminFlagControl({ flag, current }: Props) {
-  const [state, action, pending] = useActionState<
-    UpdateAdminFlagResult | null,
-    FormData
-  >(updateAdminFlag, null);
+  const { state, pending, formProps } = useFormAction(updateAdminFlag);
 
   return (
-    // key = valor persistido: o React 19 reseta o <form> depois de uma action e
-    // volta os campos não controlados pro defaultValue da MONTAGEM (o do select não
-    // acompanha o prop). Remontar quando o servidor devolve o valor novo faz o reset
-    // cair no valor salvo em vez do antigo.
+    // key = valor persistido: remontar quando o servidor devolve o valor novo leva os
+    // campos não controlados pro valor salvo. Uma recusa não limpa nada (useFormAction).
     <form
       key={String(current)}
-      action={action}
+      {...formProps}
       className="flex shrink-0 flex-col items-end gap-1"
     >
       <input type="hidden" name="key" value={flag.key} />

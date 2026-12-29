@@ -1,10 +1,11 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCcw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { serverReachable } from "@/lib/client/server-reachable";
 
 // "Atualizar placar" do cabeçalho do jogo ao vivo (#580, PLAN-580 §13). Sem polling
 // (pergunta 3 do plano): o placar só é relido quando a pessoa toca no botão, volta pra
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/button";
 export function LiveScoreRefresh() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [failed, setFailed] = useState(false);
 
   return (
     <Button
@@ -25,10 +27,16 @@ export function LiveScoreRefresh() {
       className="min-h-11 text-muted-foreground lg:min-h-0"
       disabled={pending}
       aria-busy={pending}
-      onClick={() => startTransition(() => router.refresh())}
+      onClick={() =>
+        startTransition(async () => {
+          const reachable = await serverReachable();
+          setFailed(!reachable);
+          if (reachable) startTransition(() => router.refresh());
+        })
+      }
     >
       <RefreshCcw className="size-3" aria-hidden />
-      {pending ? "Atualizando…" : "Atualizar placar"}
+      {pending ? "Atualizando…" : failed ? "Sem conexão. Tentar de novo" : "Atualizar placar"}
     </Button>
   );
 }

@@ -38,7 +38,9 @@ const INPUT =
 export function SlipPanel() {
   const slip = useBetSlip();
   if (!slip) return null;
-  const { legs, mode } = slip;
+  // Durante o registro, o que já foi enviado não muda na tela; dá pra escolher mais
+  // seleções na tabela, que ficam pro próximo registro.
+  const { legs, mode, registering } = slip;
   return (
     <Card className="gap-0 overflow-hidden p-0">
       <div className="flex items-center justify-between px-4 pt-3 pb-2">
@@ -49,7 +51,8 @@ export function SlipPanel() {
           <button
             type="button"
             onClick={slip.clear}
-            className="text-meta uppercase tracking-label text-muted-foreground hover:text-foreground"
+            disabled={registering}
+            className="text-meta uppercase tracking-label text-muted-foreground hover:text-foreground disabled:opacity-40"
           >
             limpar
           </button>
@@ -59,22 +62,25 @@ export function SlipPanel() {
 
       {legs.length === 0 ? (
         <p className="px-4 py-4 text-body-sm text-muted-foreground tracking-tight">
-          Toque numa seleção na aba Mercados pra começar.
+          {slip.notice ?? "Toque numa seleção na aba Mercados pra começar."}
         </p>
       ) : (
-        <form action={slip.registerAction} className="flex flex-col gap-3 px-4 py-3">
+        <form {...slip.registerForm} className="flex flex-col gap-3 px-4 py-3">
           <input type="hidden" name="slip" value={slip.payload} />
           <div
             role="group"
             aria-label="tipo de aposta"
             className="inline-flex w-fit gap-1 rounded-md border border-border p-1"
           >
-            <ModeButton active={mode === "simples"} onClick={() => slip.setMode("simples")}>
+            <ModeButton
+              active={mode === "simples"}
+              disabled={registering}
+              onClick={() => slip.setMode("simples")}>
               Simples
             </ModeButton>
             <ModeButton
               active={mode === "combinada"}
-              disabled={!slip.canCombine}
+              disabled={!slip.canCombine || registering}
               onClick={() => slip.setMode("combinada")}
             >
               Combinada
@@ -94,7 +100,8 @@ export function SlipPanel() {
                   type="button"
                   aria-label={`remover ${leg.label}`}
                   onClick={() => slip.remove(leg.id)}
-                  className="rounded-sm text-muted-fg-2 hover:text-destructive"
+                  disabled={registering}
+                  className="rounded-sm text-muted-fg-2 hover:text-destructive disabled:opacity-40"
                 >
                   <X className="size-4" />
                 </button>
@@ -115,6 +122,7 @@ export function SlipPanel() {
                       type="text"
                       inputMode="decimal"
                       value={leg.oddInput}
+                      readOnly={registering}
                       placeholder="ex.: 2,10"
                       onChange={(e) =>
                         slip.update(leg.id, {
@@ -133,6 +141,7 @@ export function SlipPanel() {
                         type="text"
                         inputMode="decimal"
                         value={leg.stakeInput}
+                        readOnly={registering}
                         placeholder="1"
                         onChange={(e) => slip.update(leg.id, { stakeInput: e.target.value })}
                         className={INPUT}
@@ -158,6 +167,7 @@ export function SlipPanel() {
                   type="text"
                   inputMode="decimal"
                   value={slip.comboOddInput}
+                  readOnly={registering}
                   placeholder="ex.: 3,40"
                   onChange={(e) => slip.setComboOddInput(e.target.value)}
                   className={INPUT}
@@ -171,6 +181,7 @@ export function SlipPanel() {
                   type="text"
                   inputMode="decimal"
                   value={slip.comboStakeInput}
+                  readOnly={registering}
                   placeholder="1"
                   onChange={(e) => slip.setComboStakeInput(e.target.value)}
                   className={INPUT}
