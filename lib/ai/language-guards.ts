@@ -33,11 +33,11 @@ export function promisesGuarantee(text: string): boolean {
 }
 
 // Casas de apostas: as licenciadas mais citadas no Brasil e a forma genérica de marca
-// "<algo>bet" (Pixbet, 1xbet, Estrelabet). "bet" sozinho não entra aqui (cada porta
+// "<algo>bet" (Pixbet, 1xbet, Estrelabet), menos nome de gente e de lugar (Nisbet). "bet" sozinho não entra aqui (cada porta
 // decide; o painel do azarão barra pelo regex do voice-firewall). Lookarounds de letra
 // e dígito: o \b do JS não enxerga letra acentuada.
 export const BOOKMAKER_NAME_RE =
-  /(?<![\p{L}\d])(?:betano|bet365|bet\s?nacional|betfair|betsson|betway|betmgm|betboo|betwarrior|pinnacle|sportingbet|superbet|novibet|kto|pixbet|esportes\s*da\s*sorte|estrela\s*bet|galera\s*\.?\s*bet|rei\s*do\s*pitaco|parimatch|bwin|brazino(?:\s?777)?|betclic|betmotion|rivalo|[\p{L}\d]+bet)(?![\p{L}\d])/iu;
+  /(?<![\p{L}\d])(?:betano|bet365|bet\s?nacional|betfair|betsson|betway|betmgm|betboo|betwarrior|pinnacle|sportingbet|superbet|novibet|kto|pixbet|esportes\s*da\s*sorte|estrela\s*bet|galera\s*\.?\s*bet|rei\s*do\s*pitaco|parimatch|bwin|brazino(?:\s?777)?|betclic|betmotion|rivalo|(?!(?:nisbet|tibet|elisabet|lisbet)(?![\p{L}\d]))[\p{L}\d]+bet)(?![\p{L}\d])/iu;
 export const HOUSE_RE =
   /casas?\s+de\s+apostas?|(?:odds?|margem)\s+da\s+(?:sua\s+)?casa/iu;
 
@@ -64,7 +64,11 @@ const LOOSE_BOOKMAKER_RE =
  * Nova" vira "Arena Fonte Nova". O nome vai pros prompts e pra página do jogo.
  */
 export function stadiumWithoutSponsor(name: string | null | undefined): string | undefined {
-  if (!name) return undefined;
+  return name ? withoutBookmakerNames(name) : undefined;
+}
+
+/** O texto sem as marcas de casa de apostas; undefined = não sobrou nada limpo. */
+export function withoutBookmakerNames(name: string): string | undefined {
   if (!namesBookmaker(name)) return name;
   const clean = name
     .replace(new RegExp(HOUSE_RE.source, "giu"), " ")

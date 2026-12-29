@@ -219,6 +219,7 @@ describe("planRescheduledFixtures: mesmo jogo com outra grafia", () => {
     fixture(kickoffAt, { league: "champions_league", homeTeam, awayTeam });
   const api = cl("Lille", "Feyenoord");
   const fdo = cl("Lille OSC", "Feyenoord Rotterdam");
+  const fdoDone: NormalizedFixture = { ...fdo, status: "finished" };
   const OCT_30 = new Date("2026-10-30T00:00:00.000Z");
 
   it.each([
@@ -236,7 +237,7 @@ describe("planRescheduledFixtures: mesmo jogo com outra grafia", () => {
   it("encerrada e antiga também: com dados herda, e a cópia nova é aposentada", () => {
     const plan = planRescheduledFixtures(
       [row("old", api, "finished", true), row("new", fdo, "finished")],
-      [fdo],
+      [fdoDone],
       { orphanSince: OCT_30 },
     );
     expect(plan.retire.map((r) => r.id)).toEqual(["new"]);
@@ -246,11 +247,24 @@ describe("planRescheduledFixtures: mesmo jogo com outra grafia", () => {
   it("encerrada sem dados com a cópia nova já gravada: a antiga é aposentada", () => {
     const plan = planRescheduledFixtures(
       [row("old", api, "finished"), row("new", fdo, "finished")],
-      [fdo],
+      [fdoDone],
       { orphanSince: OCT_30 },
     );
     expect(plan.rekey).toEqual([]);
     expect(plan.supersede.map((r) => r.id)).toEqual(["old"]);
+  });
+
+  it("encerrada com dados nunca é aposentada: o bolão dela perderia o placar", () => {
+    const plan = planRescheduledFixtures(
+      [row("old", api, "finished", true), row("new", fdo, "finished", true)],
+      [fdoDone],
+    );
+    expect(plan).toEqual({ retire: [], rekey: [], supersede: [] });
+  });
+
+  it("encerrada não casa com jogo ainda agendado no reserva (perderia o placar)", () => {
+    const plan = planRescheduledFixtures([row("old", api, "finished", true)], [fdo]);
+    expect(plan.rekey).toEqual([]);
   });
 
   it("outro minuto não casa por inclusão: Nacional não vira Internacional", () => {

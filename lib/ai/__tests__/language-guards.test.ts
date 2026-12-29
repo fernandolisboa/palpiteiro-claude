@@ -73,7 +73,7 @@ describe("namesBookmaker e stadiumWithoutSponsor (#701)", () => {
     "BetBoom",
   ])("pega %s", (text) => expect(namesBookmaker(text)).toBe(true));
 
-  it.each(["Beto entra no segundo tempo", "Jogo em Betim", "Betinho marcou", "Elisabete Silva"])(
+  it.each(["Beto entra no segundo tempo", "Jogo em Betim", "Betinho marcou", "Elisabete Silva", "Nisbet marcou de cabeça", "Elisabet apita"])(
     "não pega %s",
     (text) => expect(namesBookmaker(text)).toBe(false),
   );

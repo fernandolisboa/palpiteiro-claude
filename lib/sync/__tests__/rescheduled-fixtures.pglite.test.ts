@@ -240,4 +240,13 @@ describe("jogo remarcado no sync", () => {
       awayScore: 1,
     });
   });
+
+  it("troca de grafia num jogo do começo da temporada (mais de 120 dias)", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const early = "2026-06-15T19:00:00.000Z";
+    const over = { league: "copa_libertadores", status: "finished", score: { home: 1, away: 0 } } as const;
+    await upsertMatchesFromProvider([fixture(early, { ...over, homeTeam: "Cerro" })]);
+    await syncRound([fixture(early, { ...over, homeTeam: "Cerro Porteño" })]);
+    expect((await allMatches()).filter((r) => r.status === "finished")).toHaveLength(1);
+  });
 });

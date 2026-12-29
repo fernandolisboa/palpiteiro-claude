@@ -79,7 +79,8 @@ function sameSeason(league: Pair["league"], a: number, b: number): boolean {
  * O jogo do provider que é a row com outra grafia: mesma liga, mesmo minuto e os dois
  * times casando por inclusão ("Lens" e "Racing Club de Lens"). A inclusão sozinha
  * confunde clubes ("Nacional" e "Internacional"); com o minuto e os dois lados, não.
- * Mais de um candidato = nenhum.
+ * Mais de um candidato = nenhum. Row encerrada só casa com jogo encerrado: o upsert
+ * apagaria o placar se um provider atrasado ainda o lista como agendado.
  */
 function renamedFixture(
   row: RescheduleRow,
@@ -88,6 +89,7 @@ function renamedFixture(
   const hits = sameKickoff.filter(
     (f) =>
       f.league === row.league &&
+      (row.status !== "finished" || f.status === "finished") &&
       teamsMatch(f.homeTeam, row.homeTeam) &&
       teamsMatch(f.awayTeam, row.awayTeam),
   );
@@ -187,7 +189,9 @@ export function planRescheduledFixtures(
       });
     }
     for (const { row } of orphans) {
-      if (row !== heir) {
+      // Encerrada com dados fica como está: aposentada viraria `postponed` e o bolão
+      // dela perderia o placar.
+      if (row !== heir && !(row.status === "finished" && row.hasUserData)) {
         plan.supersede.push({
           id: row.id,
           externalId: row.externalId,
@@ -212,9 +216,15 @@ export async function reconcileRescheduledFixtures(
   const leagues = [...new Set(fixtures.map((f) => f.league))];
   if (leagues.length === 0) return EMPTY_PLAN;
   const orphanSince = new Date(now.getTime() - RESCHEDULE_LOOKBACK_MS);
+  // O upsert grava a temporada inteira, então a troca de grafia precisa dela inteira.
   const rows = await getReschedulableMatches({
     leagues,
-    since: new Date(orphanSince.getTime() - RESCHEDULE_MAX_SHIFT_MS),
+    since: new Date(
+      Math.min(
+        orphanSince.getTime() - RESCHEDULE_MAX_SHIFT_MS,
+        ...fixtures.map((f) => f.kickoffTimestampMs),
+      ),
+    ),
   });
   const plan = planRescheduledFixtures(rows, fixtures, { orphanSince });
   await markMatchesSuperseded(plan.retire.map((r) => r.id));

@@ -149,6 +149,10 @@ describe("toPalpiteHeadlineView", () => {
     const narrative = "Mandante embalado. É a rodada do Brasileirão Betano! Visitante cansado.";
     const v = toPalpiteHeadlineView(source({ headline: { ...headline, narrative } }));
     expect(v.narrative).toBe("Mandante embalado. Visitante cansado.");
+    const old = { id: "x", verdict: "Vitória no Brasileirão Betano", confidence: null };
+    const row = toListPalpiteView({ ...old, narrative, probableScore: null });
+    expect(row.narrative).toBe("Mandante embalado. Visitante cansado.");
+    expect(row.verdict).toBe("Vitória no Brasileirão");
   });
 
   it("#701: fonte gravada com casa de apostas no título ou no link não aparece", () => {
