@@ -289,7 +289,8 @@ body {
   }
 }
 
-/* Área de toque de pelo menos 40px em volta de controle pequeno, sem mudar o desenho.
+/* Área de toque de pelo menos 40px em volta de controle pequeno, sem mudar o desenho
+   (`--tap-height` encolhe a altura onde há outro controle logo abaixo).
    Só no toque: com mouse, a área extra roubaria clique do vizinho. */
 @utility tap-target {
   @media (pointer: coarse) {
@@ -300,7 +301,7 @@ body {
       top: 50%;
       left: 50%;
       width: max(100%, 2.5rem);
-      height: max(100%, 2.5rem);
+      height: max(100%, var(--tap-height, 2.5rem));
       transform: translate(-50%, -50%);
     }
   }

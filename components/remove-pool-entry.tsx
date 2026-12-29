@@ -21,17 +21,19 @@ export function RemovePoolEntry({
   bet: string;
 }) {
   const [open, setOpen] = useState(false);
-  const { state, pending, formProps } = useFormAction<{ ok: true }>(
-    async (_prev, formData) => {
-      await removeFriendPoolEntry(formData);
-      return { ok: true };
-    },
-    { onSuccess: () => setOpen(false) },
-  );
+  const { state, pending, formProps } = useFormAction(removeFriendPoolEntry, {
+    onSuccess: () => setOpen(false),
+  });
+  // O erro de uma tentativa anterior não reaparece ao abrir de novo.
+  const [seen, setSeen] = useState<typeof state>(null);
   return (
     <ConfirmDialog
       open={open}
-      onOpenChange={setOpen}
+      busy={pending}
+      onOpenChange={(next) => {
+        setSeen(state);
+        setOpen(next);
+      }}
       trigger={
         <Button
           type="button"
@@ -45,7 +47,7 @@ export function RemovePoolEntry({
       }
       title={`Tirar a aposta de ${bettorName}?`}
       description={`${bet}. Sai do bolão e da conta do pote.`}
-      error={state && !state.ok ? state.error : null}
+      error={state && state !== seen && !state.ok ? state.error : null}
       confirm={
         <form {...formProps}>
           <input type="hidden" name="poolId" value={poolId} />

@@ -19,6 +19,7 @@ import {
  */
 export function ConfirmDialog({
   open,
+  busy,
   onOpenChange,
   trigger,
   title,
@@ -27,6 +28,8 @@ export function ConfirmDialog({
   confirm,
 }: {
   open: boolean;
+  // Com a exclusão em andamento o diálogo não fecha: a resposta aparece nele.
+  busy: boolean;
   onOpenChange: (open: boolean) => void;
   trigger: ReactNode;
   title: string;
@@ -35,9 +38,10 @@ export function ConfirmDialog({
   confirm: ReactNode;
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="max-w-form">
+      {/* `!`: o tailwind-merge não conhece max-w-form e deixaria o max-w-reading vencer. */}
+      <DialogContent className="max-w-form!">
         <DialogHeader>
           <DialogTitle className="break-words">{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -49,7 +53,7 @@ export function ConfirmDialog({
         )}
         <div className="flex justify-end gap-2">
           <DialogClose asChild>
-            <Button type="button" variant="outline">
+            <Button type="button" variant="outline" pending={busy}>
               Cancelar
             </Button>
           </DialogClose>

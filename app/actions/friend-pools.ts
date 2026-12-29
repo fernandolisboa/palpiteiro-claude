@@ -236,16 +236,23 @@ export async function addFriendPoolEntry(
 
 // Tirar aposta só antes do apito, com ou sem modo ao vivo (ADR 0060 §7): depois dele,
 // tirar quem está perdendo mudaria o pote e a parte de cada ganhador.
-export async function removeFriendPoolEntry(formData: FormData): Promise<void> {
+export async function removeFriendPoolEntry(
+  _prev: PoolActionResult | null,
+  formData: FormData,
+): Promise<PoolActionResult> {
   const poolId = IdSchema.safeParse(field(formData, "poolId"));
   const entryId = IdSchema.safeParse(field(formData, "entryId"));
-  if (!poolId.success || !entryId.success) return;
+  if (!poolId.success || !entryId.success) return { ok: false, error: "Aposta não encontrada." };
   const userId = await requireUserId();
-  if (typeof userId !== "string") return;
+  if (typeof userId !== "string") return { ok: false, ...userId };
   const pool = await getFriendPool(poolId.data, userId);
-  if (!pool || !poolEntriesRemovable(pool.match)) return;
+  if (!pool) return { ok: false, error: "Bolão não encontrado." };
+  if (!poolEntriesRemovable(pool.match)) {
+    return { ok: false, error: "O jogo já começou: não dá mais pra tirar aposta." };
+  }
   await deleteFriendPoolEntry({ entryId: entryId.data, poolId: poolId.data, userId });
   revalidatePath(`/bolao/${poolId.data}`);
+  return { ok: true };
 }
 
 export async function setFriendPoolScore(

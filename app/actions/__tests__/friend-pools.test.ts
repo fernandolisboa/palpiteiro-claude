@@ -223,7 +223,7 @@ describe("removeFriendPoolEntry", () => {
 
   it("antes do apito: tira", async () => {
     vi.setSystemTime(at(-1));
-    await removeFriendPoolEntry(fd());
+    expect(await removeFriendPoolEntry(null, fd())).toEqual({ ok: true });
     expect(m.deleteFriendPoolEntry).toHaveBeenCalledWith({
       entryId: ENTRY_ID,
       poolId: POOL_ID,
@@ -234,7 +234,11 @@ describe("removeFriendPoolEntry", () => {
   it("depois do apito: recusa, mesmo com as apostas abertas ao vivo", async () => {
     vi.setSystemTime(at(3));
     m.getInPlayState.mockResolvedValue(inPlay({ elapsed: 3 }));
-    await removeFriendPoolEntry(fd());
+    // A recusa aparece no diálogo: calada, pareceria que a aposta saiu.
+    expect(await removeFriendPoolEntry(null, fd())).toEqual({
+      ok: false,
+      error: "O jogo já começou: não dá mais pra tirar aposta.",
+    });
     expect(m.deleteFriendPoolEntry).not.toHaveBeenCalled();
   });
 });

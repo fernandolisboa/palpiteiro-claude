@@ -55,11 +55,23 @@ describe("exclusão pede confirmação", () => {
     expect(removeFriendPoolEntry).not.toHaveBeenCalled();
   });
 
-  it("bolão: confirmar tira a aposta certa e fecha", async () => {
+  it("bolão: recusa aparece no diálogo e some ao abrir de novo", async () => {
+    removeFriendPoolEntry.mockResolvedValue({ ok: false, error: "O jogo já começou." });
     await render(entry);
     await click("Tirar a aposta de Ana");
     await click("Tirar aposta", dialog()!);
-    const fd = removeFriendPoolEntry.mock.calls[0]![0] as FormData;
+    expect(dialog()?.querySelector('[role="alert"]')?.textContent).toBe("O jogo já começou.");
+    await click("Cancelar", dialog()!);
+    await click("Tirar a aposta de Ana");
+    expect(dialog()?.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("bolão: confirmar tira a aposta certa e fecha", async () => {
+    removeFriendPoolEntry.mockResolvedValue({ ok: true });
+    await render(entry);
+    await click("Tirar a aposta de Ana");
+    await click("Tirar aposta", dialog()!);
+    const fd = removeFriendPoolEntry.mock.calls[0]![1] as FormData;
     expect([fd.get("poolId"), fd.get("entryId")]).toEqual(["p1", "e1"]);
     expect(dialog()).toBeNull();
   });
@@ -86,6 +98,20 @@ describe("exclusão pede confirmação", () => {
     expect((removePasskey.mock.calls[0]![1] as FormData).get("credentialID")).toBe("cred-b");
     expect(dialog()).toBeNull();
     expect(container.textContent).toContain("Passkey removida.");
+  });
+
+  it("passkey: com a remoção em andamento, o diálogo não fecha", async () => {
+    let answer: (r: { ok: boolean }) => void = () => {};
+    removePasskey.mockReturnValue(new Promise((r) => (answer = r)));
+    await render(passkeys);
+    await click("Remover", container);
+    await click("Remover passkey", dialog()!);
+    await act(async () =>
+      dialog()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+    );
+    expect(dialog()).not.toBeNull();
+    await act(async () => answer({ ok: true }));
+    expect(dialog()).toBeNull();
   });
 
   it("passkey: recusa aparece no diálogo, que continua aberto", async () => {

@@ -119,6 +119,7 @@ export function PasskeysSection({ authenticators }: Props) {
               </div>
               <ConfirmDialog
                 open={confirmingId === a.credentialID}
+                busy={removingId !== null}
                 onOpenChange={(open) => {
                   setConfirmingId(open ? a.credentialID : null);
                   setRemoveError(null);

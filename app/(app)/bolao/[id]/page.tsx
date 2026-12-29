@@ -321,7 +321,7 @@ export default async function BolaoDetailPage({ params }: PageProps) {
                     </span>
                     {/* Tipo e aposta numa linha só (#577): o placar vai com as siglas. */}
                     <span
-                      className="min-w-0 break-words text-right text-body-sm tabular-nums tracking-tight"
+                      className="min-w-0 grow break-words text-right text-body-sm tabular-nums tracking-tight"
                     >
                       <span className="text-muted-foreground text-meta">{kindLabel} · </span>
                       {bet}
