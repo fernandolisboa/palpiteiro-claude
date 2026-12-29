@@ -25,10 +25,16 @@ import type { NormalizedOddsEvent } from "@/lib/providers/odds/types";
 export type EnsureOddsOptions = {
   now?: Date;
   markets?: MarketDescriptor[];
+  // Idade máxima da captura pra dispensar a busca. Default: oddsFreshnessMsForKickoff.
+  freshnessMs?: number;
 };
 
+// Jogos que o batch da liga grava: kickoff em até 7 dias. É também o limite de quem pode
+// disparar o batch: buscar por um jogo além dela pagaria sem gravar nada pra ele.
+const LEAGUE_BATCH_WINDOW_HOURS = 7 * 24;
+
 /**
- * Garante snapshots frescas (< 30min) pros mercados pedidos do `match`.
+ * Garante snapshots frescas (`freshnessMs`) pros mercados pedidos do `match`.
  *
  * Estratégia de quota (inalterada): The Odds API free tier = 500 req/mês. 1 call =
  * liga inteira; persistimos snapshots pra TODOS os matches conhecidos da janela.
@@ -51,6 +57,9 @@ export type EnsureOddsOptions = {
  * Jogo fora do pré-jogo (kickoff ≤ now, ou status ≠ scheduled — `isPreMatchForOdds`):
  * NENHUMA chamada ao provider, em nenhum mercado (featured ou additional); só devolve a
  * última captura gravada (read-only). Ponto único: cobre página, actions e crons.
+ *
+ * Jogo além de `LEAGUE_BATCH_WINDOW_HOURS` (#699): mercado featured também não busca.
+ * O additional segue buscando, porque grava o próprio jogo.
  */
 export async function ensureOddsSnapshotsFresh(
   match: DbMatch,
@@ -67,10 +76,13 @@ export async function ensureOddsSnapshotsFresh(
   }
 
   // Janela de frescor em função do tempo-até-kickoff: 60min pra jogos distantes
-  // (>24h), 30min pra iminentes (≤24h, inclui o conjunto de captura do CLV de KO
-  // ≤90min — SEMPRE 30min por construção). Único ponto de aplicação; o cron de
-  // prewarm (#371) herda isto de graça por chamar este mesmo ensureOddsSnapshotsFresh.
-  const freshnessMs = oddsFreshnessMsForKickoff(match.kickoffAt, now);
+  // (>24h), 30min pra iminentes (≤24h). O cron de prewarm (#371) herda isto de graça; o
+  // de fechamento passa a própria validade (closingCaptureFreshnessMs).
+  const freshnessMs =
+    opts.freshnessMs ?? oddsFreshnessMsForKickoff(match.kickoffAt, now);
+  const beyondLeagueBatch =
+    match.kickoffAt.getTime() - now.getTime() >
+    LEAGUE_BATCH_WINDOW_HOURS * 60 * 60 * 1000;
 
   const fetchLeagueEvents = async (
     providerMarkets: string[],
@@ -211,13 +223,16 @@ export async function ensureOddsSnapshotsFresh(
       continue;
     }
 
+    if (beyondLeagueBatch) continue;
+
     // ── Stale + featured: fetch da liga + resolução de ids (TUDO antes do batch) ──
     const events = await fetchLeagueEvents([descriptor.providerMarketKey]);
     if (!events) continue; // fetch falhou; degrada (não crasha a UI).
 
     const knownMatches = await getMatchesInLeagueWindow({
       league: match.league,
-      windowHours: 7 * 24,
+      fromMs: now.getTime(),
+      windowHours: LEAGUE_BATCH_WINDOW_HOURS,
     });
 
     const { marketId, idByKey } = await resolveMarketCatalog(

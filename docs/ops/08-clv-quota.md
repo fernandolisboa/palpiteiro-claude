@@ -13,7 +13,12 @@ de 500 créditos/mês da The Odds API — este doc é o modelo de custo + como m
 - Pega os jogos com **KO nos próximos 90min** (`CLV_CAPTURE_LOOKAHEAD_MS`) que têm
   **predição non-pass** (`getNonPassPredictionsNearKickoff`) e chama o
   `ensureOddsSnapshotsFresh` **de cada um** — o mesmo caminho de snapshot da análise.
-- O gate de frescor de 30min faz o último fetch pré-KO cair em ~[KO−30min, KO].
+- Até 2 buscas por jogo e mercado (`closingCaptureFreshnessMs`, #699): uma cedo, que
+  vale 60min e mantém a odd recente pra reconferência com a escalação, e uma no último
+  run antes do apito, que é o fechamento. Esse run só pula se já houver captura em
+  [KO−40min, KO].
+- Jogo analisado depois do último run (menos de 30min pro apito) pode ficar sem
+  fechamento: nenhum run passa mais por ele.
 - **Leitura:** a closing line de uma predição é o último snapshot em **[KO−40min, KO]**
   (`CLV_CLOSING_WINDOW_MS`); fora disso → CLV `null` (honesto — sem captura genuína
   perto do KO, não inventa um CLV≈0 comparando com a odd da análise).
@@ -28,7 +33,7 @@ The Odds API cobra por mercado×região por chamada. O dispatch é por `oddsSour
 | over/under 2.5, 1X2 | `featured` | **1 crédito por (liga × mercado) por run** — `ensureOddsSnapshotsFresh` busca a liga INTEIRA e grava pra todos os jogos da janela; o 1º jogo stale da liga gasta o crédito, os demais acham fresco e pulam |
 | btts, dupla chance | `additional` | **1 crédito por evento** (por jogo, por run) |
 
-Como o cron roda sequencialmente e o gate de frescor de 30min deduplica, o pior caso
+Como o cron roda sequencialmente e jogos da mesma liga no mesmo run dividem a busca, o pior caso
 por run é ≈ `Σ_liga (mercados featured com jogo near-KO) + Σ (eventos near-KO com mercado additional)`.
 
 **Estimativa de uso pessoal:** poucas predições/semana → dezenas de créditos/mês.
@@ -54,7 +59,7 @@ ações do usuário e da captura de CLV:
 - **Análise btts / dupla chance**: +1 crédito cada, por jogo, por janela.
 - **Melhor aposta / multi-mercado**: até +3 por jogo (btts + dupla chance + escada).
 - **CLV** (flag ON, migration 0042): cada predição não-pass de btts/dupla chance custa
-  1 crédito por run do cron (30min) nos 90min antes do KO → até ~3 por mercado.
+  até 2 créditos por jogo nos 90min antes do KO (#699).
 - **Sem book completo** (btts tem só 2 books eu), nada é gravado e a próxima tentativa
   paga de novo — não há cache de "miss".
 
