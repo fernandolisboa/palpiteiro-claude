@@ -87,7 +87,7 @@ describe("MarketTable — células", () => {
   it("odd, chance e justa em pt-BR, cada número com rótulo pro leitor de tela", () => {
     const t = text(html(grid()));
     // 1X2 analisado: chance da análise (52%) e justa 100/52.
-    expect(t).toContain("Flamengo odd de mercado 2,10 IA chance pela sua análise 52,0% · , odd justa 1,92");
+    expect(t).toContain("Flamengo odd de mercado 2,10 chance pela sua análise 52,0% · , odd justa 1,92");
     // Ambas marcam sem odd: a justa em cinza e só a chance.
     expect(t).toMatch(/Sim justa \d,\d\d chance do modelo \d\d,\d%/);
   });

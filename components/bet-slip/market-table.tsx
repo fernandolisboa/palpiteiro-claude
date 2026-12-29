@@ -217,7 +217,7 @@ function SelectionCell({
       ? "chance do modelo ao vivo "
       : "chance do modelo ";
   const base =
-    "flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md border px-1.5 py-1.5 text-center";
+    "relative flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md border px-1.5 py-1.5 text-center";
   if (s.decided) {
     return (
       <div className={cn(base, "border-dashed border-border")}>
@@ -231,35 +231,21 @@ function SelectionCell({
   const content = (
     <>
       <span className={LABEL}>{s.label}</span>
-      {/* O selo "IA" fica no fluxo, junto da odd: solto no canto, cobria o nome. */}
-      <span className="flex items-center justify-center gap-1.5">
-        {s.referenceOdd !== null ? (
-          <span className="font-mono text-body-sm font-medium tabular-nums">
-            <span className="sr-only">{live ? "odd antes do jogo " : "odd de mercado "}</span>
-            {formatOdd(s.referenceOdd)}
-          </span>
-        ) : s.fairOdd !== null ? (
-          <span className={cn("text-meta", muted)} title="odd justa pelo modelo (sem margem)">
-            justa <span className="font-mono tabular-nums">{formatOdd(s.fairOdd)}</span>
-          </span>
-        ) : (
-          <span className={cn("text-meta", muted)}>
-            <span className="sr-only">sem odd</span>
-            <span aria-hidden>—</span>
-          </span>
-        )}
-        {s.aiPick && (
-          <Badge
-            size="xs"
-            variant="outline"
-            aria-hidden
-            className="gap-0.5 border-edge-border bg-edge-soft px-1 text-edge-fg"
-          >
-            <Sparkles className="size-3" />
-            IA
-          </Badge>
-        )}
-      </span>
+      {s.referenceOdd !== null ? (
+        <span className="font-mono text-body-sm font-medium tabular-nums">
+          <span className="sr-only">{live ? "odd antes do jogo " : "odd de mercado "}</span>
+          {formatOdd(s.referenceOdd)}
+        </span>
+      ) : s.fairOdd !== null ? (
+        <span className={cn("text-meta", muted)} title="odd justa pelo modelo (sem margem)">
+          justa <span className="font-mono tabular-nums">{formatOdd(s.fairOdd)}</span>
+        </span>
+      ) : (
+        <span className={cn("text-meta", muted)}>
+          <span className="sr-only">sem odd</span>
+          <span aria-hidden>—</span>
+        </span>
+      )}
       {s.modelProbPct !== null && (
         <span className={cn("font-mono text-meta tabular-nums", muted)}>
           <span className="sr-only">{chanceLabel}</span>
@@ -273,7 +259,20 @@ function SelectionCell({
           )}
         </span>
       )}
-      {s.aiPick && <span className="sr-only">, recomendada pela análise da IA</span>}
+      {s.aiPick && (
+        <>
+          <Badge
+            size="xs"
+            variant="outline"
+            aria-hidden
+            className="absolute -top-2.5 -right-1 gap-0.5 border-edge-border bg-edge-soft text-edge-fg"
+          >
+            <Sparkles className="size-3" />
+            IA
+          </Badge>
+          <span className="sr-only">, recomendada pela análise da IA</span>
+        </>
+      )}
     </>
   );
   if (!slip) {
