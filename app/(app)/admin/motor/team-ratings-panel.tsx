@@ -34,8 +34,8 @@ export async function TeamRatingsPanel({ enabled }: { enabled: boolean }) {
 
   return (
     <section id="dixon-coles" className="mt-10 scroll-mt-20">
-      <div className="flex items-start justify-between gap-4 pb-3">
-        <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 pb-3">
+        <div className="flex min-w-0 flex-[1_1_15rem] flex-col gap-1">
           <h2 className="text-meta tracking-label text-muted-foreground font-mono uppercase">
             modelo de placar · dixon-coles
           </h2>
@@ -71,7 +71,8 @@ export async function TeamRatingsPanel({ enabled }: { enabled: boolean }) {
           return (
             <DefinitionRow
               key={f.league}
-              className="items-start gap-4 px-4 py-3 last:border-b-0"
+              wrapBelow="text"
+              className="items-start px-4 py-3 last:border-b-0"
               label={
                 <div className="flex flex-col gap-1">
                   <span className="text-body font-medium">

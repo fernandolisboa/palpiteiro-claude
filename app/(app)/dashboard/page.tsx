@@ -27,7 +27,7 @@ import {
 import { enrichDashboardRowsWithClosing } from "@/lib/dashboard/clv-enrich";
 import { getRequestTimeZone } from "@/lib/server/request-timezone";
 import { getUserDashboardRows } from "@/lib/db/queries/dashboard";
-import { paginate } from "@/lib/view/paginate";
+import { paginateGroups } from "@/lib/view/paginate";
 import { firstParams, type RawSearchParams } from "@/lib/view/search-params";
 import { RevisitRefresh } from "@/components/revisit-refresh";
 
@@ -67,7 +67,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     deriveDashboardView(rows, filters, timeZone);
 
   // A página corta o recorte DEPOIS do filtro de status: "Página N de M" é do recorte.
-  const table = paginate(tableRows, rawPage, TABLE_PAGE_SIZE);
+  const table = paginateGroups(tableRows, (r) => r.matchId, rawPage, TABLE_PAGE_SIZE);
   // URL filtrada atual (com a página) — propagada aos links da tabela pra preservar a
   // busca ao abrir uma predição e voltar.
   const listHref = currentDashboardHref(filters, "/dashboard", table.page);

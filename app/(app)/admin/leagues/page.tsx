@@ -105,6 +105,7 @@ export default async function AdminLeaguesPage() {
             orçamento da odds api
           </h2>
           <DefinitionRow
+            wrapBelow="text"
             label={
               <span className="text-body">
                 Estimativa mensal das ligas ativas
@@ -124,6 +125,7 @@ export default async function AdminLeaguesPage() {
           />
           {quota ? (
             <DefinitionRow
+              wrapBelow="name"
               label={<span className="text-body">Saldo real (odds api)</span>}
               value={
                 <span
@@ -194,7 +196,8 @@ export default async function AdminLeaguesPage() {
                 <DefinitionRow
                   key={s.league}
                   id={leagueAnchorId(s.league)}
-                  className="scroll-mt-20 gap-4 px-4 py-3 last:border-b-0"
+                  wrapBelow="name"
+                  className="scroll-mt-20 px-4 py-3 last:border-b-0"
                   label={
                     <div className="flex flex-col">
                       <span className="text-body font-medium">

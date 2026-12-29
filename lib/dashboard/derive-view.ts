@@ -15,6 +15,7 @@ import {
 import { leagueToKey } from "@/lib/format";
 import { displayMarketLabel } from "@/lib/view/markets/display";
 import {
+  matchProfitTotals,
   toDashboardKpiView,
   toMarketSegmentView,
   toPredictionRowView,
@@ -134,18 +135,34 @@ export function deriveDashboardView(
     availableMarkets.push({ key: r.marketKey, label: displayMarketLabel(r.marketKey, r.marketLabel) });
   }
 
+  const forTable = applyTableFilters(deduped, filters);
+  const totals = matchProfitTotals(deduped);
+  const latestAnalysis = new Map<string, number>();
+  for (const r of forTable) {
+    latestAnalysis.set(
+      r.matchId,
+      Math.max(latestAnalysis.get(r.matchId) ?? 0, r.createdAt.getTime()),
+    );
+  }
+  // Empate total: ordem de chegada do jogo.
+  const matchOrder = new Map([...latestAnalysis.keys()].map((id, i) => [id, i]));
+
   return {
     kpis: toDashboardKpiView(segmented.aggregate),
     segments,
     series: computeBankrollSeries(scoped),
-    // Tabela pelo jogo, mais recente primeiro (#577); desempate pela análise mais nova.
-    tableRows: [...applyTableFilters(deduped, filters)]
+    // Tabela pelo jogo, mais recente primeiro (#577); no mesmo horário, o jogo com a
+    // análise mais nova. As análises de um jogo ficam sempre juntas: o cartão do celular
+    // e a paginação agrupam por jogo.
+    tableRows: [...forTable]
       .sort(
         (a, b) =>
           b.kickoffAt.getTime() - a.kickoffAt.getTime() ||
+          latestAnalysis.get(b.matchId)! - latestAnalysis.get(a.matchId)! ||
+          matchOrder.get(a.matchId)! - matchOrder.get(b.matchId)! ||
           b.createdAt.getTime() - a.createdAt.getTime(),
       )
-      .map((r) => toPredictionRowView(r, timeZone)),
+      .map((r) => toPredictionRowView(r, timeZone, totals.get(r.matchId) ?? null)),
     availableLeagues: [...new Set(deduped.map((r) => leagueToKey(r.league)))],
     availableMarkets,
   };

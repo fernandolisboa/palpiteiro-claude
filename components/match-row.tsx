@@ -100,8 +100,8 @@ export function MatchRow({
         !last && "border-b border-border-subtle",
       )}
     >
-      <div className="flex items-center justify-between gap-3 pb-2">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-1.5 pb-2">
+        <div className="flex items-center gap-2">
           {isLive ? (
             // Ao vivo (#385, #574): o selo no lugar da hora, uma vez por linha.
             <span className="shrink-0 text-meta font-medium">
@@ -156,26 +156,28 @@ export function MatchRow({
         />
       </div>
 
-      <div className="flex items-center justify-between gap-3">
+      {/* O nome nunca é cortado: quebra em duas linhas e, em tela muito estreita, as
+          odds descem pra baixo dos times. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <IntentLink
           href={href}
-          className="flex min-w-0 flex-col gap-1 after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+          className="flex min-w-0 flex-[1_1_7.5rem] flex-col gap-1 after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
         >
           <div className="flex min-w-0 items-center gap-2">
             <TeamCrest team={m.home} size={22} />
-            <span className="relative z-10 truncate text-label font-medium tracking-tight" title={m.home.fullName}>
+            <span className="relative z-10 min-w-0 break-words text-label font-medium leading-tight tracking-tight" title={m.home.fullName}>
               {m.home.name}
             </span>
           </div>
           <div className="flex min-w-0 items-center gap-2">
             <TeamCrest team={m.away} size={22} />
-            <span className="relative z-10 truncate text-label font-medium tracking-tight" title={m.away.fullName}>
+            <span className="relative z-10 min-w-0 break-words text-label font-medium leading-tight tracking-tight" title={m.away.fullName}>
               {m.away.name}
             </span>
           </div>
         </IntentLink>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <RowTrailing m={m} />
           <span className="text-muted-fg-2">
             <ChevronRight aria-hidden="true" className="size-3.5" />

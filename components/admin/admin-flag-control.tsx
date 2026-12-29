@@ -24,7 +24,7 @@ export function AdminFlagControl({ flag, current }: Props) {
     <form
       key={String(current)}
       {...formProps}
-      className="flex shrink-0 flex-col items-end gap-1"
+      className="flex max-w-full flex-col items-end gap-1"
     >
       <input type="hidden" name="key" value={flag.key} />
       {flag.kind === "boolean" ? (
@@ -41,7 +41,7 @@ export function AdminFlagControl({ flag, current }: Props) {
           </Button>
         </>
       ) : (
-        <div className="flex items-center gap-2">
+        <div className="flex max-w-full items-center gap-2">
           <Select
             name="value"
             defaultValue={String(current)}

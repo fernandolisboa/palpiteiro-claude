@@ -39,7 +39,7 @@ export function RecentPredCard({
         <div key={i} className="flex flex-col gap-0.5">
           <span className="truncate text-meta text-muted-foreground">{bet.market}</span>
           <div className="flex items-baseline justify-between gap-2">
-            <span className="min-w-0 truncate text-body-sm font-medium text-accent-fg">
+            <span className="min-w-0 break-words text-body-sm font-medium text-accent-fg">
               {bet.rec}
             </span>
             {bet.edge && (

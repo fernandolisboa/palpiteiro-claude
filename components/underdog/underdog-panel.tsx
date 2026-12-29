@@ -109,7 +109,7 @@ export function UnderdogPanel({
               <span className="text-label text-foreground font-medium tracking-tight">
                 Chances do azarão
               </span>
-              <span className="text-body-sm text-muted-foreground truncate tracking-tight">
+              <span className="text-body-sm text-muted-foreground tracking-tight">
                 {teaser.underdogName} vence · como a zebra acontece
               </span>
             </span>

@@ -31,6 +31,22 @@ function makeMatch(overrides: Partial<MatchInput> = {}): MatchInput {
   };
 }
 
+describe("toMatchHeroView horário", () => {
+  it.each([
+    ["daqui a cinco dias", "scheduled", "2026-06-16T19:00:00Z", "ter, 16 jun, 16:00"],
+    ["encerrado há três dias", "finished", "2026-06-08T19:00:00Z", "seg, 08 jun, 16:00"],
+  ] as const)("%s mostra data e hora", (_, status, kickoff, expected) => {
+    const view = toMatchHeroView({
+      match: makeMatch({ status, kickoffAt: new Date(kickoff) }),
+      odds: null,
+      hasPrediction: false,
+      now: NOW,
+      timeZone: "America/Sao_Paulo",
+    });
+    expect(view.when).toBe(expected);
+  });
+});
+
 describe("toMatchRowView scores + status", () => {
   it("maps homeScore/awayScore for a finished match", () => {
     const view = toMatchRowView({

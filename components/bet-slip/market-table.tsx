@@ -190,6 +190,10 @@ function MarketRow({
   );
 }
 
+// O rótulo quebra em quantas linhas precisar e nunca é cortado: "Flamengo ou empate" e
+// "Flamengo ou Palmeiras" cortados viram a mesma opção (as células da linha esticam juntas).
+const LABEL = "max-w-full text-balance break-words text-body-sm leading-snug tracking-tight";
+
 // Uma célula: rótulo, odd de mercado e "chance · justa". Cada número leva um rótulo pro
 // leitor de tela (três números soltos não dizem nada). Botão quando registra, div no
 // resto. Ao vivo, a seleção que o placar já decidiu vira "decidido", sem botão nem
@@ -213,11 +217,11 @@ function SelectionCell({
       ? "chance do modelo ao vivo "
       : "chance do modelo ";
   const base =
-    "relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-md border px-2 py-1.5 text-center";
+    "relative flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md border px-1.5 py-1.5 text-center";
   if (s.decided) {
     return (
       <div className={cn(base, "border-dashed border-border")}>
-        <span className="line-clamp-1 text-body-sm tracking-tight text-muted-foreground" title={s.label}>
+        <span className={cn(LABEL, "text-muted-foreground")}>
           {s.label}
         </span>
         <span className="text-meta text-muted-foreground">decidido</span>
@@ -226,9 +230,7 @@ function SelectionCell({
   }
   const content = (
     <>
-      <span className="line-clamp-1 text-body-sm tracking-tight" title={s.label}>
-        {s.label}
-      </span>
+      <span className={LABEL}>{s.label}</span>
       {s.referenceOdd !== null ? (
         <span className="font-mono text-body-sm font-medium tabular-nums">
           <span className="sr-only">{live ? "odd antes do jogo " : "odd de mercado "}</span>
@@ -263,7 +265,7 @@ function SelectionCell({
             size="xs"
             variant="outline"
             aria-hidden
-            className="absolute -top-2 right-1 gap-0.5 border-edge-border bg-edge-soft text-edge-fg"
+            className="absolute -top-2.5 -right-1 gap-0.5 border-edge-border bg-edge-soft text-edge-fg"
           >
             <Sparkles className="size-3" />
             IA
