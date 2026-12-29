@@ -560,6 +560,70 @@ describe("FootballDataOrgAdapter.getFixturesBySeason", () => {
   });
 });
 
+// Promovido sem id confirmado: o id sai dos jogos da própria temporada.
+describe("time canônico fora do mapa de ids (Vila Nova)", () => {
+  const ORIGINAL_KEY = process.env.FOOTBALL_DATA_ORG_API_KEY;
+  const keys = [
+    "sports-data:football-data-org:competitions:BSA:matches:season:2027",
+    "sports-data:football-data-org:teams:9999:matches:limit:50:status:FINISHED",
+  ];
+
+  beforeEach(async () => {
+    process.env.FOOTBALL_DATA_ORG_API_KEY = "test-key";
+    for (const k of keys) await inMemoryCache.delete(k);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2027-01-27T12:00:00.000Z"));
+  });
+
+  afterEach(async () => {
+    for (const k of keys) await inMemoryCache.delete(k);
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    if (ORIGINAL_KEY === undefined) delete process.env.FOOTBALL_DATA_ORG_API_KEY;
+    else process.env.FOOTBALL_DATA_ORG_API_KEY = ORIGINAL_KEY;
+  });
+
+  const opener = () => {
+    const m = makeMatch();
+    m.homeTeam = { ...m.homeTeam, id: 9999, name: "Vila Nova FC" };
+    return m;
+  };
+
+  it("getTeamForm resolve o id pela lista de jogos", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (url) =>
+        jsonResponse({
+          matches: String(url).includes("/competitions/") ? [opener()] : [],
+        }),
+      );
+    const form = await new FootballDataOrgAdapter().getTeamForm(
+      "Vila Nova FC",
+      "brasileirao_a",
+      5,
+    );
+    expect(form).toEqual([]);
+    expect(fetchSpy.mock.calls.map((c) => new URL(String(c[0])).pathname)).toEqual(
+      ["/v4/competitions/BSA/matches", "/v4/teams/9999/matches"],
+    );
+  });
+
+  it("fora da lista de jogos → NotFound; nome não canônico nem consulta", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => jsonResponse({ matches: [] }));
+    const a = new FootballDataOrgAdapter();
+    await expect(
+      a.getTeamForm("Vila Nova FC", "brasileirao_a", 5),
+    ).rejects.toThrow(SportsDataNotFoundError);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    await expect(
+      a.getTeamForm("Definitely Not A Team", "brasileirao_a", 5),
+    ).rejects.toThrow(SportsDataNotFoundError);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("cache key format", () => {
   it("uses sports-data:football-data-org: prefix and sorts params", () => {
     expect(buildCacheKey("/competitions/BSA/matches", { dateTo: "X", dateFrom: "Y" })).toBe(
