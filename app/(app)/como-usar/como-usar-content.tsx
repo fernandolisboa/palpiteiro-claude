@@ -238,7 +238,9 @@ export function ComoUsarContent({
         <Tip>
           <Strong>Limite diário.</Strong> Cada <Ui>Analisar com IA</Ui>{" "}
           {analysisCostPhrase(analysisUnits)}
-          {analysisUnits === 1 && ", com todos os mercados juntos"}. Refazer palpite tem um limite separado, bem maior.
+          {analysisUnits === 1 &&
+            ", com todos os mercados juntos (sem dados pro modelo do jogo, cada mercado conta uma)"}
+          . Refazer palpite tem um limite separado, bem maior.
           Quando o limite acaba, o app avisa; ele libera de novo 24 horas depois da
           primeira análise da janela.
         </Tip>

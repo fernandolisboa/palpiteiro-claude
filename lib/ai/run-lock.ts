@@ -14,6 +14,7 @@ import { Redis } from "@upstash/redis";
 export const RUN_LOCK_TTL_MS = 330_000;
 // Cada comando ao KV espera no máximo isso, sem novas tentativas (como o marcador).
 const KV_TIMEOUT_MS = 1_000;
+const RELEASE_ATTEMPTS = 3;
 
 export const RUN_BUSY_MESSAGE =
   "Esta análise já está rodando, talvez em outra aba ou aparelho. Espere terminar e atualize a página pra ver o resultado.";
@@ -66,10 +67,19 @@ async function release(key: string, token: string): Promise<void> {
     if (memory.get(key)?.token === token) memory.delete(key);
     return;
   }
-  try {
-    await redis.eval(RELEASE_SCRIPT, [key], [token]);
-  } catch (err) {
-    logError("release_failed", err);
+  // Soltar tenta de novo: uma falha aqui deixaria a pessoa sem analisar até o TTL. O
+  // token torna a repetição segura (nunca solta a trava de outro run).
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await redis.eval(RELEASE_SCRIPT, [key], [token]);
+      return;
+    } catch (err) {
+      if (attempt >= RELEASE_ATTEMPTS) {
+        logError("release_failed", err);
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 200 * attempt));
+    }
   }
 }
 

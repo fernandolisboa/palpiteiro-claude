@@ -106,7 +106,11 @@ export function fanOutSlotUnits(
   );
 }
 
-/** Unidades que um "Analisar com IA" de pré-jogo usa nesta liga, no máximo. */
+/**
+ * Unidades que um "Analisar com IA" de pré-jogo usa nesta liga. No code_jev, jogo sem base
+ * pro modelo (nem ratings nem tabela) cai no LLM mercado a mercado e cobra 1 de cada: só
+ * dá pra saber no meio do run, por isso o texto diz "em geral".
+ */
 export function analysisUnitsFor(opts: {
   // audiência ∩ cobertura da liga
   markets: readonly { key: string }[];

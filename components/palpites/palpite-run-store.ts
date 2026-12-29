@@ -31,6 +31,9 @@ export type RunEntry = {
   // Set exibido quando o run começou: outro set depois disso = o run deu palpite novo
   // (ou outra aba deu), e o aviso de manchete que não saiu deixa de valer.
   baseSetId: string | null;
+  // O clique foi na lista de jogos: a linha entrega o desfecho mesmo se o run
+  // acompanhado (de outra aba) for "só o palpite" ou ao vivo.
+  fromList?: boolean;
   steps: RunStep[];
   status: "running" | "finished";
   outcome: HeroRunOutcome | null;
@@ -41,7 +44,7 @@ export type RunEntry = {
   settled: boolean;
 };
 
-export type RunMeta = Pick<RunEntry, "intent" | "live" | "baseSetId">;
+export type RunMeta = Pick<RunEntry, "intent" | "live" | "baseSetId" | "fromList">;
 
 // Respostas em que a rota provadamente não começou o run (rota ausente num deploy
 // antigo, origem recusada, corpo inválido): o HERO cai na server action de sempre.
@@ -265,6 +268,7 @@ async function follow(slot: Slot, mode: FollowMode) {
   const startedAt = Date.now();
   let first = true;
   let adopted = false;
+  let staleRunId: string | null = null;
   let misses = 0;
   const cut = mode.kind === "cut";
   const maxMisses =
@@ -312,10 +316,16 @@ async function follow(slot: Slot, mode: FollowMode) {
       return;
     }
     if (mode.kind === "busy") {
-      // `done` logo de cara pode ser do run anterior, com o de agora ainda sem etapas.
-      if (snapshot.status === "done" && !adopted && misses < maxMisses) {
-        misses += 1;
-        continue;
+      // `done` logo de cara é do run anterior: o de agora ainda não gravou etapa. Nunca
+      // vira o resultado deste clique; o que terminou nesse meio-tempo aparece no refresh.
+      if (snapshot.status === "done" && !adopted) staleRunId ??= snapshot.runId;
+      if (snapshot.runId === staleRunId) {
+        if (misses < maxMisses) {
+          misses += 1;
+          continue;
+        }
+        giveUp();
+        return;
       }
       adopted = true;
       update(slot, { intent: snapshot.intent, live: snapshot.live });

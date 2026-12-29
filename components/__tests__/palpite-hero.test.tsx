@@ -1157,6 +1157,22 @@ describe("PalpiteHero — progresso ao vivo do run (ADR 0064)", () => {
     await h.cleanup();
   });
 
+  it("só o desfecho do run anterior aparece: não vira o resultado deste clique", async () => {
+    const s = controlledFetch();
+    vi.stubGlobal("fetch", s.fetchMock);
+    s.state.marker = { ...snapshot("velho"), status: "done", outcome: { ok: false, error: "Erro velho." } };
+    const h = await mountHero();
+    await h.submit();
+    s.push({ t: "result", outcome: { ok: false, error: "Já está rodando.", busy: true } });
+    s.close();
+    await h.flush();
+    await h.flush();
+    expect(h.container.textContent).toContain("Já está rodando.");
+    expect(h.container.textContent).not.toContain("Erro velho.");
+    expect(nav.refresh).toHaveBeenCalledTimes(1);
+    await h.cleanup();
+  });
+
   it("outra aba roda e não dá pra acompanhar: mostra o aviso e relê a página", async () => {
     const s = controlledFetch();
     vi.stubGlobal("fetch", s.fetchMock);

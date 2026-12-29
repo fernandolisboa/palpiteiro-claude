@@ -16,10 +16,10 @@ const textWith = (analysisUnits?: number) =>
 describe("limite diário (#701)", () => {
   it("diz a mesma conta da cobrança", () => {
     expect(textWith(1)).toContain(
-      "Cada Analisar com IA usa 1 análise do seu limite do dia, com todos os mercados juntos.",
+      "Cada Analisar com IA em geral usa 1 análise do seu limite do dia, com todos os mercados juntos (sem dados pro modelo do jogo, cada mercado conta uma).",
     );
     expect(textWith(4)).toContain(
-      "Cada Analisar com IA usa até 4 análises do seu limite do dia. Refazer",
+      "Cada Analisar com IA em geral usa 4 análises do seu limite do dia. Refazer",
     );
     expect(textWith()).toContain("Cada Analisar com IA usa análises do seu limite do dia.");
   });

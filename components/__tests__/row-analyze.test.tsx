@@ -83,10 +83,10 @@ describe("selo na linha (render do servidor)", () => {
 
   it("o title diz quantas análises o toque usa (#701)", () => {
     for (const html of both(row({ analysisUnits: 1 }), true)) {
-      expect(html).toContain("usa 1 análise do seu limite do dia");
+      expect(html).toContain("em geral usa 1 análise do seu limite do dia");
     }
     for (const html of both(row({ analysisUnits: 4 }), true)) {
-      expect(html).toContain("usa até 4 análises do seu limite do dia");
+      expect(html).toContain("em geral usa 4 análises do seu limite do dia");
     }
   });
 
@@ -108,7 +108,7 @@ describe("selo na linha (render do servidor)", () => {
         .querySelector('button[aria-haspopup="menu"]')!
         .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     });
-    expect(document.body.textContent).toContain("Usa até 4 análises do seu limite do dia.");
+    expect(document.body.textContent).toContain("Em geral usa 4 análises do seu limite do dia.");
     await act(async () => root.unmount());
     container.remove();
   });
@@ -338,6 +338,43 @@ describe("run pela linha", () => {
     });
     expect(container.textContent).not.toContain("analisado");
     expect(container.querySelectorAll('button[aria-label="Analisar com IA"]')).toHaveLength(2);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("outra aba já roda 'só o palpite': a linha acompanha e entrega o desfecho (#701)", async () => {
+    const marker = {
+      runId: "outra-aba",
+      intent: "palpite",
+      live: false,
+      startedAt: Date.now(),
+      steps: [],
+    };
+    const busy = encodeStreamMessage({
+      t: "result",
+      outcome: { ok: false, error: "Já está rodando.", busy: true },
+    });
+    let reads = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === "POST") return new Response(busy, { status: 200 });
+        reads += 1;
+        return Response.json({
+          run:
+            reads === 1
+              ? { ...marker, status: "running", outcome: null }
+              : { ...marker, status: "done", outcome: { ok: true, analysis: false } },
+        });
+      }),
+    );
+    mount();
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[aria-label="Analisar com IA"]')!.click();
+      await settle();
+      await settle();
+    });
+    expect(container.textContent).toContain("analisado");
+    expect(container.textContent).not.toContain("Já está rodando.");
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 

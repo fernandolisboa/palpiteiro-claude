@@ -115,6 +115,14 @@ describe("trava de run pago (#701)", () => {
       expect(redis.eval).not.toHaveBeenCalled();
     });
 
+    it("soltar que falha uma vez tenta de novo (senão a pessoa fica travada até o TTL)", async () => {
+      redis.set.mockResolvedValue("OK");
+      redis.eval.mockRejectedValueOnce(new Error("timeout")).mockResolvedValue(1);
+      expect(await lock("u1", "hero:a", async () => "ok")).toBe("ok");
+      expect(redis.eval).toHaveBeenCalledTimes(2);
+      expect(redis.eval.mock.calls[1][2]).toEqual([redis.set.mock.calls[0][1]]);
+    });
+
     it("KV fora do ar não impede a análise", async () => {
       redis.set.mockRejectedValue(new Error("timeout"));
       redis.eval.mockRejectedValue(new Error("timeout"));

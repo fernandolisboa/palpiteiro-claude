@@ -82,7 +82,7 @@ function currentStep(entry: RunEntry): string | null {
 // Só um run de pré-jogo completo é "da linha". Um "só o palpite" ou um run ao vivo que
 // terminou com a lista aberta fica pro HERO entregar na página do jogo.
 function isRowRun(entry: RunEntry): boolean {
-  return entry.intent === "analysis" && !entry.live;
+  return entry.fromList === true || (entry.intent === "analysis" && !entry.live);
 }
 
 const FALLBACK_ERROR = "Falha temporária ao gerar análise. Tente novamente.";
@@ -149,6 +149,7 @@ export function useRowAnalysis(
       intent: "analysis",
       live: false,
       baseSetId: null,
+      fromList: true,
     }).then(async (mode) => {
       if (mode !== "fallback") return;
       setRowState(matchId, { kind: "running", step: null, steps: [] });

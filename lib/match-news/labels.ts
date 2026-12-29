@@ -1,5 +1,5 @@
 import type { JudgmentFactor, JudgmentQuestionId, TeamSide } from "@/lib/ai/judgments/types";
-import { BOOKMAKER_NAME_RE } from "@/lib/ai/language-guards";
+import { namesBookmaker } from "@/lib/ai/language-guards";
 import { containsNewsValueLanguage } from "@/lib/ai/palpites/value-language-guard";
 
 // Frases das notícias do jogo montadas SÓ pelo código (#672, PLAN-672 §8): o fator que a
@@ -41,7 +41,7 @@ export function newsFactorPhrase(id: JudgmentQuestionId, teams: Teams): string {
  * cai na frase do código.
  */
 export function isUnsafeNewsTitle(title: string): boolean {
-  return BOOKMAKER_NAME_RE.test(title) || containsNewsValueLanguage(title);
+  return namesBookmaker(title) || containsNewsValueLanguage(title);
 }
 
 // Link de matéria só do ge (subdomínio de globo.com), em https: a mesma regra na

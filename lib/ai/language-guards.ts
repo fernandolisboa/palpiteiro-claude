@@ -47,7 +47,30 @@ export const HOUSE_RE =
  * ("Brasileirão Betano").
  */
 export function namesBookmaker(text: string): boolean {
-  return BOOKMAKER_NAME_RE.test(text) || HOUSE_RE.test(text);
+  // Hífen vira espaço: em link o nome vem como "esportes-da-sorte".
+  const t = text.replace(/[-_]+/g, " ");
+  return BOOKMAKER_NAME_RE.test(t) || HOUSE_RE.test(t) || LOOSE_BOOKMAKER_RE.test(t);
+}
+
+// O que a regex de marca não pega: "bet" solto ("Vai de Bet", "7K Bet", "Luva.bet"),
+// marca que começa por "bet" e o patrocínio colado numa hashtag ("#BrasileirãoBetano").
+// Sem `bet\p{L}+` genérico: Beto, Betim e Betinho são nomes de gente e de lugar.
+const LOOSE_BOOKMAKER_RE =
+  /(?<![\p{L}\d])bets?(?![\p{L}\d])|(?<![\p{L}\d])bet(?:\d[\p{L}\d]*|esporte|fast|vip|pix|sul)(?![\p{L}\d])|betano|superbet/iu;
+
+/**
+ * Nome do estádio sem o patrocínio de casa de apostas: "Casa de Apostas Arena Fonte
+ * Nova" vira "Arena Fonte Nova". O nome vai pros prompts e pra página do jogo.
+ */
+export function stadiumWithoutSponsor(name: string | null | undefined): string | undefined {
+  if (!name) return undefined;
+  if (!namesBookmaker(name)) return name;
+  const clean = name
+    .replace(new RegExp(HOUSE_RE.source, "giu"), " ")
+    .replace(new RegExp(BOOKMAKER_NAME_RE.source, "giu"), " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s\-–,]+|[\s\-–,]+$/g, "");
+  return clean === "" || namesBookmaker(clean) ? undefined : clean;
 }
 
 export const URL_RE = /https?:\/\/|www\.|\.com\b|\.bet\b/iu;

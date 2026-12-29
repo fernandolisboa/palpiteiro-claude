@@ -49,8 +49,8 @@ A alternativa 3 continua rejeitada como canal principal: o stream segue sendo o 
 
 O registro do navegador segura só a própria aba. Com o jogo aberto em duas abas (ou no celular e no computador), o segundo clique começava outro run e pagava a mesma análise de novo.
 
-1. **Trava no servidor** (`lib/ai/run-lock.ts`), por pessoa e pedido: `SET NX EX` no KV com um token por dono, solta no fim (só se ainda é do dono). TTL de 330 s, acima do teto da função: um run vivo nunca perde a trava, e uma função morta não prende o jogo. Sem KV, um mapa em memória.
+1. **Trava no servidor** (`lib/ai/run-lock.ts`), por pessoa e pedido: `SET NX EX` no KV com um token por dono, solta no fim (só se ainda é do dono, com até 3 tentativas). TTL de 330 s, acima do teto da função: um run vivo nunca perde a trava, e uma função morta não prende o jogo. Sem KV, um mapa em memória.
 2. **Antes de tudo no HERO.** `runPalpiteHero` pega a trava antes dos gates, a mesma pros dois botões: um segundo run que chegasse a emitir etapas escreveria por cima do marcador do primeiro. O recusado volta com `busy: true`, sem cobrar.
-3. **O cliente recusado acompanha o outro run** pelo marcador: mostra as etapas e o desfecho de lá. Um marcador `done` logo na primeira leitura pode ser do run anterior, então ele relê algumas vezes antes de aceitar. Sem marcador, mostra o aviso e relê a página.
+3. **O cliente recusado acompanha o outro run** pelo marcador: mostra as etapas e o desfecho de lá. Um marcador `done` logo na primeira leitura é tratado como do run anterior e nunca vira o resultado do clique: ele relê algumas vezes à espera do run de agora. Sem ele, mostra o aviso e relê a página.
 4. **Mesma trava** no refazer de uma seção (por mercado), nas chances do azarão, em "Analisar meu palpite" e em "Explicar com IA": recusa grátis com aviso.
 5. **KV fora do ar = sem trava.** O limite do dia continua valendo; uma falha do KV não pode impedir a análise.
