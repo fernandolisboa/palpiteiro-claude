@@ -49,6 +49,7 @@ export function SignInMethods({
 }) {
   const [accepted, setAccepted] = useState(false);
   const [email, setEmail] = useState("");
+  const [lastAttempt, setLastAttempt] = useState<"google" | "link" | "url">("url");
   const [googleError, googleAction, googlePending] = useActionState(
     signInWithGoogle,
     null,
@@ -60,10 +61,15 @@ export function SignInMethods({
   // Durante uma tentativa os submits travam por `aria-disabled` + `preventDefault`, não por
   // `disabled`, que jogaria o foco do teclado pro topo da página. O erro anterior sai.
   const pending = googlePending || linkPending;
-  const blockWhilePending = (event: FormEvent) => {
+  const attempt = (method: "google" | "link") => (event: FormEvent) => {
     if (pending) event.preventDefault();
+    else setLastAttempt(method);
   };
-  const error = pending ? null : (linkError ?? googleError ?? errorMessage);
+  // Só o erro do último método tentado: o `useActionState` do outro guarda o dele.
+  const lastError = { google: googleError, link: linkError, url: errorMessage }[
+    lastAttempt
+  ];
+  const error = pending ? null : lastError;
   const enabled = canSubmit(accepted);
   const describedBy = enabled ? undefined : GATE_HINT_ID;
 
@@ -125,7 +131,7 @@ export function SignInMethods({
         </p>
       )}
 
-      <form action={googleAction} onSubmit={blockWhilePending}>
+      <form action={googleAction} onSubmit={attempt("google")}>
         <input type="hidden" name="callbackUrl" value={callbackPath} />
         <Button
           type="submit"
@@ -150,7 +156,7 @@ export function SignInMethods({
 
       <form
         action={linkAction}
-        onSubmit={blockWhilePending}
+        onSubmit={attempt("link")}
         className="flex flex-col gap-3"
       >
         <input type="hidden" name="callbackUrl" value={callbackPath} />

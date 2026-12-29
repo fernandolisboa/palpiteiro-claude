@@ -53,12 +53,13 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
     // apiKey é auto-detectada de AUTH_RESEND_KEY pelo Auth.js. O envio é nosso pra o
     // e-mail sair em português (#689); o padrão do provider é em inglês.
     Resend({
-      from: process.env.RESEND_FROM_EMAIL,
       sendVerificationRequest: ({ identifier, url, provider }) =>
         sendMagicLinkEmail({
           to: identifier,
           url,
-          from: provider.from,
+          // Do env, não de `provider.from`: sem a variável, o Auth.js preenche com o
+          // remetente padrão DELE e o erro sai confuso.
+          from: process.env.RESEND_FROM_EMAIL,
           apiKey: provider.apiKey,
         }),
     }),

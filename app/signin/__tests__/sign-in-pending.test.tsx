@@ -2,8 +2,11 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const { sendMagicLink } = vi.hoisted(() => ({ sendMagicLink: vi.fn() }));
-vi.mock("../actions", () => ({ sendMagicLink, signInWithGoogle: vi.fn() }));
+const { sendMagicLink, signInWithGoogle } = vi.hoisted(() => ({
+  sendMagicLink: vi.fn(),
+  signInWithGoogle: vi.fn(),
+}));
+vi.mock("../actions", () => ({ sendMagicLink, signInWithGoogle }));
 vi.mock("next-auth/webauthn", () => ({ signIn: vi.fn() }));
 
 import { SignInMethods } from "../sign-in-methods";
@@ -66,4 +69,11 @@ it("envio: mostra que o clique foi recebido, trava os botões e o erro não apag
   expect(submit.getAttribute("aria-disabled")).toBeNull();
   expect(document.activeElement).toBe(submit);
   expect(email.value).toBe("ana@x.com");
+
+  // Falha do Google depois: vale o erro do último método tentado.
+  signInWithGoogle.mockResolvedValue("Google fora do ar.");
+  await act(async () => buttons()[0]!.click());
+  expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+    "Google fora do ar.",
+  );
 });

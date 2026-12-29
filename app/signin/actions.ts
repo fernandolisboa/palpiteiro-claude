@@ -1,5 +1,6 @@
 "use server";
 
+import * as Sentry from "@sentry/nextjs";
 import { AuthError } from "next-auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -37,11 +38,22 @@ async function startSignIn(
 ): Promise<{ url: string } | { error: string }> {
   try {
     const url: string = await signIn(provider, { ...options, redirect: false });
-    const error = new URL(url).searchParams.get("error");
-    return error ? { error } : { url };
+    const params = new URL(url).searchParams;
+    const error = params.get("error");
+    // Sem `type=email` o link NÃO saiu: num erro de configuração o Auth.js responde sem
+    // destino e o `signIn` devolve a própria URL de envio, sem `error`.
+    if (error || (provider === "resend" && params.get("type") !== "email")) {
+      const code = error ?? "Configuration";
+      Sentry.captureMessage(`sign-in (${provider}) failed: ${code}`, "error");
+      return { error: code };
+    }
+    return { url };
   } catch (error) {
-    if (error instanceof AuthError) return { error: error.type };
-    throw error;
+    if (!(error instanceof AuthError)) throw error;
+    // Bloqueio é esperado; o resto (ex.: AdapterError, banco fora) é falha nossa e, como
+    // não sobe mais, precisa ser reportado aqui.
+    if (error.type !== "AccessDenied") Sentry.captureException(error);
+    return { error: error.type };
   }
 }
 
@@ -56,9 +68,15 @@ export async function sendMagicLink(
   // ANTES do Resend — cada link é um e-mail pago e 4xx do Resend não é free de
   // quota. Estourou → NUNCA chega a signIn("resend") → nenhum e-mail.
   // Os tetos (IP/64, caixa de entrada, global) moram em `isMagicLinkSendAllowed`.
-  if (!(await isMagicLinkSendAllowed(email, await headers()))) {
-    return signInErrorMessage("RateLimited");
+  let allowed: boolean;
+  try {
+    allowed = await isMagicLinkSendAllowed(email, await headers());
+  } catch (error) {
+    // KV fora do ar: não envia (sem teto não há guarda de custo), mas não derruba a tela.
+    Sentry.captureException(error);
+    return signInErrorMessage("Configuration");
   }
+  if (!allowed) return signInErrorMessage("RateLimited");
   // E-mail bloqueado → AccessDenied: o callback signIn roda ANTES do envio, então
   // nenhum e-mail/token é gerado.
   const result = await startSignIn("resend", {

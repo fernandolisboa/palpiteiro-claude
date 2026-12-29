@@ -7,6 +7,11 @@ vi.mock("next-auth", () => ({
     }
   },
 }));
+const { captureException, captureMessage } = vi.hoisted(() => ({
+  captureException: vi.fn(),
+  captureMessage: vi.fn(),
+}));
+vi.mock("@sentry/nextjs", () => ({ captureException, captureMessage }));
 vi.mock("@/auth", () => ({ signIn: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
 // Como o Next: `redirect` interrompe lançando.
@@ -43,6 +48,8 @@ function form(fields: Record<string, string>) {
 
 beforeEach(() => {
   signInMock.mockReset();
+  captureException.mockReset();
+  captureMessage.mockReset();
   vi.mocked(checkMagicLinkRateLimit).mockReset().mockResolvedValue(true);
   vi.mocked(checkMagicLinkGlobalRateLimit).mockReset().mockResolvedValue(true);
 });
@@ -65,6 +72,7 @@ describe("actions do /signin (#689)", () => {
     await expect(sendMagicLink(null, form({ email: "b@x.com" }))).resolves.toMatch(
       /^Não foi possível entrar com este e-mail/,
     );
+    expect(captureException).not.toHaveBeenCalled();
   });
 
   it("falha de envio (?error=Configuration) vira mensagem", async () => {
@@ -72,6 +80,31 @@ describe("actions do /signin (#689)", () => {
     await expect(sendMagicLink(null, form({ email: "a@x.com" }))).resolves.toMatch(
       /^Não foi possível entrar agora/,
     );
+  });
+
+  it("resposta sem destino do Auth.js não vira \"link enviado\"", async () => {
+    signInMock.mockResolvedValue("https://p.live/api/auth/signin/resend?");
+    await expect(sendMagicLink(null, form({ email: "a@x.com" }))).resolves.toMatch(
+      /^Não foi possível entrar agora/,
+    );
+    expect(captureMessage).toHaveBeenCalledOnce();
+  });
+
+  it("banco fora (AdapterError) → mensagem, e o erro vai pro Sentry", async () => {
+    signInMock.mockRejectedValue(authError("AdapterError"));
+    await expect(sendMagicLink(null, form({ email: "a@x.com" }))).resolves.toMatch(
+      /^Não foi possível entrar agora/,
+    );
+    expect(captureException).toHaveBeenCalledOnce();
+  });
+
+  it("KV fora → mensagem, sem enviar", async () => {
+    vi.mocked(checkMagicLinkRateLimit).mockRejectedValue(new Error("upstash"));
+    await expect(sendMagicLink(null, form({ email: "a@x.com" }))).resolves.toMatch(
+      /^Não foi possível entrar agora/,
+    );
+    expect(signInMock).not.toHaveBeenCalled();
+    expect(captureException).toHaveBeenCalledOnce();
   });
 
   it("erro que não é do Auth.js continua subindo", async () => {

@@ -29,12 +29,15 @@ export function safeCallbackPath(raw: unknown): string {
     return APP_HOME_PATH;
   }
   const { protocol, pathname } = url;
+  // O Next redireciona `/signin/` pra `/signin`: comparar sem a barra final evita o loop.
+  const route = pathname.replace(/\/+$/, "") || "/";
   if (protocol !== "http:" && protocol !== "https:") return APP_HOME_PATH;
   if (
-    pathname === "/" ||
+    route === "/" ||
     pathname.startsWith("//") ||
-    pathname.startsWith("/api/") ||
-    pathname === SIGN_IN_PATH
+    route === "/api" ||
+    route.startsWith("/api/") ||
+    route === SIGN_IN_PATH
   ) {
     return APP_HOME_PATH;
   }
