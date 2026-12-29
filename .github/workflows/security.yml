@@ -25,7 +25,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: security-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  # `deployment_status` não traz `github.ref`: sem o ref do deploy, o Preview de um PR
+  # cancelava o ZAP de outro.
+  group: security-${{ github.workflow }}-${{ github.event.deployment.ref || github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
