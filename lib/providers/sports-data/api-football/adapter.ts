@@ -53,6 +53,7 @@ import { API_FOOTBALL_TEAM_IDS } from "@/lib/providers/sports-data/api-football/
 import {
   API_FOOTBALL_LEAGUE_IDS,
   currentSeason as currentSeasonByLeague,
+  seasonForDate,
   RUNTIME_TEAM_ID_LEAGUES,
   type SupportedLeague,
 } from "@/lib/providers/sports-data/leagues";
@@ -328,8 +329,8 @@ async function fetchAndParse<S extends z.ZodTypeAny>(
 
 // Reverse of API_FOOTBALL_LEAGUE_IDS. Used by the free getFixturesByDate when
 // a caller passes leagueId but no explicit seasonOverride — we resolve the
-// SupportedLeague so currentSeasonByLeague (the single source of truth for
-// season label logic in leagues.ts) can be applied.
+// SupportedLeague so seasonForDate (season label logic lives in leagues.ts) can be
+// applied to the requested date.
 const SUPPORTED_LEAGUE_BY_API_FOOTBALL_ID: Record<number, SupportedLeague> =
   Object.fromEntries(
     Object.entries(API_FOOTBALL_LEAGUE_IDS).map(
@@ -339,7 +340,7 @@ const SUPPORTED_LEAGUE_BY_API_FOOTBALL_ID: Record<number, SupportedLeague> =
 
 function seasonForApiFootballLeagueId(
   leagueId: number,
-  now: Date = new Date()
+  date: string
 ): number {
   const league = SUPPORTED_LEAGUE_BY_API_FOOTBALL_ID[leagueId];
   if (!league) {
@@ -348,7 +349,7 @@ function seasonForApiFootballLeagueId(
         `Pass seasonOverride explicitly or extend API_FOOTBALL_LEAGUE_IDS.`
     );
   }
-  return currentSeasonByLeague(league, now);
+  return seasonForDate(league, date);
 }
 
 // ─── Public typed API ────────────────────────────────────────────────────────
@@ -361,7 +362,7 @@ export async function getFixturesByDate(
   // API-Football requires `season` whenever `league` is supplied on /fixtures.
   const season =
     leagueId !== undefined
-      ? (seasonOverride ?? seasonForApiFootballLeagueId(leagueId))
+      ? (seasonOverride ?? seasonForApiFootballLeagueId(leagueId, date))
       : seasonOverride;
   const params = { date, league: leagueId, season, timezone: "UTC" };
   const cacheKey = buildCacheKey(
@@ -1207,7 +1208,7 @@ export class ApiFootballAdapter implements SportsDataProvider {
   ): Promise<NormalizedFixture[]> {
     try {
       const leagueId = API_FOOTBALL_LEAGUE_IDS[league];
-      const season = currentSeasonByLeague(league);
+      const season = seasonForDate(league, date);
       const fixtures = await getFixturesByDate(date, leagueId, season);
       const normalized = fixtures.map((f) => toNormalizedFixture(f, league));
       // Tighten cache TTL after normalization, mirroring the football-data-org
@@ -1281,12 +1282,7 @@ export class ApiFootballAdapter implements SportsDataProvider {
       // by (date, league), matching on canonical team names — same pattern as
       // getLineups/getInjuriesByFixture.
       const leagueId = API_FOOTBALL_LEAGUE_IDS[ref.league];
-      // Temporada da data do jogo, não de hoje: um jogo pendente da temporada
-      // passada seguiria sem resultado pra sempre.
-      const season = currentSeasonByLeague(
-        ref.league,
-        new Date(ref.kickoffAt)
-      );
+      const season = seasonForDate(ref.league, ref.kickoffAt.slice(0, 10));
       const native = await getFixturesByDate(
         ref.kickoffAt.slice(0, 10),
         leagueId,
@@ -1316,12 +1312,7 @@ export class ApiFootballAdapter implements SportsDataProvider {
       // fixture finalizado — toNormalizedFixtureEvents reflete isso em
       // eventsAvailable.
       const leagueId = API_FOOTBALL_LEAGUE_IDS[ref.league];
-      // Temporada da data do jogo, não de hoje: um jogo pendente da temporada
-      // passada seguiria sem resultado pra sempre.
-      const season = currentSeasonByLeague(
-        ref.league,
-        new Date(ref.kickoffAt)
-      );
+      const season = seasonForDate(ref.league, ref.kickoffAt.slice(0, 10));
       const native = await getFixturesByDate(
         ref.kickoffAt.slice(0, 10),
         leagueId,
@@ -1408,7 +1399,7 @@ export class ApiFootballAdapter implements SportsDataProvider {
       // through normalization which discarded it. Fetch the raw fixture by
       // (date, league) and pull the native id by team name match.
       const leagueId = API_FOOTBALL_LEAGUE_IDS[ref.league];
-      const season = currentSeasonByLeague(ref.league);
+      const season = seasonForDate(ref.league, ref.kickoffAt.slice(0, 10));
       const native = await getFixturesByDate(
         ref.kickoffAt.slice(0, 10),
         leagueId,
@@ -1478,7 +1469,7 @@ export class ApiFootballAdapter implements SportsDataProvider {
   async getLineups(ref: FixtureRef): Promise<NormalizedLineup | undefined> {
     try {
       const leagueId = API_FOOTBALL_LEAGUE_IDS[ref.league];
-      const season = currentSeasonByLeague(ref.league);
+      const season = seasonForDate(ref.league, ref.kickoffAt.slice(0, 10));
       const candidates = await getFixturesByDate(
         ref.kickoffAt.slice(0, 10),
         leagueId,

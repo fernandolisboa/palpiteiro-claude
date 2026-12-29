@@ -38,6 +38,7 @@ import {
   type FootballDataOrgMatchesList,
   type FootballDataOrgStandingsResponse,
 } from "@/lib/providers/sports-data/football-data-org/schemas";
+import { isCanonicalTeam } from "@/lib/providers/sports-data/canonical-teams";
 import { FOOTBALL_DATA_ORG_TEAM_IDS } from "@/lib/providers/sports-data/football-data-org/team-ids";
 import {
   FOOTBALL_DATA_ORG_LEAGUE_CODES,
@@ -623,6 +624,34 @@ export class FootballDataOrgAdapter implements SportsDataProvider {
     });
   }
 
+  /**
+   * Internal: team ID from the static map or, for a canonical team missing there
+   * (a newly promoted club whose ID wasn't confirmed), from the season's own match
+   * list, which carries every club's ID and is already cached for ONE_HOUR.
+   */
+  private async findTeamId(
+    canonicalName: string,
+    league: SupportedLeague,
+    method: string,
+  ): Promise<number> {
+    const mapped = FOOTBALL_DATA_ORG_TEAM_IDS[league][canonicalName];
+    if (mapped !== undefined) return mapped;
+    if (isCanonicalTeam(canonicalName, league)) {
+      const list = await this.listCompetitionMatchesBySeason(
+        league,
+        currentSeason(league),
+      );
+      for (const m of list.matches) {
+        for (const t of [m.homeTeam, m.awayTeam]) {
+          if (canonicalizeOrPassthrough(t.name, league) === canonicalName) {
+            return t.id;
+          }
+        }
+      }
+    }
+    return resolveTeamId(canonicalName, league, method);
+  }
+
   async getFixturesByDate(
     date: string,
     league: SupportedLeague,
@@ -737,8 +766,8 @@ export class FootballDataOrgAdapter implements SportsDataProvider {
     last = 5,
   ): Promise<NormalizedH2H[]> {
     try {
-      const homeId = resolveTeamId(homeTeam, league, "getH2H");
-      const awayId = resolveTeamId(awayTeam, league, "getH2H");
+      const homeId = await this.findTeamId(homeTeam, league, "getH2H");
+      const awayId = await this.findTeamId(awayTeam, league, "getH2H");
       // football-data.org doesn't expose /head2head against teamIds directly
       // (only against an existing match id). Workaround: fetch home team's
       // finished matches and filter for ones where the opponent is awayId.
@@ -843,7 +872,7 @@ export class FootballDataOrgAdapter implements SportsDataProvider {
     last: number,
   ): Promise<NormalizedFixture[]> {
     try {
-      const teamId = resolveTeamId(team, league, "getTeamForm");
+      const teamId = await this.findTeamId(team, league, "getTeamForm");
       const list = await this.listTeamFinishedMatches(teamId, 50);
       const fixtures = list.matches
         .map((m) => toNormalizedFixture(m, league))

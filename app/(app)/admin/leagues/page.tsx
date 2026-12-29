@@ -36,7 +36,7 @@ function teamsLabel(league: SupportedLeague, count: number): string {
       ? "ids via API-Football"
       : `${count} nomes · ids via API-Football`;
   }
-  return count === 0 ? "times não semeados" : `${count} times`;
+  return count === 0 ? "times não semeados" : `${count} times cadastrados`;
 }
 
 // Saldo real é telemetria: falha de leitura não pode derrubar a página dos toggles.
