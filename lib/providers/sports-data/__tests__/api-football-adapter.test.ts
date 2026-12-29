@@ -867,10 +867,8 @@ describe("seasonForApiFootballLeagueId — Brasileirão (id 71)", () => {
 });
 
 describe("seasonForApiFootballLeagueId — Champions League (id 2)", () => {
-  it("July → previous year (final off-season month)", () => {
-    expect(
-      seasonForApiFootballLeagueId(2, "2026-07-15")
-    ).toBe(2025);
+  it("July → current year (qualifiers of the new season)", () => {
+    expect(seasonForApiFootballLeagueId(2, "2026-07-15")).toBe(2026);
   });
 
   it("August → current year (new season starts)", () => {
@@ -1389,6 +1387,29 @@ describe("jogo da temporada passada consultado depois da virada", () => {
   it("getFixtureResult acha o placar", async () => {
     const result = await new ApiFootballAdapter().getFixtureResult(ref);
     expect(result?.regulationScore).toEqual({ home: 4, away: 0 });
+  });
+
+  it("eventos, escalação e desfalques também buscam 2026", async () => {
+    await inMemoryCache.delete(cacheKey);
+    process.env.API_FOOTBALL_KEY = "test-key";
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => new Response("{}", { status: 404 }));
+    const a = new ApiFootballAdapter();
+    vi.spyOn(a, "getFixtureByMatch").mockResolvedValue(
+      toNormalizedFixture(december, "brasileirao_a")
+    );
+    for (const call of [
+      () => a.getFixtureEvents(ref),
+      () => a.getLineups(ref),
+      () => a.getInjuriesByFixture(ref),
+    ]) {
+      fetchSpy.mockClear();
+      await call().catch(() => {});
+      const url = new URL(String(fetchSpy.mock.calls[0]![0]));
+      expect(url.searchParams.get("season")).toBe("2026");
+      expect(url.searchParams.get("date")).toBe("2026-12-02");
+    }
   });
 
   it("getFixtureByMatch acha o jogo", async () => {

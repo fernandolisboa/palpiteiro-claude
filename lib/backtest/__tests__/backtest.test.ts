@@ -238,6 +238,8 @@ describe("toCanonicalTeam", () => {
   it("mapeia pro catálogo e passa adiante o que não está nele", () => {
     expect(toCanonicalTeam("Flamengo RJ")).toBe("CR Flamengo");
     expect(toCanonicalTeam("Sao Paulo")).toBe("São Paulo FC");
+    expect(toCanonicalTeam("Fortaleza")).toBe("Fortaleza EC");
+    expect(toCanonicalTeam("Juventude")).toBe("EC Juventude");
     expect(toCanonicalTeam("Cuiaba")).toBe("Cuiaba");
   });
 });

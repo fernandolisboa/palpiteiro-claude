@@ -104,5 +104,11 @@ export function currentSeason(
  * the match never settles (nor yields the last lineup).
  */
 export function seasonForDate(league: SupportedLeague, date: string): number {
-  return currentSeason(league, new Date(`${date}T12:00:00Z`));
+  const day = new Date(`${date}T12:00:00Z`);
+  // A Champions qualifier played in July already belongs to the new season, although
+  // `currentSeason` only switches in August.
+  if (league === "champions_league" && day.getUTCMonth() === 6) {
+    return day.getUTCFullYear();
+  }
+  return currentSeason(league, day);
 }

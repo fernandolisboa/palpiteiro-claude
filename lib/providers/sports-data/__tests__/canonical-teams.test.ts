@@ -137,7 +137,13 @@ describe("Brasileirão 2027 — grafia dos promovidos", () => {
     ["Vila Nova FC", ["Vila Nova", "Vila Nova FC"]],
     [
       "Novorizontino",
-      ["Novorizontino", "Gremio Novorizontino", "Grêmio Novorizontino"],
+      [
+        "Novorizontino",
+        "Gremio Novorizontino",
+        "Grêmio Novorizontino",
+        "GE Novorizontino",
+        "Grêmio Esportivo Novorizontino",
+      ],
     ],
   ])("%s", (canonical, spellings) => {
     for (const s of spellings) {

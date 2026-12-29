@@ -316,7 +316,7 @@ export const TEAM_NEWS_SOURCES: readonly TeamNewsSource[] = [
     geRegion: "go",
     shortName: "Vila Nova",
     names: ["Vila Nova FC", "Vila Nova"],
-    mentions: [word("vila nova", String.raw`(?!\s+(?:de|conceicao)\b)`)],
+    mentions: [word("vila nova", String.raw`(?!\s+(?:conceicao|de\s+(?:gaia|famalicao|cerveira))\b)`)],
   },
 ];
 

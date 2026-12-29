@@ -109,6 +109,11 @@ describe("seasonForDate — temporada da data do jogo, não de hoje", () => {
     expect(seasonForDate("premier_league", "2027-05-23")).toBe(2026);
     expect(seasonForDate("premier_league", "2027-08-14")).toBe(2027);
   });
+
+  it("eliminatória da Champions em julho já é da temporada nova", () => {
+    expect(seasonForDate("champions_league", "2027-07-28")).toBe(2027);
+    expect(seasonForDate("champions_league", "2027-05-29")).toBe(2026);
+  });
 });
 
 describe("currentSeason — Champions League (cross-year)", () => {

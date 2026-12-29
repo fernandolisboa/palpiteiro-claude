@@ -50,7 +50,7 @@ export function normalizeTeamName(name: string): string {
     .toLowerCase()
     // "Grêmio Novorizontino" contém "Grêmio": por inclusão, o 1X2 de Grêmio x
     // Novorizontino daria as duas pontas pro Grêmio.
-    .replace(/\bgremio\s+(?=novorizontino\b)/g, "");
+    .replace(/\b(?:gremio|ge)[\s-]+(?:esportivo\s+)?(?=novorizontino\b)/g, "");
   const tokens = folded
     .replace(/[^a-z0-9\s]/g, " ")
     .split(/\s+/)

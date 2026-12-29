@@ -32,7 +32,7 @@ export const CANONICAL_TEAMS: Record<SupportedLeague, readonly string[]> = {
     "Fortaleza EC",
     "Grêmio FBPA",
     "Mirassol FC",
-    // Sem o "Grêmio" de propósito: teamsMatch casa por inclusão e confundiria o
+    // Sem o prefixo Grêmio de propósito: teamsMatch casa por inclusão e confundiria o
     // clube com o Grêmio FBPA (ver normalizeTeamName).
     "Novorizontino",
     "RB Bragantino",
